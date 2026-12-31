@@ -1,0 +1,90 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "RiftZero",
+  "version": "2.1.0",
+  "identifier": "app.riftzero.aram",
+  "build": {
+    "beforeDevCommand": "pnpm dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "pnpm build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "macOSPrivateApi": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "RiftZero",
+        "width": 1240,
+        "height": 800,
+        "minWidth": 980,
+        "minHeight": 660,
+        "center": true,
+        "backgroundColor": "#010A13",
+        "backgroundThrottling": "disabled"
+      },
+      {
+        "label": "overlay-augment",
+        "url": "index.html#overlay-augment",
+        "title": "RiftZero · 海克斯",
+        "width": 1200,
+        "height": 180,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "backgroundThrottling": "disabled",
+        "visible": false,
+        "focus": false,
+        "focusable": false,
+        "skipTaskbar": true,
+        "resizable": false,
+        "shadow": false
+      },
+      {
+        "label": "overlay-shop",
+        "url": "index.html#overlay-shop",
+        "title": "RiftZero · 出裝",
+        "width": 336,
+        "height": 300,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "backgroundThrottling": "disabled",
+        "visible": false,
+        "focus": false,
+        "focusable": false,
+        "skipTaskbar": true,
+        "resizable": false,
+        "shadow": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' asset: data: https://cdn.dtodo.cn https://ddragon.leagueoflegends.com https://raw.communitydragon.org; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost 'self'",
+      "capabilities": [
+        {
+          "identifier": "local",
+          "windows": ["main", "overlay-*"],
+          "permissions": ["core:event:default"]
+        }
+      ]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["TradChinese", "English"],
+        "displayLanguageSelector": true
+      }
+    }
+  }
+}

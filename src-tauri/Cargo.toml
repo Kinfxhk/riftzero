@@ -1,0 +1,37 @@
+[package]
+name = "riftzero"
+version = "2.1.0"
+edition = "2024"
+rust-version = "1.88"
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = {version="2",features= ["tray-icon", "macos-private-api", "image-png"] }
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-single-instance = "2"
+tokio = {version="1",features= ["full"] }
+reqwest = {version="0.12",default-features=false,features= ["rustls-tls", "json", "gzip", "brotli"] }
+tokio-tungstenite = {version="0.28",features= ["rustls-tls-webpki-roots"] }
+rustls = {version="0.23",default-features=false,features= ["ring", "std", "tls12"] }
+rustls-pemfile = "2"
+futures-util = "0.3"
+serde = {version="1",features= ["derive", "rc"] }
+serde_json = "1"
+anyhow = "1"
+chrono = "0.4"
+tracing = "0.1"
+tracing-appender = "0.2"
+tracing-subscriber = "0.3"
+base64 = "0.22"
+strsim = "0.11"
+tempfile="3"
+
+[target.'cfg(windows)'.dependencies]
+windows = {version="0.62",features= ["Foundation", "Foundation_Collections", "Globalization", "Graphics_Imaging", "Media_Ocr", "Storage_Streams", "Win32_System_Com"] }
+windows-sys = {version="0.61",features= ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging", "Win32_System_Threading", "Win32_System_Diagnostics_ToolHelp", "Win32_Security", "Win32_UI_HiDpi"] }
+[profile.dev]
+debug=0
+[profile.release]
+panic="unwind"
+strip=true

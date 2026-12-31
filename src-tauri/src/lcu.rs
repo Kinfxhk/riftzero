@@ -1,0 +1,706 @@
+use crate::{data::*, lockfile::LcuCredentials};
+use anyhow::{Context, Result, bail, ensure};
+use futures_util::{SinkExt, StreamExt};
+use rustls::{
+    DigitallySignedStruct, Error, SignatureScheme,
+    client::{
+        WebPkiServerVerifier,
+        danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier},
+    },
+    pki_types::{CertificateDer, ServerName, UnixTime},
+};
+use serde_json::json;
+use std::{sync::Arc, time::Duration};
+use tokio_tungstenite::{
+    Connector, connect_async_tls_with_config,
+    tungstenite::{Message, client::IntoClientRequest},
+};
+
+// Only for the two loopback services. Authenticate the chain against Riot's CA,
+// since the dynamically issued local certificate need not name the loopback IP.
+#[derive(Debug)]
+struct LocalRiot {
+    roots: Arc<rustls::RootCertStore>,
+    sig: Arc<WebPkiServerVerifier>,
+}
+impl ServerCertVerifier for LocalRiot {
+    fn verify_server_cert(
+        &self,
+        end: &CertificateDer<'_>,
+        inter: &[CertificateDer<'_>],
+        name: &ServerName<'_>,
+        _: &[u8],
+        now: UnixTime,
+    ) -> Result<ServerCertVerified, Error> {
+        if name.to_str() != "127.0.0.1" {
+            return Err(Error::General("loopback only".into()));
+        }
+        let cert = rustls::server::ParsedCertificate::try_from(end)?;
+        rustls::client::verify_server_cert_signed_by_trust_anchor(
+            &cert,
+            &self.roots,
+            inter,
+            now,
+            provider().signature_verification_algorithms.all,
+        )?;
+        Ok(ServerCertVerified::assertion())
+    }
+    fn verify_tls12_signature(
+        &self,
+        m: &[u8],
+        c: &CertificateDer<'_>,
+        d: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, Error> {
+        self.sig.verify_tls12_signature(m, c, d)
+    }
+    fn verify_tls13_signature(
+        &self,
+        m: &[u8],
+        c: &CertificateDer<'_>,
+        d: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, Error> {
+        self.sig.verify_tls13_signature(m, c, d)
+    }
+    fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
+        self.sig.supported_verify_schemes()
+    }
+}
+// Keep the same ring provider used by reqwest on both cross and native builds.
+// rustls 0.23 marks the ring constructor deprecated because it lacks PQ groups.
+#[allow(deprecated)]
+pub fn provider() -> rustls::crypto::CryptoProvider {
+    rustls::crypto::ring::default_provider()
+}
+pub fn tls() -> Result<rustls::ClientConfig> {
+    let mut roots = rustls::RootCertStore::empty();
+    for cert in rustls_pemfile::certs(&mut &include_bytes!("../riotgames.pem")[..]) {
+        roots.add(cert?)?
+    }
+    let roots = Arc::new(roots);
+    let sig =
+        WebPkiServerVerifier::builder_with_provider(roots.clone(), Arc::new(provider())).build()?;
+    Ok(
+        rustls::ClientConfig::builder_with_provider(Arc::new(provider()))
+            .with_safe_default_protocol_versions()?
+            .dangerous()
+            .with_custom_certificate_verifier(Arc::new(LocalRiot { roots, sig }))
+            .with_no_client_auth(),
+    )
+}
+pub fn local_http() -> Result<reqwest::Client> {
+    Ok(reqwest::Client::builder()
+        .no_proxy()
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(Duration::from_secs(3))
+        .use_preconfigured_tls(tls()?)
+        .build()?)
+}
+pub async fn websocket(c: LcuCredentials, wake: Arc<tokio::sync::Notify>) {
+    let mut delay = 1;
+    loop {
+        let connect = async {
+            let mut req = c.ws_url().into_client_request()?;
+            req.headers_mut()
+                .insert("Authorization", c.auth_header().parse()?);
+            let (mut stream, _) = connect_async_tls_with_config(
+                req,
+                None,
+                true,
+                Some(Connector::Rustls(Arc::new(tls()?))),
+            )
+            .await?;
+            stream
+                .send(Message::text(r#"[5,"OnJsonApiEvent"]"#))
+                .await?;
+            wake.notify_one();
+            while let Some(msg) = stream.next().await {
+                let m = msg?;
+                if !m.is_text() {
+                    continue;
+                }
+                delay = 1;
+                let t = m.to_text()?;
+                if t.contains("/lol-gameflow/v1/")
+                    || t.contains("/lol-champ-select/v1/session")
+                    || t.contains("ready-check")
+                {
+                    wake.notify_one()
+                }
+            }
+            Ok::<_, anyhow::Error>(())
+        };
+        if let Err(e) = connect.await {
+            tracing::debug!(%e,"LCU WebSocket")
+        }
+        tokio::time::sleep(Duration::from_secs(delay)).await;
+        delay = (delay * 2).min(60);
+    }
+}
+pub struct Lcu<'a> {
+    pub c: &'a LcuCredentials,
+    pub http: &'a reqwest::Client,
+}
+pub trait Api {
+    fn call(
+        &self,
+        method: &str,
+        path: &str,
+        body: V,
+    ) -> impl Future<Output = Result<(u16, V)>> + Send;
+    fn ok(&self, method: &str, path: &str, body: V) -> impl Future<Output = Result<V>> + Send
+    where
+        Self: Sync,
+    {
+        async move {
+            let (code, data) = self.call(method, path, body).await?;
+            ensure!(
+                (200..300).contains(&code),
+                "LCU {method} {path} · HTTP {code}"
+            );
+            Ok(data)
+        }
+    }
+}
+impl Api for Lcu<'_> {
+    async fn call(&self, method: &str, path: &str, body: V) -> Result<(u16, V)> {
+        let mut r = self
+            .http
+            .request(method.parse()?, format!("{}{path}", self.c.base_url()))
+            .header("Authorization", self.c.auth_header());
+        if !body.is_null() {
+            r = r.json(&body)
+        }
+        let resp = r.send().await?;
+        let code = resp.status().as_u16();
+        let data = resp.bytes().await?;
+        Ok((code, serde_json::from_slice(&data).unwrap_or_default()))
+    }
+}
+pub fn spells(raw: &[u64], flash: &str) -> [u64; 2] {
+    let other = raw
+        .iter()
+        .copied()
+        .find(|i| matches!(i, 1 | 3 | 6 | 7 | 13 | 14 | 21 | 32))
+        .unwrap_or(32);
+    if flash == "D" { [4, other] } else { [other, 4] }
+}
+fn block(label: String, items: Vec<u64>) -> V {
+    let mut a: Vec<V> = vec![];
+    for id in items {
+        let key = id.to_string();
+        if let Some(item) = a.iter_mut().find(|x| x["id"] == key) {
+            item["count"] = json!(n(&item["count"]) + 1)
+        } else {
+            a.push(json!({"id":key,"count":1}))
+        }
+    }
+    json!({"type":label,"items":a})
+}
+pub fn item_set(champ: &V, mode: &str, patch: &str, b: &V, advice: &V) -> Result<V> {
+    let cid = n(&champ["id"]);
+    ensure!(
+        cid > 0 && !list(&b["core"]).is_empty(),
+        "暫無可靠出裝，未寫入商店"
+    );
+    let name = s(&champ["name"]);
+    let path = ids(&advice["build"]["path"]);
+    let active = &advice["activeStyle"];
+    let label = if mode == "mayhem"
+        && active["label"].is_string()
+        && (list(&advice["playstyles"]).len() > 1
+            || active["mode"] == "manual"
+            || active["id"] != advice["playstyles"][0]["id"])
+    {
+        s(&active["label"])
+    } else if mode == "mayhem" {
+        "海克斯大亂鬥"
+    } else {
+        "隨機單中"
+    };
+    let skills = list(&b["skills"])
+        .iter()
+        .map(s)
+        .collect::<Vec<_>>()
+        .join(" > ");
+    let mut core = ids(&b["core"]);
+    let mut late = ids(&b["late"]);
+    let adapted = !path.is_empty() && !path.starts_with(&core);
+    if !path.is_empty() {
+        core = path.iter().take(3).copied().collect();
+        late = path.iter().skip(3).take(8).copied().collect()
+    }
+    let projected = |field: &str| {
+        let v = &advice["build"][field];
+        if v.is_array() { ids(v) } else { ids(&b[field]) }
+    };
+    let boots = projected("boots");
+    let boot = b["bootWr"]
+        .as_f64()
+        .filter(|_| boots.first() == ids(&b["boots"]).first())
+        .map(|x| format!(" ({:.1}%)", x * 100.))
+        .unwrap_or_default();
+    let stat = if adapted {
+        " · 動態調整".into()
+    } else if let Some(w) = b["coreWr"].as_f64() {
+        format!(
+            " ({}勝率 {:.1}% · {}場)",
+            if b["single"] == true { "首件" } else { "" },
+            w * 100.,
+            n(&b["games"])
+        )
+    } else {
+        String::new()
+    };
+    let blocks = vec![
+        block(
+            format!("① 起手裝備 (1400G) · 技能主點 {skills}"),
+            ids(&b["starter"]),
+        ),
+        block(format!("② 推薦鞋子{boot}"), boots),
+        block(format!("③ 核心出裝順序 Core Build{stat}"), core),
+        block("④ 後期成型與延伸裝備".into(), late),
+        block(
+            "⑤ 局勢針對裝（重傷 / 穿透 / 保命）".into(),
+            projected("counter"),
+        ),
+    ];
+    Ok(
+        json!({"uid":"riftzero-aram-current","title":format!("[RiftZero] {name} · {label} {patch}"),"associatedChampions":[cid],"associatedMaps":[12,11],"map":"any","mode":"any","sortrank":0,"sortRank":0,"startedFrom":"blank","type":"custom","preferredItemSlots":[],"blocks":blocks.into_iter().filter(|b|!list(&b["items"]).is_empty()).collect::<Vec<_>>() }),
+    )
+}
+fn managed(set: &V) -> bool {
+    s(&set["uid"]).starts_with("riftzero-") || s(&set["title"]).starts_with("[RiftZero]")
+}
+fn merge(mut old: V, set: &V) -> Result<V> {
+    let sets = old
+        .get_mut("itemSets")
+        .and_then(V::as_array_mut)
+        .context("無法確認原有配置，已停止寫入")?;
+    sets.retain(|i| !managed(i));
+    sets.insert(0, set.clone());
+    old["timestamp"] = json!(chrono::Utc::now().timestamp_millis());
+    Ok(old)
+}
+fn item_id_str(v: &V) -> String {
+    v.as_str()
+        .map(str::to_owned)
+        .or_else(|| v.as_u64().map(|x| x.to_string()))
+        .unwrap_or_default()
+}
+fn block_shape(x: &V) -> Vec<Vec<(String, u64)>> {
+    list(&x["blocks"])
+        .iter()
+        .map(|b| {
+            list(&b["items"])
+                .iter()
+                .map(|it| (item_id_str(&it["id"]), n(&it["count"]).max(1)))
+                .collect::<Vec<_>>()
+        })
+        .collect::<Vec<_>>()
+}
+fn matches_written(x: &V, set: &V) -> bool {
+    let cid = n(&set["associatedChampions"][0]);
+    let same_id = x["uid"] == set["uid"]
+        || (s(&x["title"]).starts_with("[RiftZero]") && x["title"] == set["title"]);
+    let champs = ids(&x["associatedChampions"]);
+    let maps = ids(&x["associatedMaps"]);
+    same_id
+        && champs.contains(&cid)
+        && (maps.is_empty() || maps.contains(&12))
+        && block_shape(x) == block_shape(set)
+}
+pub async fn sync(api: &(impl Api + Sync), sid: u64, mut set: V) -> Result<&'static str> {
+    ensure!(sid > 0, "尚未登入");
+    let url = format!("/lol-item-sets/v1/item-sets/{sid}/sets");
+    let old = api
+        .ok("GET", &url, V::Null)
+        .await
+        .context("讀取裝備配置失敗，已中止同步")?;
+    let existing_sets = list(&old["itemSets"]).to_vec();
+    // Read-back must also account for personal sets, including large libraries using POST.
+    let personal = existing_sets
+        .iter()
+        .filter(|x| !managed(x))
+        .map(|x| (s(&x["uid"]).to_owned(), s(&x["title"]).to_owned()))
+        .collect::<Vec<_>>();
+    let merged = merge(old, &set)?;
+    let (code, _) = api.call("PUT", &url, merged).await?;
+    let method = match code {
+        200..=299 => "PUT",
+        413 => {
+            let cid = n(&set["associatedChampions"][0]);
+            set["uid"] = json!(format!("riftzero-aram-fallback-{cid}"));
+            if existing_sets
+                .iter()
+                .any(|x| managed(x) && matches_written(x, &set))
+            {
+                return Ok("EXISTING");
+            }
+            if existing_sets
+                .iter()
+                .any(|x| managed(x) && ids(&x["associatedChampions"]).contains(&cid))
+            {
+                bail!("雲端裝備庫過大且已有舊版 RiftZero 配置，請先於客戶端刪除部分舊裝備頁");
+            }
+            api.ok("POST", &url, set.clone()).await?;
+            "POST"
+        }
+        _ => bail!("裝備同步失敗 · HTTP {code}"),
+    };
+    let fresh = api.ok("GET", &url, V::Null).await?;
+    let mut remaining = list(&fresh["itemSets"])
+        .iter()
+        .filter(|x| !managed(x))
+        .collect::<Vec<_>>();
+    for (uid, title) in personal {
+        let i = remaining
+            .iter()
+            .position(|x| {
+                if uid.is_empty() {
+                    x["title"] == title
+                } else {
+                    x["uid"] == uid
+                }
+            })
+            .context("回讀時缺少原有個人配置，請檢查客戶端")?;
+        remaining.swap_remove(i);
+    }
+    ensure!(
+        list(&fresh["itemSets"])
+            .iter()
+            .any(|x| matches_written(x, &set)),
+        "無法回讀核實配置，請手動檢查商店"
+    );
+    Ok(method)
+}
+fn parse_tab(v: &V) -> Option<(u64, bool)> {
+    if let Some(n) = v.as_u64() {
+        Some((n, false))
+    } else {
+        v.as_str()
+            .and_then(|x| x.trim().parse::<u64>().ok())
+            .map(|s| (s, true))
+    }
+}
+pub async fn tab(api: &(impl Api + Sync)) -> Result<()> {
+    let url = "/lol-game-settings/v1/game-settings";
+    let old = api.ok("GET", url, V::Null).await?;
+    let (current, as_str) = parse_tab(&old["ItemShop"]["CurrentTab"])
+        .context("客戶端未公開 CurrentTab，請手動切到自訂裝備")?;
+    if current != 2 {
+        let target = if as_str { json!("2") } else { json!(2) };
+        api.ok("PATCH", url, json!({"ItemShop":{"CurrentTab":target}}))
+            .await?;
+        api.ok("POST", "/lol-game-settings/v1/save", json!({}))
+            .await?;
+        let saved = api.ok("GET", url, V::Null).await?;
+        let verified = parse_tab(&saved["ItemShop"]["CurrentTab"]).map(|(n, _)| n);
+        ensure!(verified == Some(2), "客戶端未保留自訂裝備分頁，請手動切換");
+    }
+    Ok(())
+}
+pub async fn runes(api: &(impl Api + Sync), rune: &V, name: &str) -> Result<()> {
+    ensure!(
+        ids(&rune["selectedPerkIds"]).len() == 9
+            && n(&rune["primaryStyleId"]) > 0
+            && n(&rune["subStyleId"]) > 0,
+        "符文資料不完整"
+    );
+    let url = "/lol-perks/v1/pages";
+    let pages = api.ok("GET", url, V::Null).await?;
+    let arr = pages.as_array().context("無法讀取符文頁")?;
+    let mut page = rune.clone();
+    page["name"] = json!(format!("[RiftZero] {name}"));
+    page["current"] = json!(true);
+    let id = if let Some(id) = arr
+        .iter()
+        .find(|p| s(&p["name"]).starts_with("[RiftZero]") && p["isEditable"] == true)
+        .and_then(|p| p["id"].as_u64())
+    {
+        api.ok("PUT", &format!("{url}/{id}"), page).await?;
+        id
+    } else {
+        let inv = api.ok("GET", "/lol-perks/v1/inventory", V::Null).await?;
+        ensure!(
+            n(&inv["ownedPageCount"])
+                > arr.iter().filter(|p| p["isEditable"] == true).count() as u64,
+            "符文頁已滿或容量未知，請預留一頁或命名為 [RiftZero]"
+        );
+        let new = api.ok("POST", url, page).await?;
+        new["id"].as_u64().context("未回傳新增符文頁編號")?
+    };
+    api.ok("PUT", "/lol-perks/v1/currentpage", json!(id))
+        .await?;
+    Ok(())
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::VecDeque;
+    use std::sync::Mutex;
+    #[derive(Default)]
+    struct Mock {
+        results: Mutex<VecDeque<(u16, V)>>,
+        requests: Mutex<Vec<(String, String, V)>>,
+    }
+    impl Mock {
+        fn new(r: Vec<(u16, V)>) -> Self {
+            Self {
+                results: Mutex::new(r.into()),
+                ..Default::default()
+            }
+        }
+        fn calls(&self) -> Vec<(String, String, V)> {
+            self.requests
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .clone()
+        }
+    }
+    impl Api for Mock {
+        async fn call(&self, m: &str, p: &str, b: V) -> Result<(u16, V)> {
+            self.requests
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .push((m.into(), p.into(), b));
+            self.results
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .pop_front()
+                .context("transport error")
+        }
+    }
+    fn sample() -> V {
+        let x = crate::snapshot();
+        item_set(
+            &x["db"]["champ"]["222"],
+            "mayhem",
+            "16.24",
+            &x["details"]["222"]["mayhem"],
+            &V::Null,
+        )
+        .unwrap()
+    }
+    #[test]
+    fn style_controls_shop_title_core_boots_and_extensions() {
+        let seed = crate::snapshot();
+        let db = &seed["db"];
+        let det = &seed["details"]["54"];
+        for p in [
+            json!({"style":"tank"}),
+            json!({"style":"auto","team":[21,22,51,222]}),
+            json!({"picked":[3049]}),
+        ] {
+            let advice = crate::advisor::analyze(db, det, &p);
+            let set = item_set(
+                &db["champ"]["54"],
+                "mayhem",
+                "16.24",
+                &det["mayhem"],
+                &advice,
+            )
+            .unwrap();
+            assert_eq!(set["title"], "[RiftZero] 墨菲特 · 護甲坦克 16.24");
+            let shape = block_shape(&set);
+            let ids_at = |i: usize| {
+                shape[i]
+                    .iter()
+                    .map(|x| x.0.parse::<u64>().unwrap())
+                    .collect::<Vec<_>>()
+            };
+            assert_eq!(ids_at(1), ids(&advice["build"]["boots"]));
+            assert!(!ids_at(1).contains(&3020));
+            assert_eq!(ids_at(2), vec![3084, 2502, 3075]);
+            assert_eq!(ids_at(3), ids(&advice["build"]["path"])[3..]);
+            assert!(!ids_at(3).contains(&3118));
+        }
+    }
+    #[test]
+    fn riot_ca() {
+        assert!(tls().is_ok())
+    }
+    #[test]
+    fn flash() {
+        assert_eq!(spells(&[6, 4], "D"), [4, 6]);
+        assert_eq!(spells(&[4, 11], "F"), [32, 4]);
+        assert_eq!(spells(&[12, 4], "D"), [4, 32])
+    }
+    #[test]
+    fn preserves_sets() {
+        let a = sample();
+        let m=merge(json!({"itemSets":[{"uid":"riftzero-old"},{"title":"[RiftZero] X"},{"title":"My [RiftZero]"}],"accountId":123}),&a).unwrap();
+        assert_eq!(m["accountId"], 123);
+        assert_eq!(list(&m["itemSets"]).len(), 2);
+        assert_eq!(m["itemSets"][0], a);
+        assert_eq!(a["associatedMaps"], json!([12, 11]));
+        assert_eq!(list(&a["blocks"]).len(), 5);
+        assert_eq!(a["blocks"][0]["items"][1]["count"], 2)
+    }
+    #[tokio::test]
+    async fn abort_without_get() {
+        for r in [
+            vec![],
+            vec![(503, json!({"itemSets":[]}))],
+            vec![(200, json!({}))],
+            vec![(200, json!({"itemSets":{}}))],
+        ] {
+            let api = Mock::new(r);
+            assert!(sync(&api, 1, sample()).await.is_err());
+            assert_eq!(api.calls().len(), 1)
+        }
+    }
+    #[tokio::test]
+    async fn fallback_413() {
+        let mut set = sample();
+        set["uid"] = json!("riftzero-aram-fallback-222");
+        let api = Mock::new(vec![
+            (200, json!({"itemSets":[]})),
+            (413, V::Null),
+            (201, V::Null),
+            (200, json!({"itemSets":[set]})),
+        ]);
+        assert_eq!(sync(&api, 3, sample()).await.unwrap(), "POST");
+        assert_eq!(api.calls()[2].2, set);
+        assert_eq!(api.calls()[3].0, "GET")
+    }
+    #[tokio::test]
+    async fn stale_verification() {
+        let api = Mock::new(vec![
+            (200, json!({"itemSets":[]})),
+            (204, V::Null),
+            (200, json!({"itemSets":[]})),
+        ]);
+        assert!(sync(&api, 3, sample()).await.is_err())
+    }
+    #[tokio::test]
+    async fn patch() {
+        let api = Mock::new(vec![
+            (200, json!({"ItemShop":{"CurrentTab":0}})),
+            (204, V::Null),
+            (204, V::Null),
+            (200, json!({"ItemShop":{"CurrentTab":2}})),
+        ]);
+        tab(&api).await.unwrap();
+        assert_eq!(api.calls()[1].2, json!({"ItemShop":{"CurrentTab":2}}));
+        assert!(api.calls()[2].1.ends_with("/save"));
+        assert_eq!(api.calls()[2].2, json!({}));
+    }
+    #[tokio::test]
+    async fn patch_string_tab() {
+        let api = Mock::new(vec![
+            (200, json!({"ItemShop":{"CurrentTab":"0"}})),
+            (204, V::Null),
+            (204, V::Null),
+            (200, json!({"ItemShop":{"CurrentTab":"2"}})),
+        ]);
+        tab(&api).await.unwrap();
+        assert_eq!(api.calls()[1].2, json!({"ItemShop":{"CurrentTab":"2"}}));
+        assert_eq!(api.calls()[2].2, json!({}));
+    }
+    #[tokio::test]
+    async fn lost_personal_set_prevents_success_badge() {
+        let api = Mock::new(vec![
+            (200, json!({"itemSets":[{"uid":"mine","title":"Personal"}]})),
+            (204, V::Null),
+            (200, json!({"itemSets":[sample()]})),
+        ]);
+        let err = sync(&api, 3, sample()).await.unwrap_err();
+        assert!(err.to_string().contains("個人配置"));
+        assert_eq!(api.calls().len(), 3);
+    }
+    #[tokio::test]
+    async fn unpersisted_tab_is_not_reported_as_ready() {
+        let old = json!({"ItemShop":{"CurrentTab":0}});
+        let api = Mock::new(vec![
+            (200, old.clone()),
+            (204, V::Null),
+            (204, V::Null),
+            (200, old),
+        ]);
+        assert!(tab(&api).await.is_err());
+        assert_eq!(api.calls()[3].0, "GET")
+    }
+    #[tokio::test]
+    async fn unsupported_and_already_set() {
+        for v in [json!({}), json!({"ItemShop":{"CurrentTab":2}})] {
+            let api = Mock::new(vec![(200, v.clone())]);
+            assert_eq!(tab(&api).await.is_ok(), v["ItemShop"].is_object());
+            assert_eq!(api.calls().len(), 1)
+        }
+    }
+    #[tokio::test]
+    async fn full_pages_never_delete() {
+        let api = Mock::new(vec![
+            (200, json!([{"name":"mine","isEditable":true}])),
+            (200, json!({"ownedPageCount":1})),
+        ]);
+        assert!(
+            runes(
+                &api,
+                &crate::snapshot()["details"]["222"]["mayhem"]["runes"],
+                "X"
+            )
+            .await
+            .is_err()
+        );
+        assert!(api.calls().iter().all(|x| x.0 == "GET"))
+    }
+    #[tokio::test]
+    async fn reuse_page() {
+        let api = Mock::new(vec![
+            (200, json!([{"name":"[RiftZero]","isEditable":true,"id":8}])),
+            (200, V::Null),
+            (200, V::Null),
+        ]);
+        runes(
+            &api,
+            &crate::snapshot()["details"]["222"]["mayhem"]["runes"],
+            "X",
+        )
+        .await
+        .unwrap();
+        assert!(api.calls()[1].1.ends_with("/8"));
+        assert_eq!(api.calls()[2].2, 8)
+    }
+
+    #[tokio::test]
+    async fn put_verifies_current_champion_and_maps() {
+        let mut wrong = sample();
+        wrong["associatedMaps"] = json!([11]);
+        for (set, success) in [(sample(), true), (wrong, false)] {
+            let api = Mock::new(vec![
+                (200, json!({"itemSets":[{"title":"personal"}]})),
+                (204, V::Null),
+                (200, json!({"itemSets":[set,{"title":"personal"}]})),
+            ]);
+            assert_eq!(sync(&api, 3, sample()).await.is_ok(), success);
+            let calls = api.calls();
+            assert_eq!(calls[1].0, "PUT");
+            assert_eq!(calls[1].2["itemSets"][1]["title"], "personal");
+        }
+    }
+    #[tokio::test]
+    async fn failed_put_never_posts_unless_413() {
+        let api = Mock::new(vec![(200, json!({"itemSets":[]})), (500, V::Null)]);
+        assert!(sync(&api, 3, sample()).await.is_err());
+        assert_eq!(api.calls().len(), 2)
+    }
+    #[tokio::test]
+    async fn rune_update_failure_cannot_delete() {
+        let api = Mock::new(vec![
+            (200, json!([{"name":"[RiftZero]","isEditable":true,"id":8}])),
+            (503, V::Null),
+        ]);
+        assert!(
+            runes(
+                &api,
+                &crate::snapshot()["details"]["222"]["aram"]["runes"],
+                "X"
+            )
+            .await
+            .is_err()
+        );
+        assert_eq!(api.calls().len(), 2);
+        assert_eq!(api.calls()[1].0, "PUT")
+    }
+}
