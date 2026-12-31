@@ -1,0 +1,438 @@
+export type Mode = "aram" | "mayhem";
+export type Page = "work" | "lab" | "tiers" | "settings";
+export type IconData = {
+  name: string;
+  icon?: string;
+  fallback?: string;
+  rarity?: number;
+};
+export type Stats = {
+  winRate?: number;
+  tier?: number;
+  pickRate?: number;
+  games?: number;
+  rank?: number;
+  total?: number;
+};
+export type Champ = IconData & {
+  id: number;
+  alias: string;
+  roles: string[];
+  title: string;
+  tags: string;
+  damage: string;
+  balance?: Record<string, number>;
+  mayhem?: Stats;
+  aram?: Stats;
+};
+export type Aug = IconData & {
+  id: number;
+  key: string;
+  text?: string;
+  tier?: number;
+  pickRate?: number;
+  rarity: number;
+  en?: string;
+  cn?: string;
+  mech?: { dv: Record<string, number> };
+};
+export type Item = IconData & {
+  id: number;
+  price: number;
+  from: number[];
+  tags: string[];
+};
+export type DB = {
+  champ: Record<number, Champ>;
+  aug: Record<number, Aug>;
+  item: Record<number, Item>;
+  rune: Record<number, IconData>;
+  spell: Record<number, IconData>;
+  dd: string;
+  patch: string;
+  fallback?: string[];
+};
+export type Build = {
+  starter: number[];
+  boots: number[];
+  core: number[];
+  coreWr?: number;
+  single: boolean;
+  games?: number;
+  late: number[];
+  counter: number[];
+  skills: string[];
+  spells: number[];
+  runes: { selectedPerkIds: number[] };
+  source: string;
+  spellMode: number;
+};
+export type Detail = {
+  id: number;
+  stats: Record<number, Stats>;
+  trios: { ids: number[]; games: number }[];
+  mayhem: Build;
+  aram: Build;
+  patch?: string;
+  offline?: boolean;
+};
+export type StyleId =
+  | "crit"
+  | "onhit"
+  | "lethality"
+  | "ap_burst"
+  | "ap_burn"
+  | "tank"
+  | "bruiser"
+  | "enchanter";
+export type StyleChoice = StyleId | "auto";
+export type Playstyle = {
+  id: StyleId;
+  label: string;
+  core: number[];
+  late: number[];
+  boots: number[];
+  share: number;
+  winRate: number | null;
+};
+export type Route = {
+  styleId: StyleId;
+  styleLabel: string;
+  switched: boolean;
+  core: number[];
+  summary: string;
+  nextTargets: number[];
+};
+export type Card = {
+  route?: Route;
+  id: number;
+  score: number;
+  tier: string;
+  notes: string[];
+  conflict?: string;
+  trio?: number[];
+  games?: number;
+  rank?: number;
+  total?: number;
+};
+export type Analysis = {
+  playstyles?: Playstyle[];
+  activeStyle?: Pick<Playstyle, "id" | "label"> & {
+    mode: "auto" | "manual";
+    reason: string;
+  };
+  rarity?: number | null;
+  threshold?: number;
+  best?: number;
+  tie: boolean;
+  reroll: boolean;
+  cards: (Card | null)[];
+  build: {
+    path: number[];
+    boots?: number[];
+    counter?: number[];
+    notes: string[];
+    crit: number;
+    capped: boolean;
+  };
+};
+export type Enemy = { id: number; owned: number[] };
+export type Frame = {
+  tag?: string;
+  phase: "idle" | "live" | "select";
+  mode: Mode;
+  id: number;
+  connected: boolean;
+  generation: number;
+  matchScope?: number;
+  team?: number[];
+  bench?: number[];
+  enemies?: Enemy[];
+  owned?: number[];
+  gold?: number;
+  level?: number;
+  time?: number;
+  speed?: number;
+  crit?: number;
+  ap?: number;
+  dead?: boolean;
+};
+export type Config = {
+  folder: string;
+  flash: string;
+  auto_sync: boolean;
+  auto_switch_shop_tab: boolean;
+  auto_runes: boolean;
+  auto_spells: boolean;
+  auto_accept: boolean;
+  watch: boolean;
+  shop_hud: boolean;
+  tray: boolean;
+  light: boolean;
+  scan_key: string;
+  hud_key: string;
+  guide_key: string;
+  interact_key: string;
+};
+export type Receipt = {
+  id: number;
+  error?: string;
+  time?: string;
+  method?: string;
+  patch?: string;
+  tab?: string;
+  runes?: string;
+  spells?: string;
+  swap?: boolean;
+};
+export const modeName = (mode: Mode) =>
+  mode === "mayhem" ? "海克斯大亂鬥" : "隨機單中";
+export const modes: Mode[] = ["mayhem", "aram"];
+export const roleNames: Record<string, string> = {
+  marksman: "射手",
+  tank: "坦克",
+  mage: "法師",
+  assassin: "刺客",
+  fighter: "鬥士",
+  support: "輔助",
+};
+export const pct = (v?: number) =>
+  v == null || !Number.isFinite(v) ? "—" : (100 * v).toFixed(1) + "%";
+export const num = (v?: number) =>
+  v == null ? "—" : Math.round(v).toLocaleString("en-US");
+export const tier = (v?: number) =>
+  ["—", "S+", "S", "A", "B", "C"][v ?? 0] ?? "—";
+export const text = (a: Aug) =>
+  (a.text || "")
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(/<[^>]+>/g, "")
+    .replace(/@[^@]*@/g, "（依局內狀態）")
+    .trim();
+export const queue = (m: Mode) => (m === "mayhem" ? 2400 : 450);
+export const languageCommand =
+  'Add-WindowsCapability -Online -Name "Language.OCR~~~zh-TW~0.0.1.0"';
+const keys: Record<string, string> = {
+  dmg_dealt: "造成傷害",
+  dmg_taken: "承受傷害",
+  ability_haste: "技能加速",
+  healing: "治療",
+  shielding: "護盾",
+  tenacity: "韌性",
+  energyregen_mod: "能量回復",
+  energy_regen: "能量回復",
+  as_scaling: "攻速成長",
+  total_as: "攻速",
+};
+export function modifiers(c: Champ) {
+  return Object.entries(c.balance ?? {})
+    .map(([key, value]) => {
+      const flat = key === "ability_haste";
+      const val = flat ? value : Math.round((value - 1) * 1000) / 10;
+      return {
+        label: (val > 0 ? "+" : "") + val + (flat ? "" : "%") + " " + keys[key],
+        change: key === "dmg_taken" ? -val : val,
+      };
+    })
+    .filter((x) => x.change !== 0);
+}
+export const axes = ["法傷", "物傷", "前排", "開戰", "消耗", "回復"];
+export function traits(c: Champ) {
+  const tags = c.tags || "";
+  const ap = c.damage === "Magic" || (!c.damage && c.roles[0] === "mage");
+  return [
+    ap,
+    !ap,
+    c.roles.includes("tank") || /Juggernaut|Warden|Vanguard/.test(tags),
+    /Initiator|Vanguard|Diver/.test(tags),
+    /Long Range|Artillery|Poke/.test(tags) ||
+      [22, 81, 51, 110, 126].includes(c.id),
+    /Enchanter|Ally Healing/.test(tags) ||
+      [16, 37, 267, 350, 40, 235, 44, 902].includes(c.id),
+  ];
+}
+export function composition(team: Champ[]) {
+  return axes.map((_, i) => team.filter((c) => traits(c)[i]).length);
+}
+export function rankBench(db: DB, game: Frame) {
+  const team = composition(
+    (game.team ?? []).map((i) => db.champ[i]).filter(Boolean),
+  );
+  return [...new Set([game.id, ...(game.bench ?? [])])]
+    .map((id) => db.champ[id])
+    .filter(Boolean)
+    .map((c) => {
+      const st = c[game.mode],
+        reasons: string[] = [];
+      let score =
+        50 + ((st?.winRate ?? 0.5) - 0.5) * 150 + (3 - (st?.tier ?? 3)) * 3;
+      if (st?.tier === 1) reasons.push("版本 T1");
+      for (const { change } of modifiers(c)) score += change * 0.15;
+      traits(c).forEach((has, i) => {
+        if (has && !team[i]) {
+          score += [9, 9, 12, 6, 4, 5][i];
+          reasons.push("補" + axes[i]);
+        }
+      });
+      return { c, score: Math.round(score), reasons };
+    })
+    .sort((a, b) => b.score - a.score);
+}
+export function threat(db: DB, enemies: Enemy[]) {
+  let magic = 0,
+    healing = 0,
+    known = 0;
+  const protection = new Set<number>();
+  for (const { id, owned } of enemies) {
+    const c = db.champ[id];
+    if (!c) continue;
+    known++;
+    const tags = owned.flatMap((x) => db.item[x]?.tags || []);
+    const ap = tags.filter((t) => t === "SpellDamage").length,
+      ad = tags.filter((t) => t === "Damage").length;
+    magic += ((traits(c)[0] ? 2 : 0) + ap) / (2 + ap + ad);
+    if (
+      traits(c)[5] ||
+      /Self Healing/.test(c.tags) ||
+      tags.some((t) => /LifeSteal|SpellVamp/.test(t))
+    )
+      healing++;
+    owned
+      .filter((id) => [3157, 3026, 3102, 3814, 3156].includes(id))
+      .forEach((id) => protection.add(id));
+  }
+  return {
+    ap: known ? Math.round((100 * magic) / known) : null,
+    healing,
+    items: [...protection],
+  };
+}
+export function choose(picked: number[], id: number) {
+  return id > 0 && picked.length < 4 && !picked.includes(id)
+    ? [...picked, id]
+    : picked;
+}
+export function aligned(i: number, count: number, centers?: number[]) {
+  return (
+    Math.min(0.88, Math.max(0.12, centers?.[i] ?? (i + 0.5) / count)) * 100
+  );
+}
+export function matchChampion(c: Champ, query: string) {
+  return (c.name + " " + c.alias)
+    .toLowerCase()
+    .includes(query.trim().toLowerCase());
+}
+export function spellOrder(raw: number[], key: string) {
+  const other = raw.find((i) => [1, 3, 6, 7, 13, 14, 21, 32].includes(i)) ?? 32;
+  return key === "D" ? [4, other] : [other, 4];
+}
+export function order(core: number[], late: number[], pivot?: number[]) {
+  return [...new Set(pivot?.length ? pivot : [...core, ...late])].filter(
+    Boolean,
+  );
+}
+export function styleParams(
+  game: Frame,
+  id: number,
+  mode: Mode,
+  choice?: { scope: string; style: StyleChoice },
+) {
+  const scope = [game.matchScope ?? game.generation, game.id, id, mode].join(
+    "/",
+  );
+  const style: StyleChoice =
+    mode === "mayhem" && choice?.scope === scope ? choice.style : "auto";
+  const team = game.id === id && game.mode === mode ? (game.team ?? []) : [];
+  return { scope, style, team };
+}
+
+export function projectedBuild(base: Build, a: Analysis): Build {
+  if (!a.activeStyle || !a.build.path.length) return base;
+  const core = a.build.path.slice(0, 3);
+  const unchanged = base.core.every((id, i) => id === core[i]);
+  return {
+    ...base,
+    core,
+    late: a.build.path.slice(3),
+    boots: a.build.boots ?? base.boots,
+    counter: a.build.counter ?? base.counter,
+    games: unchanged ? base.games : undefined,
+    coreWr: unchanged ? base.coreWr : undefined,
+  };
+}
+
+export type Step = {
+  id: number;
+  item: Item;
+  owned: boolean;
+  price: number;
+  available: boolean;
+  left: number;
+};
+export function plan(
+  db: DB,
+  path: number[],
+  owned: number[] = [],
+  gold = 0,
+): Step[] {
+  return path.map((id) => {
+    const item = db.item[id] ?? {
+      id,
+      name: String(id),
+      price: 0,
+      from: [],
+      tags: [],
+    };
+    const have = owned.includes(id);
+    const stock = owned.slice();
+    function credit(id: number, depth: number): number {
+      const part = db.item[id];
+      if (!part || depth > 5) return 0;
+      const i = stock.indexOf(id);
+      if (i >= 0) {
+        stock.splice(i, 1);
+        return part.price;
+      }
+      return part.from.reduce((sum, x) => sum + credit(x, depth + 1), 0);
+    }
+    const price = Math.max(
+      0,
+      item.price - item.from.reduce((sum, x) => sum + credit(x, 0), 0),
+    );
+    return {
+      id,
+      item,
+      owned: have,
+      price,
+      available: !have && item.price > 0 && price <= gold,
+      left: price - gold,
+    };
+  });
+}
+export const selectDemo: Frame = {
+  phase: "select",
+  id: 222,
+  team: [22, 81, 51, 21],
+  bench: [223, 54, 16, 99, 157],
+  mode: "mayhem",
+  connected: false,
+  generation: -1,
+};
+export const liveDemo: Frame = {
+  ...selectDemo,
+  phase: "live",
+  generation: -2,
+  owned: [3031, 6676, 3085, 1037, 1053, 3035],
+  gold: 1850,
+  level: 11,
+  time: 662,
+  crit: 0.75,
+  speed: 2.43,
+  ap: 60,
+  enemies: [
+    { id: 99, owned: [3157, 3102] },
+    { id: 16, owned: [] },
+    { id: 54, owned: [3084] },
+    { id: 157, owned: [3072] },
+    { id: 21, owned: [3072] },
+  ],
+};

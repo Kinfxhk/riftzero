@@ -1,0 +1,582 @@
+import { useEffect, useRef, useState, useMemo } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import {
+  type DB,
+  type Detail,
+  type Frame,
+  type Mode,
+  type Config,
+  type Analysis,
+  type Page,
+  type Receipt,
+  type StyleChoice,
+  styleParams,
+  projectedBuild,
+  selectDemo,
+  liveDemo,
+  choose,
+  order,
+  plan,
+} from "./domain";
+import { offerData, shopData } from "./visuals";
+type Scan = {
+  result: { offer?: number[]; error?: string; centers?: number[] } | null;
+  auto: boolean;
+  generation: number;
+};
+const idle: Frame = {
+  id: 0,
+  generation: 0,
+  connected: false,
+  phase: "idle",
+  mode: "mayhem",
+};
+const empty: Analysis = {
+  tie: false,
+  reroll: false,
+  cards: [],
+  build: { path: [], notes: [], crit: 0, capped: false },
+};
+export type Controller = ReturnType<typeof useRift>;
+export type Ready = Controller & { db: DB; config: Config };
+export function useRift() {
+  const [config, setConfig] = useState<Config>(),
+    [db, setDB] = useState<DB>(),
+    [frame, setFrame] = useState<Frame>(idle),
+    [demo, setDemo] = useState<Frame>(),
+    [ocr, setOcr] = useState(""),
+    [error, setError] = useState("");
+  const [page, setPage] = useState<Page>("work"),
+    [labId, setLab] = useState(222),
+    [inspect, setInspect] = useState(0),
+    [mode, setMode] = useState<Mode>("mayhem");
+  const [picked, setPicked] = useState<number[]>([]),
+    [offer, setOffer] = useState<number[]>([]),
+    [centers, setCenters] = useState<number[]>(),
+    [labPicks, setLabPicks] = useState<number[]>([]),
+    [labOffer, setLabOffer] = useState<number[]>([]),
+    [offerSize, setSize] = useState(3);
+  const [choice, setChoice] = useState<{ scope: string; style: StyleChoice }>();
+  const [evaluated, setEvaluated] = useState("");
+  const [analysis, setAnalysis] = useState<Analysis>(empty),
+    [detail, setDetail] = useState<Detail>(),
+    [receipt, setReceipt] = useState<Receipt>(),
+    [pending, setPending] = useState(false);
+  const [shop, setShop] = useState(true),
+    [interactive, setInteractive] = useState(false),
+    [logs, setLogs] = useState<string[]>([]),
+    [toast, setToast] = useState(""),
+    [preview, setPreview] = useState(false);
+  const previousHero = useRef(0),
+    timer = useRef(0),
+    lastAuto = useRef(""),
+    misses = useRef(0),
+    suppressed = useRef(false),
+    lastShop = useRef<ReturnType<typeof shopData> | null>(null);
+  const game = demo ?? frame;
+  const lab = page === "lab",
+    browsing = page === "tiers" && inspect !== 0;
+  const current = lab ? labId : browsing ? inspect : game.id;
+  const activeMode = lab
+    ? "mayhem"
+    : browsing || game.phase === "idle"
+      ? mode
+      : game.mode;
+  const linked =
+    lab && game.phase === "live" && game.mode === "mayhem" && labId === game.id;
+  const live = game.phase === "live" && (!lab || linked) && !browsing;
+  const livePicks = activeMode === "mayhem" ? picked : [];
+  const picks = lab && !linked ? labPicks : browsing ? [] : livePicks;
+  const options = lab ? labOffer : browsing ? [] : offer;
+  const setOptions = lab ? setLabOffer : setOffer;
+  const setPicks = lab && !linked ? setLabPicks : setPicked;
+  const store = useRef({
+    game,
+    page,
+    offer,
+    picked,
+    interactive,
+    shop,
+    demo,
+    config,
+  });
+  store.current = {
+    game,
+    page,
+    offer,
+    picked,
+    interactive,
+    shop,
+    demo,
+    config,
+  };
+  function log(message: string, pop = true) {
+    setLogs((l) =>
+      [
+        new Date().toLocaleTimeString("zh-TW", { hour12: false }) +
+          "　" +
+          message,
+        ...l,
+      ].slice(0, 80),
+    );
+    if (pop) {
+      setToast(message);
+      window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => setToast(""), 3700);
+    }
+  }
+  function status(r: Receipt) {
+    setReceipt((prev) => ({
+      ...(prev?.id === r.id && !r.error ? prev : {}),
+      ...r,
+    }));
+    const problems = [r.error, r.tab, r.spells, r.runes].filter(
+      (x) => x && x !== "ok",
+    );
+    log(
+      problems.length
+        ? problems.join(" · ")
+        : r.swap
+          ? "已送出交換要求"
+          : r.method
+            ? r.method === "DEMO"
+              ? "已模擬商店同步"
+              : "裝備配置已回讀核實 · " + r.method
+            : "已套用設定",
+    );
+  }
+  function dismiss() {
+    setOffer([]);
+    setCenters(undefined);
+    setInteractive(false);
+    suppressed.current = true;
+    misses.current = 0;
+  }
+  function confirm(i: number) {
+    const { offer, picked } = store.current;
+    if (!offer[i] || picked.length >= 4) return;
+    setPicked((v) => choose(v, offer[i]));
+    dismiss();
+  }
+  function keyEvent(event: string) {
+    const value = store.current;
+    if (event === "guide") {
+      setPage("lab");
+      if (value.game.id) setLab(value.game.id);
+      return;
+    }
+    if (event === "shop") {
+      setShop((x) => !x);
+      return;
+    }
+    if (event === "dismiss") {
+      dismiss();
+      return;
+    }
+    if (event === "interactive") {
+      setInteractive((x) => !x);
+      return;
+    }
+    if (/^[1-4]$/.test(event)) confirm(Number(event) - 1);
+  }
+  function scanEvent({ result, auto, generation }: Scan) {
+    if (store.current.demo || store.current.game.generation !== generation)
+      return;
+    const ids = result?.offer ?? [];
+    if (
+      !ids.filter(Boolean).length ||
+      (auto && ids.filter(Boolean).length < 2)
+    ) {
+      if (!auto) log(result?.error ?? "未辨識到卡片，請檢查語言包及視窗模式");
+      if (++misses.current >= 2) {
+        setOffer([]);
+        setInteractive(false);
+        suppressed.current = false;
+      }
+      return;
+    }
+    misses.current = 0;
+    if (auto && suppressed.current) return;
+    suppressed.current = false;
+    if (!auto) setPage("work");
+    setOffer((old) => (old.join() === ids.join() ? old : ids));
+    setCenters(result?.centers);
+  }
+  useEffect(() => {
+    const subscriptions = [
+      listen<Frame>("match", (e) => setFrame(e.payload)),
+      listen<Receipt>("action", (e) => {
+        if (!store.current.demo) status(e.payload);
+      }),
+      listen<string>("key", (e) => keyEvent(e.payload)),
+      listen<Scan>("scan", (e) => scanEvent(e.payload)),
+      listen<string>("notice", (e) => log(e.payload)),
+      listen("refresh", () => void load()),
+    ];
+    async function load() {
+      const c = await invoke<DB>("catalog");
+      setDB(c);
+      log(
+        c.fallback?.length ? "已使用本機資料快照" : "資料就緒 · " + c.patch,
+        false,
+      );
+    }
+    async function start() {
+      let lastErr: unknown;
+      for (let attempt = 0; attempt < 6; attempt++) {
+        try {
+          const x = await invoke<{
+            config: Config;
+            frame: Frame;
+            ocr: string;
+            capture: boolean;
+            warnings?: string[];
+          }>("bootstrap");
+          setConfig(x.config);
+          setFrame(x.frame);
+          setShop(x.config.shop_hud);
+          setOcr(x.ocr);
+          if (x.warnings?.length) {
+            log("部分快捷鍵註冊失敗：" + x.warnings.join(" · "));
+          }
+          await load();
+          return;
+        } catch (e) {
+          lastErr = e;
+          await new Promise((r) => setTimeout(r, 150 * (attempt + 1)));
+        }
+      }
+      setError(String(lastErr));
+    }
+    void Promise.all(subscriptions)
+      .then(() => start())
+      .catch((e) => setError(String(e)));
+    return () => subscriptions.forEach((p) => void p.then((fn) => fn()));
+  }, []);
+  useEffect(() => {
+    if (demo) return;
+    if (frame.phase === "live" && previousHero.current === frame.id) {
+      setPage("work");
+      setInspect(0);
+      return;
+    }
+    previousHero.current = frame.id;
+    setPicked([]);
+    setOffer([]);
+    setCenters(undefined);
+    setInteractive(false);
+    setInspect(0);
+    setLabPicks([]);
+    setLabOffer([]);
+    setReceipt(undefined);
+    lastAuto.current = "";
+    suppressed.current = false;
+    lastShop.current = null;
+    if (frame.id) {
+      setLab(frame.id);
+      setPage("work");
+      setShop(store.current.config?.shop_hud ?? true);
+      log(frame.phase === "live" ? "對戰開始" : "選角已更新", false);
+    }
+  }, [frame.generation, !!demo]);
+  useEffect(() => {
+    if (!interactive) return;
+    const t = setTimeout(() => setInteractive(false), 5000);
+    return () => clearTimeout(t);
+  }, [interactive]);
+  useEffect(() => {
+    if (
+      game.phase !== "live" ||
+      demo ||
+      game.mode !== "mayhem" ||
+      !config?.watch ||
+      picked.length >= 4
+    )
+      return;
+    const t = setInterval(() => {
+      void invoke("scan", { light: true });
+    }, 1500);
+    return () => clearInterval(t);
+  }, [game.phase, !!demo, game.mode, config?.watch, picked.length]);
+  const {
+    scope,
+    style: selectedStyle,
+    team,
+  } = styleParams(game, current, activeMode, choice);
+  useEffect(() => {
+    setChoice((old) => (old?.scope === scope ? old : undefined));
+  }, [scope]);
+  function selectStyle(style: StyleChoice) {
+    setChoice({ scope, style });
+  }
+  const params = {
+    style: selectedStyle,
+    team,
+    id: current,
+    mode: activeMode,
+    picked: picks,
+    offer: options,
+    generation: game.generation,
+    owned: live ? game.owned : [],
+    ap: live ? game.ap : 0,
+    crit: live ? game.crit : 0,
+    speed: live ? game.speed : 0,
+  };
+  const signature = JSON.stringify(params);
+  useEffect(() => {
+    setDetail(undefined);
+    setAnalysis(empty);
+    setEvaluated("");
+    if (!current) return;
+    let valid = true;
+    void invoke<Detail>("detail", { id: current })
+      .then((d) => {
+        if (valid) setDetail(d);
+      })
+      .catch((e) => log(String(e)));
+    return () => {
+      valid = false;
+    };
+  }, [current, db, !!demo]);
+  useEffect(() => {
+    let valid = true;
+    if (!current || detail?.id !== current) return;
+    void invoke<Analysis>("evaluate", { p: params })
+      .then((a) => {
+        if (valid) {
+          setAnalysis(a);
+          setEvaluated(signature);
+        }
+      })
+      .catch((e) => log(String(e)));
+    return () => {
+      valid = false;
+    };
+  }, [signature, detail]);
+  const base = detail?.id === current ? detail?.[activeMode] : undefined;
+  const b =
+    base && activeMode === "mayhem" ? projectedBuild(base, analysis) : base;
+  const path = b ? order(b.core, b.late, analysis.build.path) : [];
+  const steps = db ? plan(db, path, live ? game.owned : [], game.gold) : [];
+  const data = useMemo(
+    () =>
+      db &&
+      analysis.cards.length &&
+      analysis.cards.length === options.length &&
+      analysis.cards.every((c, i) => !c || c.id === options[i])
+        ? offerData(db, analysis, centers)
+        : null,
+    [db, analysis, centers, options.join()],
+  );
+  const shopPayload =
+    live && db && steps.length ? shopData(db, game, steps, analysis) : null;
+  if (shopPayload) {
+    lastShop.current = shopPayload;
+  } else if (game.phase !== "live") {
+    lastShop.current = null;
+  }
+  const visible = game.phase === "live" && (!demo || preview);
+  const hudCards =
+    visible &&
+    live &&
+    offer.length &&
+    data &&
+    data.cards.length === offer.length &&
+    data.cards.every((x, i) => !x || x.stat.id === offer[i])
+      ? { ...data, interactive }
+      : null;
+  const hudShop = visible && shop ? (shopPayload ?? lastShop.current) : null;
+  useEffect(() => {
+    void invoke("hud", {
+      label: "overlay-augment",
+      payload: hudCards,
+      interactive,
+    }).catch((e) => log(String(e)));
+  }, [JSON.stringify(hudCards), interactive]);
+  useEffect(() => {
+    void invoke("hud", {
+      label: "overlay-shop",
+      payload: hudShop,
+      interactive: false,
+    }).catch((e) => log(String(e)));
+  }, [JSON.stringify(hudShop)]);
+  // The backend owns initial champ-select sync. Resync the build only after the
+  // matching evaluation has arrived, never from a different hero or an offline lab.
+  const syncKey = JSON.stringify([
+    scope,
+    selectedStyle,
+    analysis.activeStyle?.id,
+    path.slice(0, 11),
+    b?.boots,
+  ]);
+  const inMatch =
+    game.id === current &&
+    game.phase !== "idle" &&
+    game.mode === activeMode &&
+    !browsing &&
+    (!lab || linked || game.phase === "select");
+  const readyToSync = !!(
+    inMatch &&
+    !demo &&
+    config?.auto_sync &&
+    frame.connected &&
+    activeMode === "mayhem" &&
+    evaluated === signature &&
+    analysis.build.path.length &&
+    !pending
+  );
+  useEffect(() => {
+    if (!readyToSync || lastAuto.current === syncKey) return;
+    if (
+      !lastAuto.current &&
+      selectedStyle === "auto" &&
+      !picks.length &&
+      !game.owned?.length
+    ) {
+      lastAuto.current = syncKey;
+      return;
+    }
+    const t = setTimeout(() => {
+      lastAuto.current = syncKey;
+      void act(game.phase === "select" ? "shop" : "pivot");
+    }, 250);
+    return () => clearTimeout(t);
+  }, [readyToSync, syncKey, signature]);
+  async function enter(
+    type: "select" | "live" | "exit",
+    count = 3,
+    m: Mode = "mayhem",
+  ) {
+    await invoke("demo", { on: type !== "exit" });
+    previousHero.current = 0;
+    setPage("work");
+    setInspect(0);
+    setToast("");
+    setPreview(false);
+    setInteractive(false);
+    setShop(true);
+    setCenters(undefined);
+    setLabPicks([]);
+    setLabOffer([]);
+    setDemo(
+      type === "exit"
+        ? undefined
+        : type === "select"
+          ? { ...selectDemo, mode: m }
+          : liveDemo,
+    );
+    setPicked(type === "live" ? [1071] : []);
+    setOffer(type === "live" ? [1047, 1081, 1225, 1002].slice(0, count) : []);
+    setReceipt(type === "select" ? mockReceipt(222) : undefined);
+    log(type === "exit" ? "已返回即時模式" : "模擬模式 · 不會寫入遊戲", false);
+  }
+  function mockReceipt(id: number): Receipt {
+    return {
+      id,
+      method: "DEMO",
+      tab: config?.auto_switch_shop_tab ? "ok" : undefined,
+      patch: db?.patch,
+      time: new Date().toTimeString().slice(0, 8),
+    };
+  }
+  async function act(cmd: string, id = current) {
+    if (pending) return;
+    setPending(true);
+    try {
+      if (demo) {
+        if (cmd === "swap") {
+          setDemo({
+            ...demo,
+            id,
+            bench: demo.bench?.map((x) => (x === id ? demo.id : x)),
+          });
+          setPicked([]);
+        }
+        status(
+          ["swap", "shop"].includes(cmd)
+            ? mockReceipt(id)
+            : { id, [cmd]: "ok" },
+        );
+      } else {
+        const r = await invoke<Receipt>("action", {
+          cmd,
+          p: { ...params, id },
+        });
+        status(r);
+      }
+    } catch (e) {
+      log(String(e));
+    } finally {
+      setPending(false);
+    }
+  }
+  async function update(changes: Partial<Config>) {
+    if (!config) return;
+    const next = { ...config, ...changes };
+    try {
+      await invoke("save", { config: next });
+      setConfig(next);
+      if (changes.shop_hud !== undefined) setShop(changes.shop_hud);
+      log("設定已儲存", false);
+    } catch (e) {
+      log(String(e));
+    }
+  }
+  function labFor(id: number) {
+    if (id !== labId) {
+      setLabPicks([]);
+      setLabOffer([]);
+    }
+    setLab(id);
+    setPage("lab");
+  }
+  return {
+    db,
+    config,
+    ocr,
+    frame,
+    game,
+    demo,
+    enter,
+    preview,
+    setPreview,
+    page,
+    setPage,
+    mode,
+    setMode,
+    activeMode,
+    inspect,
+    setInspect,
+    current,
+    labFor,
+    live,
+    analysis,
+    selectedStyle,
+    selectStyle,
+    detail,
+    b,
+    steps,
+    data,
+    shopPayload,
+    picks,
+    options,
+    setOptions,
+    setPicks,
+    confirm,
+    dismiss,
+    offerSize,
+    setSize,
+    update,
+    receipt,
+    act,
+    pending,
+    toast,
+    logs,
+    log,
+    error,
+    shop,
+    setShop,
+    interactive,
+  };
+}

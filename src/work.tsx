@@ -1,0 +1,730 @@
+import { invoke } from "@tauri-apps/api/core";
+import {
+  ArrowLeftRight,
+  ArrowRight,
+  Check,
+  CircleCheck,
+  CloudCog,
+  Coins,
+  Compass,
+  Hexagon,
+  Layers,
+  MonitorPlay,
+  RefreshCw,
+  ScanLine,
+  ShieldCheck,
+  ShoppingBag,
+  Swords,
+  Users,
+  WifiOff,
+  X,
+  Zap,
+} from "lucide-react";
+import {
+  Balance,
+  Cards,
+  Icon,
+  Path,
+  Radar,
+  ShopHUD,
+  Threat,
+  Tier,
+} from "./visuals";
+import {
+  axes,
+  composition,
+  modeName,
+  modes,
+  num,
+  pct,
+  queue,
+  rankBench,
+  spellOrder,
+  type Champ,
+  type Mode,
+} from "./domain";
+import { type Ready } from "./useRift";
+export function ModeToggle({
+  value,
+  change,
+}: {
+  value: Mode;
+  change: (mode: Mode) => void;
+}) {
+  return (
+    <div className="switch">
+      {modes.map((m) => (
+        <button
+          key={m}
+          className={value === m ? "selected" : ""}
+          onClick={() => change(m)}
+        >
+          {modeName(m)} <small>{queue(m)}</small>
+        </button>
+      ))}
+    </div>
+  );
+}
+export function Idle({ u }: { u: Ready }) {
+  const { db, frame, mode, setMode } = u;
+  const ranked = Object.values(db.champ)
+    .filter((c) => c[mode]?.winRate)
+    .sort(
+      (a, b) =>
+        (a[mode]?.tier ?? 9) - (b[mode]?.tier ?? 9) ||
+        (b[mode]?.winRate ?? 0) - (a[mode]?.winRate ?? 0),
+    )
+    .slice(0, 8);
+  return (
+    <div className="stack">
+      <div className="row spread queue-head">
+        <h1 className="page-title">
+          <Swords />
+          極地大亂鬥
+        </h1>
+        <div className="rule" />
+        <span className="muted">
+          {frame.connected ? "已連線 · 等待進入選角" : "等候 League Client"}
+        </span>
+      </div>
+      <div className="split idle">
+        <section>
+          <div className="row spread">
+            <h2>
+              <Swords />
+              版本英雄
+            </h2>
+            <ModeToggle value={mode} change={setMode} />
+          </div>
+          <div className="table idle-rank">
+            <div className="thead">
+              <span>排名</span>
+              <span>英雄</span>
+              <span>級別</span>
+              <span>勝率</span>
+              <span>選用率</span>
+            </div>
+            {ranked.map((c, i) => (
+              <button
+                key={c.id}
+                onClick={() => {
+                  u.setInspect(c.id);
+                  u.setPage("tiers");
+                }}
+              >
+                <b className="muted">0{i + 1}</b>
+                <span className="row">
+                  <Icon data={c} size={42} />
+                  <span>
+                    {c.name}
+                    <small>{c.alias}</small>
+                  </span>
+                </span>
+                <Tier value={c[mode]?.tier} />
+                <b>{pct(c[mode]?.winRate)}</b>
+                <span className="mono muted">{pct(c[mode]?.pickRate)}</span>
+              </button>
+            ))}
+          </div>
+          <button
+            className="link wide"
+            onClick={() => {
+              u.setInspect(0);
+              u.setPage("tiers");
+            }}
+          >
+            完整排行榜 <ArrowRight />
+          </button>
+        </section>
+        <div className="stack">
+          <section className="training">
+            <div className="training-art" />
+            <div className="training-content">
+              <div className="eyebrow">PRACTICE　/　{queue(mode)}</div>
+              <h2>{modeName(mode)}</h2>
+              <div className="row">
+                <button
+                  className="primary"
+                  onClick={() => void u.enter("select", 3, mode)}
+                >
+                  <MonitorPlay />
+                  模擬選角
+                </button>
+                <button onClick={() => void u.enter("live")}>
+                  <Hexagon />
+                  模擬海克斯
+                </button>
+              </div>
+            </div>
+          </section>
+          <section className="tools">
+            <div className="row spread">
+              <h2>
+                <CloudCog />
+                對戰準備
+              </h2>
+              <button className="link" onClick={() => u.setPage("settings")}>
+                調整設定 <ArrowRight />
+              </button>
+            </div>
+            {[
+              [
+                ShoppingBag,
+                "自訂裝備配置",
+                "選角及換角時自動同步",
+                u.config.auto_sync,
+              ],
+              [
+                Layers,
+                "開啟商店分頁",
+                "自訂裝備 · Tab 2",
+                u.config.auto_switch_shop_tab,
+              ],
+              [
+                Zap,
+                "符文及召喚師技能",
+                "閃現鍵位 · " + u.config.flash,
+                u.config.auto_runes && u.config.auto_spells,
+              ],
+              [
+                ScanLine,
+                "自動辨識海克斯",
+                u.config.scan_key + " 手動掃描",
+                u.config.watch,
+              ],
+            ].map(([I, name, desc, on], i) => {
+              const Glyph = I as typeof Layers;
+              return (
+                <div className="tool" key={i}>
+                  <span className="glyph">
+                    <Glyph />
+                  </span>
+                  <div>
+                    <strong>{String(name)}</strong>
+                    <small>{String(desc)}</small>
+                  </div>
+                  <span className={on ? "ok" : "muted"}>
+                    {on ? "已開啟" : "未全開"}
+                  </span>
+                </div>
+              );
+            })}
+          </section>
+          <section className="row spread shortcuts">
+            <span>
+              <kbd>{u.config.scan_key}</kbd> 掃描
+            </span>
+            <span>
+              <kbd>{u.config.hud_key}</kbd> 商店
+            </span>
+            <span>
+              <kbd>{u.config.guide_key}</kbd> 選卡
+            </span>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}
+export function Hero({
+  u,
+  c,
+  manual = false,
+}: {
+  u: Ready;
+  c: Champ;
+  manual?: boolean;
+}) {
+  const stats = c[u.activeMode];
+  const image = [222, 223].includes(c.id)
+    ? "/demo/" + c.alias + "_0.jpg"
+    : "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/" +
+      c.alias +
+      "_0.jpg";
+  return (
+    <section className="hero champion">
+      <div className="art" style={{ backgroundImage: "url(" + image + ")" }} />
+      <div className="hero-copy">
+        <div className="eyebrow">
+          {modeName(u.activeMode)}　/　{queue(u.activeMode)}　·　
+          {manual ? "英雄資料" : "你的英雄"}
+        </div>
+        <div className="row identity">
+          <Icon data={c} size={56} />
+          <div>
+            <div className="row">
+              <h1>{c.name}</h1>
+              <Tier value={stats?.tier} />
+            </div>
+            <span>
+              {c.title}　/　{c.alias}
+            </span>
+          </div>
+        </div>
+        <div className="row metric">
+          <div>
+            勝率 <b>{pct(stats?.winRate)}</b>
+          </div>
+          <div>
+            選用率 <b>{pct(stats?.pickRate)}</b>
+          </div>
+        </div>
+        <Balance c={c} />
+        <div className="row actions">
+          <button
+            className="primary"
+            disabled={u.pending || !u.b?.core.length}
+            onClick={() => void u.act("shop")}
+          >
+            <RefreshCw />
+            立即同步至遊戲商店
+          </button>
+          {!manual && (
+            <>
+              <button
+                disabled={u.pending || !u.b?.runes.selectedPerkIds.length}
+                onClick={() => void u.act("runes")}
+              >
+                套用符文
+              </button>
+              <button disabled={u.pending} onClick={() => void u.act("spells")}>
+                套用技能
+              </button>
+            </>
+          )}
+          {u.activeMode === "mayhem" && (
+            <button onClick={() => u.labFor(c.id)}>
+              <Hexagon />
+              海克斯指南
+            </button>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+function Team({ u }: { u: Ready }) {
+  const list = [u.game.id, ...(u.game.team ?? [])]
+    .map((id) => u.db.champ[id])
+    .filter(Boolean);
+  const values = composition(list);
+  const alerts = values
+    .map((n, i) =>
+      !n ? "欠" + axes[i] : n >= 4 && i < 2 ? n + " 位" + axes[i] : "",
+    )
+    .filter(Boolean);
+  return (
+    <section className="team">
+      <div className="row spread">
+        <h2>
+          <Users />
+          陣容診斷
+        </h2>
+        <small>己方 {list.length}/5</small>
+      </div>
+      <div className="row portraits">
+        {list.map((c, i) => (
+          <Icon data={c} key={i} size={42} />
+        ))}
+      </div>
+      <Radar values={values} />
+      <div className={"diagnosis " + (alerts.length ? "warn" : "ok")}>
+        {alerts.join(" · ") || "傷害及功能分佈均衡"}
+      </div>
+    </section>
+  );
+}
+export function SyncStatus({ u }: { u: Ready }) {
+  const result = u.receipt?.id === u.current ? u.receipt : undefined;
+  return (
+    <div className="status">
+      <div
+        className={
+          "row " + (result?.error ? "warn" : result?.method ? "ok" : "muted")
+        }
+      >
+        {result?.method ? <CircleCheck /> : <WifiOff />}
+        {result?.error ??
+          (result?.method
+            ? (result.method === "DEMO" ? "模擬同步" : "商店已就緒") +
+              " · " +
+              (u.db.champ[u.current]?.name ?? "") +
+              " · " +
+              result.patch +
+              " · " +
+              result.method +
+              " " +
+              result.time
+            : u.pending
+              ? "同步中…"
+              : "尚未核實裝備配置")}
+      </div>
+      <div className="row spread">
+        <span className={result?.tab === "ok" ? "ok" : "muted"}>
+          {result?.tab === "ok"
+            ? "商店分頁已設為「自訂裝備」Tab 2"
+            : result?.tab ||
+              (!u.config.auto_switch_shop_tab
+                ? "自動切換已關閉"
+                : "尚未確認商店分頁")}
+        </span>
+        <button className="link" onClick={() => void u.act("tab")}>
+          切換預設分頁
+        </button>
+      </div>
+      {(result?.spells || result?.runes) && (
+        <small>
+          {[
+            ["符文", result.runes],
+            ["技能", result.spells],
+          ]
+            .map(([k, v]) => (v ? k + (v === "ok" ? "已套用" : " · " + v) : ""))
+            .join("　")}
+        </small>
+      )}
+    </div>
+  );
+}
+export function PlaystyleSelector({ u }: { u: Ready }) {
+  const { activeStyle: active, playstyles = [] } = u.analysis;
+  if (u.activeMode !== "mayhem" || !active) return null;
+  const multiple = playstyles.length > 1;
+  const selected = u.selectedStyle ?? "auto";
+  return (
+    <div className="playstyle-strip" role="group" aria-label="出裝流派">
+      {multiple ? (
+        <div className="playstyle-options">
+          <button
+            aria-pressed={selected === "auto"}
+            onClick={() => u.selectStyle("auto")}
+          >
+            {selected === "auto" ? "自動 · " + active.label : "自動"}
+          </button>
+          {playstyles.map((style) => (
+            <button
+              key={style.id}
+              aria-pressed={selected === style.id}
+              onClick={() => u.selectStyle(style.id)}
+            >
+              {style.label}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <b className="playstyle-name">{active.label}</b>
+      )}
+      <small className="playstyle-reason">{active.reason}</small>
+    </div>
+  );
+}
+
+export function BuildPanel({ u, full = false }: { u: Ready; full?: boolean }) {
+  const { b, db, config } = u;
+  return (
+    <section className="build-panel">
+      <div className="row spread">
+        <h2>
+          <ShoppingBag />
+          商店配置
+        </h2>
+        <small>
+          {b?.source} {u.detail?.offline ? "· 離線快照" : ""}
+        </small>
+      </div>
+      {b ? (
+        <>
+          <PlaystyleSelector u={u} />
+          <div className="loadout">
+            <div>
+              <small>起手 · 1,400 G</small>
+              <div className="row">
+                {b.starter.map((i, j) => (
+                  <Icon data={db.item[i]} size={36} square key={j} />
+                ))}
+              </div>
+            </div>
+            <div>
+              <small>鞋子</small>
+              <div className="row">
+                {b.boots.slice(0, full ? 3 : 1).map((i) => (
+                  <Icon key={i} square size={30} data={db.item[i]} />
+                ))}
+              </div>
+            </div>
+            <div>
+              <small>技能主點</small>
+              <div className="row">
+                {b.skills.map((key) => (
+                  <kbd key={key}>{key}</kbd>
+                ))}
+              </div>
+            </div>
+            <div>
+              <small>召喚師技能 · {b.spellMode}</small>
+              <div className="row">
+                {spellOrder(b.spells, config.flash).map((id, i) => (
+                  <span className="spell" key={i}>
+                    <Icon data={db.spell[id]} size={36} square />
+                    <b>{i ? "F" : "D"}</b>
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+          <Path steps={u.steps.slice(0, full ? 6 : 4)} />
+          <div className="row runes">
+            <small>符文 · 450</small>
+            {b.runes.selectedPerkIds.slice(0, 6).map((id, i) => (
+              <Icon key={i} data={db.rune[id]} size={i ? 24 : 30} />
+            ))}
+          </div>
+          {full && (
+            <>
+              {b.games && (
+                <small>
+                  {b.single ? "首件" : "核心組合"}勝率 {pct(b.coreWr)} ·{" "}
+                  {num(b.games)} 場
+                </small>
+              )}
+              {[b.late, b.counter].map((items, i) => (
+                <div key={i} className="row wrap">
+                  <small>{i ? "局勢" : "延伸"}</small>
+                  {items.map((id) => (
+                    <Icon data={db.item[id]} square key={id} size={30} />
+                  ))}
+                </div>
+              ))}
+            </>
+          )}
+          <SyncStatus u={u} />
+        </>
+      ) : (
+        <p className="muted">正在整理出裝…</p>
+      )}
+    </section>
+  );
+}
+function Select({ u }: { u: Ready }) {
+  const candidates = rankBench(u.db, u.game);
+  const c = u.db.champ[u.game.id];
+  if (!c) return <section>等待選擇英雄…</section>;
+  return (
+    <div className="stack">
+      <div className="split top">
+        <Hero u={u} c={c} />
+        <Team u={u} />
+      </div>
+      <div className="split bottom">
+        <section>
+          <div className="row spread">
+            <h2>
+              <ArrowLeftRight />
+              候選區分析
+            </h2>
+            <small>綜合分數 · 陣容與版本</small>
+          </div>
+          <div className="table bench">
+            <div className="thead">
+              <span>分數</span>
+              <span>英雄</span>
+              <span>勝率</span>
+              <span>陣容價值</span>
+              <span />
+            </div>
+            {candidates.map(({ c, reasons, score }) => (
+              <div
+                key={c.id}
+                className={"bench-row " + (c.id === u.current ? "current" : "")}
+              >
+                <b className="accent">{score}</b>
+                <div className="row">
+                  <Icon data={c} size={40} />
+                  <div>
+                    <div className="row">
+                      {c.name}
+                      <Tier value={c[u.activeMode]?.tier} />
+                    </div>
+                    <Balance c={c} small />
+                  </div>
+                </div>
+                <b>{pct(c[u.activeMode]?.winRate)}</b>
+                <div className="pills">
+                  {reasons.slice(0, 2).map((r) => (
+                    <span className="accent" key={r}>
+                      {r}
+                    </span>
+                  ))}
+                </div>
+                {c.id === u.current ? (
+                  <small className="ok">使用中</small>
+                ) : (
+                  <button
+                    disabled={u.pending}
+                    onClick={() => void u.act("swap", c.id)}
+                  >
+                    交換
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+        <BuildPanel u={u} />
+      </div>
+    </div>
+  );
+}
+export function Picks({ u }: { u: Ready }) {
+  return (
+    <div className="row wrap picked">
+      <small>已記錄 {u.picks.length}/4</small>
+      {u.picks.map((id) => (
+        <button
+          key={id}
+          onClick={() => u.setPicks((old) => old.filter((x) => x !== id))}
+        >
+          <Icon data={u.db.aug[id]} size={24} />
+          {u.db.aug[id]?.name}
+          <X size={13} />
+        </button>
+      ))}
+      {!u.picks.length && <small>尚未選擇</small>}
+    </div>
+  );
+}
+function Live({ u }: { u: Ready }) {
+  const { db, game, shopPayload: d, analysis: a } = u;
+  return (
+    <div className="stack">
+      <section className="row spread live-title">
+        <div className="row">
+          <Icon data={db.champ[game.id]} size={50} />
+          <div>
+            <small>
+              {modeName(game.mode)}　·　LV {game.level}
+            </small>
+            <h2>{db.champ[game.id]?.name}</h2>
+          </div>
+        </div>
+        <Picks u={u} />
+        <div className="row">
+          <span className="row accent mono">
+            <Coins />
+            {num(game.gold)} G
+          </span>
+          <button onClick={() => u.setShop(!u.shop)}>
+            {u.shop ? <Check /> : <ShoppingBag />}商店浮窗
+          </button>
+          {u.demo && (
+            <button onClick={() => u.setPreview(!u.preview)}>
+              <MonitorPlay />
+              {u.preview ? "收起原生浮窗" : "預覽原生浮窗"}
+            </button>
+          )}
+        </div>
+      </section>
+      {game.mode === "mayhem" && (
+        <section className="offers">
+          <div className="row spread">
+            <h2>
+              <Compass />
+              海克斯選卡比較
+            </h2>
+            <div className="row">
+              {u.demo ? (
+                <>
+                  {[3, 4].map((n) => (
+                    <button
+                      key={n}
+                      className={u.options.length === n ? "selected" : ""}
+                      onClick={() => void u.enter("live", n)}
+                    >
+                      {n} 選 1
+                    </button>
+                  ))}
+                </>
+              ) : (
+                <button onClick={() => void invoke("scan", { light: false })}>
+                  <ScanLine />
+                  {u.config.scan_key} 掃描
+                </button>
+              )}
+              <button onClick={() => u.labFor(game.id)}>手動選卡</button>
+              {u.options.length > 0 && (
+                <button onClick={u.dismiss}>收起</button>
+              )}
+            </div>
+          </div>
+          <PlaystyleSelector u={u} />
+          {u.options.length && u.data ? (
+            <Cards data={u.data} confirm={u.confirm} />
+          ) : (
+            <p className="muted">
+              等待選卡畫面 · {u.config.scan_key} 可即時掃描，Alt +
+              數字鍵記錄實際選擇。
+            </p>
+          )}
+        </section>
+      )}
+      <div className="split bottom">
+        <section className="stack">
+          <div className="row spread">
+            <h2>
+              <ShoppingBag />
+              即時出裝
+            </h2>
+            <div className="row">
+              <small>按持有散件計算差額</small>
+              {!u.config.auto_sync && (
+                <button
+                  disabled={u.pending || !u.b?.core.length}
+                  onClick={() => void u.act("shop")}
+                >
+                  <RefreshCw />
+                  同步商店
+                </button>
+              )}
+            </div>
+          </div>
+          <Path steps={u.steps.slice(0, 6)} live />
+          <div className="pills">
+            {a.build.notes.map((t) => (
+              <span key={t} className="accent">
+                {t}
+              </span>
+            ))}
+          </div>
+          <div className="row wrap">
+            <small>持有物品</small>
+            {game.owned?.map((id, i) => (
+              <Icon key={i} data={db.item[id]} size={28} square />
+            ))}
+          </div>
+          <SyncStatus u={u} />
+        </section>
+        <section className="stack">
+          <h2>
+            <ShieldCheck />
+            {u.demo && u.shop ? "商店浮窗預覽" : "敵方概況"}
+          </h2>
+          {d && (u.demo && u.shop ? <ShopHUD data={d} /> : <Threat data={d} />)}
+          <div className="row">
+            {game.enemies?.map((x, i) => (
+              <Icon data={db.champ[x.id]} key={i} />
+            ))}
+          </div>
+          <small>傷害傾向按英雄類型及可見裝備估算</small>
+        </section>
+      </div>
+    </div>
+  );
+}
+export function Work({ u }: { u: Ready }) {
+  return u.game.phase === "select" ? (
+    <Select u={u} />
+  ) : u.game.phase === "live" ? (
+    <Live u={u} />
+  ) : (
+    <Idle u={u} />
+  );
+}
