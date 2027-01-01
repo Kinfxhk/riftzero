@@ -2804,3 +2804,100 @@ button.style-pin[aria-pressed="true"] {
     grid-template-columns: 68px minmax(95px, 25%) 48px minmax(0, 1fr) 44px;
   }
 }
+
+.permanent-decisions {
+  border: 1px solid #c8aa6e;
+  background: linear-gradient(110deg, var(--s1), var(--bg));
+  display: grid;
+  gap: 9px;
+}
+.permanent-decisions h2 {
+  margin: 0 auto 0 0;
+}
+.permanent-decisions p,
+.decision-detail {
+  font-size: 13px;
+  color: var(--sec);
+}
+.decision-lock,
+.decision-urgent {
+  padding: 2px 8px;
+  border: 1px solid var(--acc);
+  color: var(--acc);
+  font-size: 12px;
+}
+.decision-urgent {
+  background: #c8aa6e;
+  color: #010a13;
+}
+.permanent-decisions ol {
+  display: grid;
+  gap: 3px;
+}
+.permanent-decisions li {
+  display: grid;
+  grid-template-columns: minmax(260px, 30%) 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 10px;
+  border-left: 2px solid var(--brass);
+  background: var(--s2);
+}
+.permanent-decisions li.recommended {
+  border-color: var(--cyan);
+  background: linear-gradient(90deg, #0ac8b91a, transparent), var(--s2);
+  padding-block: 9px;
+}
+.decision-identity,
+.decision-detail,
+.decision-warning {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+.decision-identity b {
+  font-size: 12px;
+  color: var(--acc);
+}
+.decision-identity > span:not(.icon) {
+  font-size: 12px;
+}
+.decision-detail strong {
+  color: var(--tx);
+}
+.decision-detail small {
+  color: var(--sec);
+  font-variant-numeric: tabular-nums;
+}
+.recommended .decision-identity b,
+.recommended .decision-detail strong {
+  color: var(--magic);
+}
+.permanent-decisions li.avoid {
+  border-color: #b95664;
+}
+.permanent-decisions .avoid b,
+.permanent-decisions .avoid .decision-detail,
+.permanent-decisions .decision-warning {
+  color: #e18a92;
+}
+.paper
+  .permanent-decisions
+  :is(.avoid b, .avoid .decision-detail, .decision-warning) {
+  color: #982d41;
+}
+.shop-decision {
+  border-left: calc(2 * var(--u)) solid currentColor;
+  padding-inline: calc(5 * var(--u));
+  font-weight: 600;
+  color: #6be5d9;
+  background: #0ac8b910;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.shop-decision.urgent {
+  color: var(--gold);
+  background: #c8aa6e19;
+}

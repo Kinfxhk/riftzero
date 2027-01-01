@@ -26,6 +26,7 @@ import {
   Balance,
   BenchValue,
   TeamCombos,
+  PermanentDecisions,
   Cards,
   Icon,
   Path,
@@ -735,6 +736,7 @@ function Select({ u }: { u: Ready }) {
         <Hero u={u} c={c} />
         <Team u={u} />
       </div>
+      <PermanentDecisions db={u.db} plan={u.teamPlan} />
       <TeamCombos db={u.db} plan={u.teamPlan} />
       <div className="split bottom">
         <section>
@@ -921,9 +923,7 @@ function MatchupPanel({ u }: { u: Ready }) {
           <Swords />
           雙方陣容勝率對比
         </h2>
-        <small>
-          模型推算 · 依版本勝率、陣容結構、412 組連招與雙方克制計算
-        </small>
+        <small>模型推算 · 依版本勝率、陣容結構、425 組連招與雙方克制計算</small>
       </div>
       <div className="row spread matchup-odds">
         <strong>
@@ -987,6 +987,7 @@ function Live({ u }: { u: Ready }) {
           )}
         </div>
       </section>
+      <PermanentDecisions db={db} plan={u.teamPlan} />
       <MatchupPanel u={u} />
       <EnemyPanel u={u} />
       {game.mode === "mayhem" && (

@@ -190,18 +190,28 @@ fn live(v: &V, db: &V) -> Option<V> {
         return None;
     }
     let mut enemies = vec![];
+    let mut allies = vec![];
     let mut team = vec![];
     for other in players {
         let cid = player_id(other, db);
+        if std::ptr::eq(other, p) {
+            continue;
+        }
+        let member = json!({
+            "id":cid, "owned":inventory(other), "level":other["level"],
+            "kills":other["scores"]["kills"], "deaths":other["scores"]["deaths"],
+            "assists":other["scores"]["assists"]
+        });
         if other["team"] != p["team"] {
-            enemies.push(json!({"id":cid,"owned":inventory(other),"level":other["level"],"kills":other["scores"]["kills"],"deaths":other["scores"]["deaths"],"assists":other["scores"]["assists"]}))
-        } else if other != p {
-            team.push(cid)
+            enemies.push(member);
+        } else {
+            team.push(cid);
+            allies.push(member);
         }
     }
     let stats = &me["championStats"];
     Some(
-        json!({"phase":"live","loading":false,"id":id,"team":team,"enemies":enemies,"owned":inventory(p),"gold":f(&me["currentGold"]).floor(),"level":me["level"],"dead":p["isDead"],"time":v["gameData"]["gameTime"],"crit":stats["critChance"],"ap":stats["abilityPower"],"speed":stats["attackSpeed"]}),
+        json!({"phase":"live","loading":false,"id":id,"team":team,"allies":allies,"enemies":enemies,"owned":inventory(p),"gold":f(&me["currentGold"]).floor(),"level":me["level"],"dead":p["isDead"],"time":v["gameData"]["gameTime"],"crit":stats["critChance"],"ap":stats["abilityPower"],"speed":stats["attackSpeed"]}),
     )
 }
 async fn live_data(state: &Shared) -> Option<V> {
@@ -633,13 +643,20 @@ mod tests {
         assert_eq!(mode(&json!({"gameData":{"queue":{"id":420}}})), None)
     }
     #[test]
-    fn live_enemy_scores_and_inventory() {
+    fn live_ally_and_enemy_scores_and_inventory() {
         let v = json!({"activePlayer":{"riotId":"fixture"},"allPlayers":[
           {"team":"ORDER","riotId":"fixture","rawChampionName":"Character_Jinx_Name"},
+          {"team":"ORDER","rawChampionName":"Character_Ashe_Name","items":[{"itemID":3006},{"itemID":3031}],"level":14,"scores":{"kills":5,"deaths":3,"assists":12}},
           {"team":"CHAOS","rawChampionName":"Character_Lux_Name","items":[{"itemID":3089}],"level":13,"scores":{"kills":8,"deaths":2,"assists":11}}
         ]});
+        let frame = live(&v, &crate::snapshot()["db"]).unwrap();
+        assert_eq!(frame["team"], json!([22]));
         assert_eq!(
-            live(&v, &crate::snapshot()["db"]).unwrap()["enemies"],
+            frame["allies"],
+            json!([{"id":22,"level":14,"owned":[3006,3031],"kills":5,"deaths":3,"assists":12}])
+        );
+        assert_eq!(
+            frame["enemies"],
             json!([{"id":99,"level":13,"owned":[3089],"kills":8,"deaths":2,"assists":11}])
         );
     }

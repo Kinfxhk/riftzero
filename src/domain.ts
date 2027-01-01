@@ -222,7 +222,7 @@ export type Analysis = {
     capped: boolean;
   };
 };
-export type Enemy = {
+export type AllyState = {
   id: number;
   owned: number[];
   kills?: number;
@@ -230,6 +230,7 @@ export type Enemy = {
   assists?: number;
   level?: number;
 };
+export type Enemy = AllyState;
 export type Frame = {
   tag?: string;
   phase: "idle" | "live" | "select";
@@ -242,6 +243,7 @@ export type Frame = {
   team?: number[];
   bench?: number[];
   enemies?: Enemy[];
+  allies?: AllyState[];
   owned?: number[];
   gold?: number;
   level?: number;
@@ -324,7 +326,37 @@ export type BenchRanking = {
   combos: Combo[];
   warnings: ComboWarning[];
 };
+export type DecisionOption = {
+  key: string;
+  champId: number | null;
+  label: string;
+  grade: "S+" | "S" | "A" | "B" | "避雷";
+  score: number;
+  recommended: boolean;
+  avoid: boolean;
+  ready: boolean | null;
+  reason: string;
+  comboHeadline: string | null;
+  comboTiming: string | null;
+};
+export type MatchDecision = {
+  kind:
+    | "kalista_oath"
+    | "sylas_spear"
+    | "ornn_upgrade"
+    | "kayn_form"
+    | "yuumi_best_friend"
+    | "khazix_evolve";
+  title: string;
+  subtitle: string;
+  lockBadge: string;
+  urgent: boolean;
+  hudCallout: string | null;
+  options: DecisionOption[];
+  warning: string | null;
+};
 export type TeamPlan = {
+  decisions?: MatchDecision[];
   teamComp: TeamComp | null;
   matchup: Matchup | null;
   timeline: Combo | null;
@@ -337,8 +369,25 @@ export type TeamPlan = {
 
 export function teamRequest(game: Frame, mode: Mode) {
   if (!game.id || game.phase === "idle") return "";
+  // Use the lower bound of the current decision window. Timers advance
+  // independently of gold and never trigger a request on every frame.
+  const active =
+    game.phase === "live" &&
+    !game.loading &&
+    [429, 517, 516, 141, 350, 121].includes(game.id);
+  const time = game.time;
   return JSON.stringify({
     mode,
+    phase: game.loading ? "loading" : game.phase,
+    ...(active && {
+      time:
+        time == null
+          ? undefined
+          : [600, 180, 120, 45, 0].find((t) => time >= t),
+      level: game.level,
+      owned: game.owned ?? [],
+      allies: [...(game.allies ?? [])].sort((a, b) => a.id - b.id),
+    }),
     myId: game.id,
     team: [...(game.team ?? [])].sort((a, b) => a - b),
     enemies: (game.enemies ?? []).map((e) => e.id).sort((a, b) => a - b),

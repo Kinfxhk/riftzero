@@ -1,6 +1,7 @@
 //! Offline team planner. T=0 is the named setup event, usually the hit,
 //! not the start of travel. A plan is advice, never a game action.
 mod catalog;
+pub(crate) mod decisions;
 use crate::comp;
 use crate::data::{V, list, s};
 use serde::{Deserialize, Serialize};
@@ -18,9 +19,12 @@ struct Spell {
     impact_s: f64,
     stun_s: f64,
     hold_s: f64,
+    pull_s: f64,
     cooldown_s: f64,
     speed: f64,
     leash_units: u32,
+    slow_pct: u32,
+    isolated_pct: u32,
 }
 impl Spell {
     fn lead(&self) -> f64 {
@@ -220,6 +224,7 @@ struct Ranking {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct TeamPlan {
+    decisions: Vec<decisions::MatchDecision>,
     team_comp: Option<comp::Team>,
     matchup: Option<comp::Matchup>,
     timeline: Option<Combo>,
@@ -294,6 +299,15 @@ fn combo_score(values: impl Iterator<Item = f64>) -> f64 {
     )
 }
 
+// A team gets credit for one Oathsworn. Keep every alternative available
+// for the decision list, but use only the top pairing in the projected score.
+fn compatible(combos: &[Combo]) -> impl Iterator<Item = &Combo> + Clone {
+    let mut bound = false;
+    combos
+        .iter()
+        .filter(move |c| c.family != "oath" || !std::mem::replace(&mut bound, true))
+}
+
 fn evaluate_roster<'a>(db: &'a V, mode: &str, mut team: Vec<u64>) -> (Fight<'a>, comp::Team) {
     team.sort_unstable();
     let mut fight = Fight {
@@ -304,12 +318,28 @@ fn evaluate_roster<'a>(db: &'a V, mode: &str, mut team: Vec<u64>) -> (Fight<'a>,
     };
     catalog::evaluate(&mut fight);
     fight.combos.sort_by(|a, b| b.value().total_cmp(&a.value()));
-    let combo = combo_score(fight.combos.iter().map(Combo::value));
+    let combo = combo_score(compatible(&fight.combos).map(Combo::value));
     let anti = fight.warnings.iter().map(|w| w.penalty).sum();
     let projection = comp::evaluate_team(db, mode, &fight.team, combo, anti);
     (fight, projection)
 }
 
+#[derive(Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub(crate) struct TeamRequest {
+    mode: String,
+    my_id: u64,
+    team: Vec<u64>,
+    bench: Vec<u64>,
+    enemies: Vec<u64>,
+    phase: String,
+    allies: Vec<decisions::AllyState>,
+    time: Option<f64>,
+    level: Option<u64>,
+    owned: Vec<u64>,
+}
+
+#[cfg(test)]
 pub(crate) fn analyze_team(
     db: &V,
     mode: &str,
@@ -318,6 +348,27 @@ pub(crate) fn analyze_team(
     bench_ids: &[u64],
     enemies: &[u64],
 ) -> TeamPlan {
+    plan_match(
+        db,
+        &TeamRequest {
+            mode: mode.into(),
+            my_id,
+            team: team_ids.to_vec(),
+            bench: bench_ids.to_vec(),
+            enemies: enemies.to_vec(),
+            ..Default::default()
+        },
+    )
+}
+
+pub(crate) fn plan_match(db: &V, request: &TeamRequest) -> TeamPlan {
+    let (mode, my_id, team_ids, bench_ids, enemies) = (
+        request.mode.as_str(),
+        request.my_id,
+        &request.team,
+        &request.bench,
+        &request.enemies,
+    );
     let known = |id: &u64| *id > 0 && db["champ"][id.to_string()].is_object();
     let mut allies: Vec<_> = team_ids
         .iter()
@@ -348,7 +399,7 @@ pub(crate) fn analyze_team(
         if candidate[mode]["tier"] == 1 {
             reasons.push("版本 T1");
         }
-        let unlocked = fight.combos.iter().filter(|x| x.involves(id));
+        let unlocked = compatible(&fight.combos).filter(|x| x.involves(id));
         let combo = combo_score(unlocked.clone().map(Combo::value));
         let anti = fight
             .warnings
@@ -403,8 +454,7 @@ pub(crate) fn analyze_team(
         && bench_ranking
             .first()
             .is_some_and(|r| r.team_wr_delta_pp >= 1.5);
-    let timeline = active_combos
-        .iter()
+    let timeline = compatible(&active_combos)
         .max_by(|a, b| a.execution_value().total_cmp(&b.execution_value()))
         .cloned();
     let matchup = team_comp.as_ref().and_then(|ours| {
@@ -420,6 +470,7 @@ pub(crate) fn analyze_team(
         Some(comp::evaluate_matchup(ours.clone(), theirs))
     });
     TeamPlan {
+        decisions: decisions::advise(db, request, &allies, team_comp.as_ref(), &active_combos),
         team_comp,
         matchup,
         timeline,
@@ -688,7 +739,7 @@ mod tests {
             data,
             serde_json::to_value(plan(&[157, 432, 61, 54])).unwrap()
         );
-        for field in ["activeCombos", "antiWarnings", "benchRanking"] {
+        for field in ["activeCombos", "antiWarnings", "benchRanking", "decisions"] {
             assert!(data[field].is_array());
         }
         assert_eq!(data["timeline"]["steps"][1]["champId"], 54);
@@ -733,8 +784,9 @@ mod tests {
             families.len(),
             conflicts.len()
         );
-        assert_eq!(rules, 412);
+        assert_eq!(rules, 425);
         assert_eq!(families.len(), 15);
-        assert_eq!(conflicts.len(), 5);
+        assert_eq!(conflicts.len(), 6);
+        assert!(conflicts.contains("oath-anti"));
     }
 }

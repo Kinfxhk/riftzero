@@ -25,7 +25,7 @@ import {
   order,
   plan,
 } from "./domain";
-import { offerData, shopData } from "./visuals";
+import { offerData, shopData, shopDecision } from "./visuals";
 type Scan = {
   result: { offer?: number[]; error?: string; centers?: number[] } | null;
   auto: boolean;
@@ -521,6 +521,7 @@ export function useRift() {
     game,
     pinned,
   );
+  const decisionCallout = shopDecision(teamPlan);
   const shopPayload: ReturnType<typeof shopData> | null =
     live && evaluated === signature && db && steps.length
       ? {
@@ -531,6 +532,7 @@ export function useRift() {
             analysis,
             state === "pill",
             config?.hud_key,
+            decisionCallout,
           ),
           updateVersion: updateAlert?.latest,
           hasOffer: offer.some(Boolean),
@@ -556,6 +558,8 @@ export function useRift() {
     visible && shop && state !== "hidden" && cached
       ? {
           ...cached,
+          // A cached build must never keep an expired decision alive.
+          decisionCallout,
           updateVersion: updateAlert?.latest,
           hasOffer: offer.some(Boolean),
           collapsed: state === "pill",

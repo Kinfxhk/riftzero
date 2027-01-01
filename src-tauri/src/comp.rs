@@ -152,6 +152,12 @@ pub(crate) struct Team {
     log_odds: f64,
 }
 
+impl Team {
+    pub(crate) fn frontline(&self) -> usize {
+        self.capabilities.frontline
+    }
+}
+
 fn sigmoid(x: f64) -> f64 {
     1. / (1. + (-x).exp())
 }

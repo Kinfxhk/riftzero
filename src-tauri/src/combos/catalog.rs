@@ -61,7 +61,10 @@ const CARRIERS: &[u64] = &[
 const DIVERS: &[u64] = &[
     11, 360, 55, 131, 895, 157, 777, 24, 200, 233, 2, 23, 39, 85, 50,
 ];
-const OATH: &[u64] = &[32, 12, 518, 85, 54, 89, 111, 526, 3, 44, 201, 497];
+pub(super) const OATH: &[u64] = &[
+    32, 12, 518, 85, 54, 89, 111, 526, 3, 44, 201, 497, 72, 516, 154, 57, 79, 53, 412, 223, 131,
+    127, 50, 62, 875,
+];
 const CARRIES: &[u64] = &[96, 222, 29, 67, 523, 221, 10, 11, 122, 120, 75];
 
 fn ability(table: &[Move], id: u64) -> Option<(&'static str, &'static Spell)> {
@@ -89,7 +92,7 @@ pub(super) fn evaluate(f: &mut Fight<'_>) {
             match a {
                 432 => bard(f, b),
                 44 if DIVERS.contains(&b) => taric(f, b),
-                429 if OATH.contains(&b) => kalista(f, b),
+                429 if OATH.contains(&b) => kalista(f, a, b),
                 236 if b == 223 => {
                     let r = spell("236R").duration_s;
                     f.add(
@@ -485,41 +488,150 @@ fn taric(f: &mut Fight<'_>, id: u64) {
         ],
     );
 }
-fn kalista(f: &mut Fight<'_>, id: u64) {
+// T=0 is collision. For dashes, missiles and auto attacks, cue the hit
+// instead of pretending that an unknown travel time is a fixed cast time.
+pub(super) fn kalista(f: &mut Fight<'_>, caster: u64, id: u64) {
     let r = spell("429R");
-    let (key, lead, extra) = match id {
-        32 => ("R", spell("32R").lead(), spell("32R").duration_s),
-        12 => ("Q", spell("12Q").lead(), spell("12Q").duration_s),
-        518 => ("R", spell("518R").delay_s, 0.),
-        497 => ("W", 0., 0.),
-        526 => ("W", 0., 0.),
-        44 => ("E", 0., 0.),
-        3 => ("W", 0., 0.),
-        _ => ("R", 0., 0.),
+    let end = r.duration_s - REACT;
+    let mut chain = None;
+    let mut follow = |key| {
+        let p = spell(key);
+        let c = solve_chain_cc(r.duration_s, p.lead(), p.duration_s, REACT);
+        chain = Some(c);
+        c.optimal_offset_s
     };
-    let chain = solve_chain_cc(r.duration_s, lead, extra, REACT);
-    let at = if extra > 0. {
-        chain.optimal_offset_s
+    let (at, skill, cue) = match id {
+        32 => (follow("32R"), "R", "貼身群暈，留 Q 追擊".into()),
+        12 => (follow("12Q"), "Q", "原地續擊飛，別先 W 撞散".into()),
+        518 => (
+            -spell("518R").delay_s,
+            "R 預蓄",
+            format!(
+                "先蓄再收，撞擊時起跳，凝滯可接續，落地暈 {:.2}s",
+                spell("518R").stun_s
+            ),
+        ),
+        44 => {
+            let p = spell("44R");
+            // Start 1.5s before contact, so invulnerability covers the counterattack.
+            let at = solve_precast_lead(p.lead(), 1.25);
+            (
+                at,
+                "W → R",
+                format!(
+                    "先連線再收，{} 無敵（不可指定仍生效）",
+                    stamp(at + p.lead())
+                ),
+            )
+        }
+        85 => (
+            -r.pull_s - spell("85R").cast_s,
+            "R 預開",
+            format!(
+                "先開再收，立即投出，位移免控，雷暴持續 {:.0}s",
+                spell("85R").duration_s
+            ),
+        ),
+        54 => (
+            end,
+            "R 命中",
+            format!("按距離提早起步，再擊飛 {:.2}s", spell("54R").duration_s),
+        ),
+        89 => (follow("89R"), "R 中心", "瞄準落點中心群暈，再 Q".into()),
+        111 => (0., "普攻 → R", "先定身，鎖後排，沿途擊飛".into()),
+        526 => (
+            0.,
+            "W",
+            format!("騎乘時砸落，暈 {:.2}s，接 R 聚敵", spell("526W").stun_s),
+        ),
+        3 => (
+            0.,
+            "W 蓄力",
+            format!(
+                "落地蓄嘲諷，{end:.2}s 放開銜接，蓄滿需 {:.2}s",
+                spell("3W").delay_s
+            ),
+        ),
+        201 => (follow("201R"), "R", "近身接裂地，普攻疊被動".into()),
+        497 => (
+            0.,
+            "W",
+            format!("回跳人群，抵達後 {:.2}s 擊飛", spell("497W").delay_s),
+        ),
+        72 => (follow("72R"), "R", "朝密集處壓制，帶回隊友火力圈".into()),
+        516 => (0., "Q → E", "先立柱，撞柱或橋牆擊飛，再接 R".into()),
+        154 => (
+            0.,
+            "E 短跳",
+            format!("短跳回落點，至少暈 {:.2}s，再 R", spell("154E").duration_s),
+        ),
+        57 => (
+            end,
+            "W 命中",
+            format!(
+                "貼身綁住 {:.2}–{:.2}s，再 Q 回推",
+                spell("57W").duration_s,
+                spell("57W").max_s
+            ),
+        ),
+        79 => (0., "E → R", "撞停後往己方炸回，避開隊友範圍技".into()),
+        53 => (
+            end,
+            "E 命中 → R → Q",
+            format!(
+                "擊飛後範圍沉默 {:.2}s，再鉤逃兵，移動中 Q 只拉向原位",
+                spell("53R").duration_s
+            ),
+        ),
+        412 => (0., "E → Q", "回彈後朝己方刷回，接鉤鎖人".into()),
+        223 => (
+            0.,
+            "普攻 → Q",
+            format!("先疊被動，滿層 Q 暈 {:.2}s", spell("223Q").stun_s),
+        ),
+        131 => (
+            end - spell("131R").cast_s,
+            "R",
+            format!("聚敵後 {:.2}s 引爆，留 E 追擊", spell("131R").delay_s),
+        ),
+        127 => (follow("127R"), "R 對敵", "回彈後鎖核心，勿誤按自保".into()),
+        50 => (0., "R → E", "回彈後開大，E 命中再拉回".into()),
+        62 => (follow("62R"), "R", "第一轉續擊飛，第二轉追位移".into()),
+        875 => (
+            end - spell("875E").cast_s,
+            "E",
+            format!("前後各拉到敵人才暈 {:.2}s", spell("875E").duration_s),
+        ),
+        _ => return,
+    };
+    let hit = if caster == 517 {
+        "偷取 R 命中"
     } else {
-        0.
+        "R 命中"
     };
+    let mut timing = format!("{} {skill} · {cue} · T+0.00s 撞擊", stamp(at));
+    if let Some(c) = chain {
+        timing.push_str(&format!(" · 一級 R 連控 {:.2}s", c.effective_cc_s));
+    }
     let plan = f.add(
         "oath",
-        10.,
+        decisions::oath_score(id, &f.db["champ"][id.to_string()]) / 10.,
         0.84,
-        format!(
-            "最多收納 {:.0}s · 落地擊飛 {:.2}–{:.2}s",
-            r.hold_s, r.duration_s, r.max_s
-        ),
+        timing,
         vec![
-            step(0., 429, "R 命中", "須先結誓，以誓約者撞擊為零點"),
-            step(at, id, key, "落於基礎普攻距離，確認技能範圍再接"),
+            step(
+                0.,
+                caster,
+                hit,
+                format!("先結誓，最多收納 {:.0}s，撞擊為零點", r.hold_s),
+            ),
+            step(at, id, skill, cue),
         ],
     );
-    if extra > 0. {
-        plan.chain(chain);
+    if let Some(c) = chain {
+        plan.chain(c)
     } else {
-        plan.cc(r.duration_s, 0.);
+        plan.cc(r.duration_s, 0.)
     }
 }
 
@@ -902,6 +1014,12 @@ fn pick(f: &mut Fight<'_>, a: u64, b: u64) {
 fn warnings(f: &mut Fight<'_>, a: u64, b: u64) {
     let ids = [a, b];
     match (a, b) {
+        (429, 350) => f.warn(
+            "oath-anti",
+            ids,
+            0.5,
+            "誓約者避開悠咪，附身難觸發 W 雙標記，請改綁其他隊友。",
+        ),
         (432, 54 | 32 | 61 | 30 | 55 | 85) => f.warn(
             "stasis-burst",
             ids,

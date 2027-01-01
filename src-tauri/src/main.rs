@@ -285,16 +285,12 @@ async fn evaluate(state: State<'_, Shared>, p: V) -> Result<V, String> {
         .map_err(|e| e.to_string())
 }
 #[tauri::command]
-async fn team_plan(state: State<'_, Shared>, p: V) -> Result<combos::TeamPlan, String> {
+async fn team_plan(
+    state: State<'_, Shared>,
+    p: combos::TeamRequest,
+) -> Result<combos::TeamPlan, String> {
     let db = state.db.read().await.clone();
-    Ok(combos::analyze_team(
-        &db,
-        s(&p["mode"]),
-        n(&p["myId"]),
-        &ids(&p["team"]),
-        &ids(&p["bench"]),
-        &ids(&p["enemies"]),
-    ))
+    Ok(combos::plan_match(&db, &p))
 }
 #[tauri::command]
 async fn action(state: State<'_, Shared>, cmd: String, p: V) -> Result<V, String> {

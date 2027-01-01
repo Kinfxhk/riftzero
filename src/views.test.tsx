@@ -5,11 +5,19 @@ import catalog from "../src-tauri/src/advisor/offmeta.json";
 import seed from "../src-tauri/snapshot.json";
 import { Explorer, Lab, Settings, Tiers } from "./pages";
 import { Work, PlaystyleSelector } from "./work";
-import { Cards, offerData, ShopHUD, shopData } from "./visuals";
+import {
+  Cards,
+  offerData,
+  ShopHUD,
+  shopData,
+  PermanentDecisions,
+  shopDecision,
+} from "./visuals";
 import type { Ready } from "./useRift";
 import {
   type OffmetaRow,
   type TeamPlan,
+  type MatchDecision,
   type Analysis,
   type DB,
   liveDemo,
@@ -534,6 +542,167 @@ describe("team timeline and bench advisor", () => {
   };
   beforeAll(() => vi.stubGlobal("location", { hash: "" }));
   afterAll(() => vi.unstubAllGlobals());
+  const oath: MatchDecision = {
+    kind: "kalista_oath",
+    lockBadge: "3:00 後永久鎖定",
+    title: "漆黑長矛 · 誓約者綁定推薦",
+    subtitle: "漆黑長矛（3599）",
+    urgent: true,
+    hudCallout: "3:00 前立即結誓 · 妮可",
+    options: [518, 32, 53, 350].map((id, i) => ({
+      key: String(id),
+      champId: id,
+      label: db.champ[id].name,
+      grade: i === 3 ? "避雷" : i ? "S" : "S+",
+      score: 100 - i * 20,
+      recommended: i === 0,
+      avoid: i === 3,
+      ready: null,
+      reason: i === 3 ? "附身難觸發 W" : "依普攻射程落地",
+      comboHeadline: [
+        "妮可 R 預蓄 → 克黎思妲 R 命中",
+        "克黎思妲 R 命中 → 阿姆姆 R",
+        "布里茨 E → R → Q",
+        null,
+      ][i],
+      comboTiming: ["T-1.25s 預蓄", "T+0.60s 連控 2.35s", "T+0.85s 擊飛", null][
+        i
+      ],
+    })),
+    warning: "請避開悠咪",
+  };
+  it("renders the ranked decision panel in select, loading and live without any placeholder on other heroes", () => {
+    for (const decisions of [undefined, []])
+      expect(
+        renderToStaticMarkup(
+          <PermanentDecisions db={db} plan={{ ...teamPlan, decisions }} />,
+        ),
+      ).toBe("");
+    for (const game of [selectDemo, { ...liveDemo, loading: true }, liveDemo]) {
+      const html = renderToStaticMarkup(
+        <Work
+          u={{
+            ...state,
+            game: { ...game, id: 429, team: [518, 32, 53, 350] },
+            teamPlan: { ...teamPlan, decisions: [oath] },
+          }}
+        />,
+      );
+      expect(html.match(/class="permanent-decisions"/g)).toHaveLength(1);
+      for (const value of [
+        oath.title,
+        oath.lockBadge,
+        oath.subtitle,
+        "立即確認",
+        "#1 推薦",
+        "S+",
+        "#4",
+        "避雷",
+        "附身難觸發 W",
+        "請避開悠咪",
+        "T-1.25s 預蓄",
+        "T+0.60s 連控 2.35s",
+        "布里茨 E → R → Q",
+      ])
+        expect(html).toContain(value);
+      expect(html.indexOf("T-1.25s")).toBeLessThan(html.indexOf("T+0.60s"));
+      expect(html).toContain('alt="妮可"');
+    }
+  });
+  it("distinguishes unknown, waiting and eligible Ornn inventory and hides the urgent tag outside the window", () => {
+    const d: MatchDecision = {
+      ...oath,
+      kind: "ornn_upgrade",
+      title: "活體鍛造",
+      urgent: false,
+      hudCallout: null,
+      options: [true, false, null].map((ready, i) => ({
+        ...oath.options[i],
+        ready,
+        comboTiming: null,
+        comboHeadline: null,
+      })),
+    };
+    const html = renderToStaticMarkup(
+      <PermanentDecisions db={db} plan={{ ...teamPlan, decisions: [d] }} />,
+    );
+    expect(html.match(/可立即鍛造/g)).toHaveLength(1);
+    expect(html.match(/待出傳說裝/g)).toHaveLength(1);
+    expect(html).not.toContain("立即確認");
+  });
+  it.each([
+    ["kayn_form", "紅凱 · 冥血族裔", null],
+    ["khazix_evolve", "Lv6 W → Lv11 E → Lv16 R", null],
+    ["sylas_spear", "偷取命運呼喚", 518],
+    ["yuumi_best_friend", "第一波兵附身", 222],
+  ] as const)(
+    "renders %s with a portrait only for an ally choice",
+    (kind, title, champId) => {
+      const option = {
+        ...oath.options[0],
+        champId,
+        label: title,
+        comboTiming: null,
+        comboHeadline: null,
+      };
+      const html = renderToStaticMarkup(
+        <PermanentDecisions
+          db={db}
+          plan={{
+            ...teamPlan,
+            decisions: [{ ...oath, kind, title, options: [option] }],
+          }}
+        />,
+      );
+      expect(html).toContain(title);
+      expect(html.includes("<img")).toBe(champId !== null);
+    },
+  );
+  it("shows only timely decisions in the drawer and leaves the combat pill identical", () => {
+    for (const urgent of [false, true])
+      for (const hudCallout of [null, oath.hudCallout]) {
+        const callout = shopDecision({
+          ...teamPlan,
+          decisions: [{ ...oath, urgent, hudCallout }],
+        });
+        const data = shopData(
+          db,
+          liveDemo,
+          steps,
+          analysis,
+          false,
+          "Alt+B",
+          callout,
+        );
+        const render = (collapsed: boolean) =>
+          renderToStaticMarkup(
+            <ShopHUD
+              data={{ ...data, dead: true, collapsed, updateVersion: "3.0.0" }}
+            />,
+          );
+        const html = render(false);
+        expect(html.includes("shop-decision")).toBe(!!hudCallout);
+        expect(html.includes("shop-decision urgent")).toBe(
+          !!hudCallout && urgent,
+        );
+        expect(html.includes("有新版")).toBe(!hudCallout);
+        if (hudCallout) {
+          expect(html.indexOf("shop-context")).toBeLessThan(
+            html.indexOf(hudCallout),
+          );
+          expect(html.indexOf(hudCallout)).toBeLessThan(
+            html.indexOf("shop-tactics"),
+          );
+        }
+        expect(render(true)).toBe(
+          renderToStaticMarkup(
+            <ShopHUD
+              data={{ ...data, decisionCallout: undefined, collapsed: true }}
+            />,
+          ),
+        );
+      }
+  });
   it("shows four ordered steps, square portraits, CC gain, pairs and warnings in both phases", () => {
     for (const game of [selectDemo, liveDemo]) {
       const html = renderToStaticMarkup(

@@ -239,10 +239,47 @@ describe("playstyle scope and shop projection", () => {
 });
 
 describe("team planning", () => {
+  it("buckets time and retains live metadata for each decision window", () => {
+    const game = {
+      ...liveDemo,
+      id: 516,
+      allies: [
+        { id: 54, level: 12, owned: [3006], kills: 5, assists: 10, deaths: 3 },
+      ],
+    };
+    for (const id of [429, 517, 516, 141, 121, 350]) {
+      const key = (time: number) => teamRequest({ ...game, id, time }, "aram");
+      for (const edge of [45, 120, 180, 600]) {
+        expect(key(edge - 0.1)).not.toBe(key(edge));
+        expect(key(edge)).toBe(key(edge + 1));
+      }
+      expect(JSON.parse(key(181))).toMatchObject({
+        time: 180,
+        phase: "live",
+        allies: game.allies,
+        level: 11,
+        owned: game.owned,
+      });
+    }
+    const key = teamRequest(game, "mayhem");
+    for (const change of [
+      { level: 14 },
+      { owned: [3599] },
+      { loading: true },
+      { allies: [{ ...game.allies[0], owned: [3084] }] },
+      { allies: [{ ...game.allies[0], kills: 6 }] },
+    ]) {
+      expect(teamRequest({ ...game, ...change }, "mayhem")).not.toBe(key);
+    }
+    expect(
+      JSON.parse(teamRequest({ ...game, loading: true }, "mayhem")).phase,
+    ).toBe("loading");
+  });
   it("keys requests by the roster and queue without re-planning on live gold updates", () => {
     const key = teamRequest(selectDemo, "mayhem");
     expect(JSON.parse(key)).toEqual({
       mode: "mayhem",
+      phase: "select",
       myId: 222,
       team: [21, 22, 51, 236],
       enemies: [],

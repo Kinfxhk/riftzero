@@ -2,14 +2,14 @@
 
 > **《英雄聯盟》Windows x64 極地大亂鬥（ARAM 450）＆ 海克斯大亂鬥（ARAM: Mayhem 2400 / KIWI）實戰助手**
 >
-> 即時推算選角換人後的整隊勝率，載入時比較雙方 5v5 陣容，依版本表現推薦流派、按英雄與模式釘選個人預設、自動切換遊戲內商店分頁、81 套 Wiki 覆核冷門黑科技流派、412 組量化隊伍技能連招與時間軸、本機 WinRT OCR 海克斯選卡推演，以及針對 720p～4K 精調的零遮擋 Hextech 浮窗。
+> 即時推算選角換人後的整隊勝率，載入時比較雙方 5v5 陣容，依版本表現推薦流派、按英雄與模式釘選個人預設、自動切換遊戲內商店分頁、81 套 Wiki 覆核冷門黑科技流派、425 組量化隊伍技能連招與時間軸、本機 WinRT OCR 海克斯選卡推演，以及針對 720p～4K 精調的零遮擋 Hextech 浮窗。
 
-[![Latest Release](https://img.shields.io/github/v/release/Kinfxhk/riftzero?label=Release&color=c8aa6e&style=flat-square)](https://github.com/Kinfxhk/riftzero/releases/tag/v2.7.0)
+[![Latest Release](https://img.shields.io/github/v/release/Kinfxhk/riftzero?label=Release&color=c8aa6e&style=flat-square)](https://github.com/Kinfxhk/riftzero/releases/tag/v2.8.0)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0ac8b9?style=flat-square)](#快速安裝指南)
 [![Modes](https://img.shields.io/badge/Modes-ARAM%20450%20%7C%20Mayhem%202400-1e282d?style=flat-square)](#核心特色)
 [![Stack](https://img.shields.io/badge/Stack-Tauri%202%20%C2%B7%20Rust%20%C2%B7%20React%2019-785a28?style=flat-square)](#從原始碼建置)
 
-**立即下載最新版本**：前往 [GitHub Releases (`v2.7.0`)](https://github.com/Kinfxhk/riftzero/releases/tag/v2.7.0) 取得 Windows 安裝檔或免安裝可攜版。
+**立即下載最新版本**：前往 [GitHub Releases (`v2.8.0`)](https://github.com/Kinfxhk/riftzero/releases/tag/v2.8.0) 取得 Windows 安裝檔或免安裝可攜版。
 
 ---
 
@@ -52,12 +52,18 @@
 | 自由探索 | 直接展開所有流派 | 可依海克斯或陣容轉入娛樂玩法 |
 | 嚴謹上分 | 收起偏弱、娛樂玩法，保留本場已選或已投入的路線 | 只自動推薦有足夠證據的流派 |
 
-### 3. 整隊勝率、5v5 對比與 412 組技能連招
-- **精確出招次序與時間差**：選角與對戰即時計算最多四步的團隊連招時間軸（以進場或命中為 `T+0.00s`，負值代表提前掛球／預埋陷阱），並以 **122/122 Riot Wiki 實時技能模板** 核對施法時間、彈道與控制秒數。
-- **控場區間聯集不重複計算**：重疊控制只計聯集（例如墨菲特 R 1.50s + 奧莉安娜 R + 犽宿 R 1.00s 預留 0.15s 安全緩衝，精算為 2.35s 淨控場），並標出 **5 大反配合防雷**（如巴德 R 令爆發落空、雷娜塔 W 與極靈 R 復活衝突、貪啃奇無法吞引導中大招等）。
+### 3. 整隊勝率、5v5 對比與 425 組技能連招
+- **精確出招次序與時間差**：選角與對戰即時計算最多四步的團隊連招時間軸（以進場或命中為 `T+0.00s`，負值代表提前掛球／預埋陷阱），並以 **132/132 Riot Wiki 實時技能模板** 核對施法時間、彈道與控制秒數。
+- **控場區間聯集不重複計算**：重疊控制只計聯集（例如墨菲特 R 1.50s + 奧莉安娜 R + 犽宿 R 1.00s 預留 0.15s 安全緩衝，精算為 2.35s 淨控場），並標出 **6 大反配合防雷**（如巴德 R 令爆發落空、雷娜塔 W 與極靈 R 復活衝突、貪啃奇無法吞引導中大招等）。
 - **整隊預估勝率**依模式將個人勝率按樣本數向 50% 收縮，再以對數勝算合併 173 位英雄的傷害比重、12 項能力、技能連招和反配合。整隊修正是模型估計與收縮後個人平均的差距。單項影響以五五波為基準，不能直接加總。
 - **候選區分析**按換後整隊勝率排序。最佳候選比原陣容高至少 1.5 個百分點才建議交換。試用「模擬選角」時，按「交換」即可比較五射手與補前排後的預估勝率。
 - **載入與對戰**在確認十位英雄後顯示雙方機率、傷害比例、開戰與切坦能力和開局建議。兩方勝率合計 100%。模型推算只反映陣容，未計玩家操作、經濟或即時戰況，亦未以獨立對局樣本驗證預測準確度。
+
+#### 永久決策與搭檔建議
+- **克黎思妲與賽勒斯**可比較 25 位誓約搭檔的落點、技能次序、蓄力和引導限制。克黎思妲可在 3:00 前重綁，賽勒斯遇上敵方克黎思妲時可用 0g 購買漆黑長矛（3600）。遠程後排以保命為先，避免綁定悠咪。
+- **鄂爾**在 Lv 14–17 依隊友成長性、戰績和持有裝備推薦鍛造順序。按裝備欄順序檢查 2,000g 以上、非鞋、非起手裝的傳說裝候選。資料無法確認是否已經鍛造，請跳過已升級者。
+- **慨影**依雙方前排和敵方遠程人數選紅凱或藍凱。**悠咪**優先跟隨攻速或突進核心。**卡力斯**以 W 起手，依對手選 Lv 11、16 進化。[進化 W 技能模板](https://wiki.leagueoflegends.com/en-us/Template:Data_Kha%27Zix/Evolved_Spike_Racks?action=raw)列出一般緩速 40%，孤立時 60%。
+- 桌面保留決策詳情。商店只在展開時顯示單行限時提示，與更新提示共用一行。提示按時間、等級和裝備推算，並不代表已偵測到實際綁定、變身或進化。程式不會代為執行。
 
 ### 4. 海克斯大亂鬥三卡／四卡本機 OCR ＆ 選後路線推演
 - **純本機 WinRT OCR**：無須上傳截圖或額外模型，自動偵測或按 `F8` 辨識三選一／四選一海克斯卡（支援繁體中文、簡體中文、英文多語別名）。
@@ -91,10 +97,10 @@
 - **遊戲視窗設定**：請在《英雄聯盟》局內設定 → 影像 → 視窗模式選用 **「無邊框視窗 (Borderless)」**（獨佔全螢幕無法顯示置頂透明浮窗及擷取畫面）
 
 ### 方式 A：安裝版（推薦）
-1. 前往 [Releases 最新版本](https://github.com/Kinfxhk/riftzero/releases/tag/v2.7.0) 下載 **`RiftZero_2.7.0_x64-setup.exe`**。
+1. 前往 [Releases 最新版本](https://github.com/Kinfxhk/riftzero/releases/tag/v2.8.0) 下載 **`RiftZero_2.8.0_x64-setup.exe`**。
 2. （建議）下載同頁的 `SHA256SUMS.txt`，於 PowerShell 核對雜湊值：
    ```powershell
-   Get-FileHash .\RiftZero_2.7.0_x64-setup.exe -Algorithm SHA256
+   Get-FileHash .\RiftZero_2.8.0_x64-setup.exe -Algorithm SHA256
    ```
 3. 執行安裝程式即可自動建立桌面與開始功能表捷徑（安裝於目前使用者目錄 `%LOCALAPPDATA%\RiftZero`，無需系統管理員權限）。
 
@@ -102,7 +108,7 @@
 > 目前發佈檔尚未購買商業程式碼簽署憑證。若 Windows Defender SmartScreen 顯示「Windows 已保護您的電腦」，確認檔案來自本倉庫 Releases 且 SHA-256 吻合後，點選 **「其他資訊」 → 「仍要執行」** 即可繼續安裝。
 
 ### 方式 B：可攜免安裝版（Portable ZIP）
-1. 前往 [Releases 最新版本](https://github.com/Kinfxhk/riftzero/releases/tag/v2.7.0) 下載 **`RiftZero-v2.7.0-Windows-x64.zip`**。
+1. 前往 [Releases 最新版本](https://github.com/Kinfxhk/riftzero/releases/tag/v2.8.0) 下載 **`RiftZero-v2.8.0-Windows-x64.zip`**。
 2. 解壓縮至任意資料夾，直接執行 `riftzero.exe`。
 
 ### 前置設定（首次使用只需做一次）
@@ -168,7 +174,7 @@
 pnpm install --frozen-lockfile
 pnpm verify:drift     # 比對 DDragon、CDragon kiwi.bin（含未公告暗改）、Wiki 光環與勝率突變
 pnpm verify:offmeta   # 實時比對 DDragon 16.24 與 81 套 Riot Wiki 黑科技係數
-pnpm verify:combos    # 實時比對 122 組 Riot Wiki 技能連招模板
+pnpm verify:combos    # 實時比對 132 組 Riot Wiki 技能連招模板
 pnpm typecheck
 pnpm test -- --run
 pnpm build
@@ -182,7 +188,7 @@ pnpm tauri dev
 
 - **Riot Data Dragon**：偵測版本號更新、新英雄上線，以及 110 件追蹤裝備的 Map 12 可用性、價格、屬性與被動文案改動。
 - **CommunityDragon 原始客戶端檔案（`kiwi.bin.json` ＆ `v1/items.json`）**：直接比對 244 張海克斯增幅裝置的原始二進位數值（`DataValues`）與客戶端裝備文案，可捕捉 **未寫入更新公告的客戶端暗改／熱修**。
-- **League Wiki 實時核對**：比對 160 位英雄 ARAM 平衡光環、155 項 ARAM 專屬覆寫、81 套黑科技技能係數及 122 組隊伍連招模板。
+- **League Wiki 實時核對**：比對 160 位英雄 ARAM 平衡光環、155 項 ARAM 專屬覆寫、81 套黑科技技能係數及 132 組隊伍連招模板。
 - **勝率突變異常偵測**：監察 OP.GG（450，樣本 ≥ 5,000）與 ARAMGG（2400）勝率單日大幅波動（±2.5～3.0 pp），輔助識別純伺服器端無公告改動。
 - **不洗版去重通知**：偵測到實質改動時自動建立或更新單一 `patch-drift` Issue 並列出待覆核檔案清單；修正完畢後執行 `pnpm watchdog:update` 即可刷新基線。
 

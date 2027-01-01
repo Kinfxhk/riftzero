@@ -10,6 +10,7 @@ import {
   X,
   CircleAlert,
   Swords,
+  LockKeyhole,
 } from "lucide-react";
 import {
   type IconData,
@@ -93,6 +94,73 @@ function ComboRow({ combo }: { combo: Combo }) {
         {combo.timing} {comboMetric(combo)}
       </small>
     </div>
+  );
+}
+
+export function PermanentDecisions({ db, plan }: { db: DB; plan?: TeamPlan }) {
+  if (!plan?.decisions?.length) return null;
+  return (
+    <>
+      {plan.decisions.map((d) => (
+        <section
+          key={d.kind}
+          className="permanent-decisions"
+          aria-label={d.title}
+        >
+          <div className="row wrap">
+            <h2>
+              <LockKeyhole />
+              {d.title}
+            </h2>
+            <span className="decision-lock">{d.lockBadge}</span>
+            {d.urgent && <strong className="decision-urgent">立即確認</strong>}
+          </div>
+          <p>{d.subtitle}</p>
+          <ol>
+            {d.options.map((o, i) => (
+              <li
+                key={o.key}
+                className={
+                  o.avoid ? "avoid" : o.recommended ? "recommended" : ""
+                }
+              >
+                <div className="decision-identity">
+                  <b>
+                    #{i + 1}
+                    {o.recommended ? " 推薦" : ""}
+                  </b>
+                  {o.champId != null && (
+                    <Icon
+                      data={db.champ[o.champId]}
+                      size={o.recommended ? 34 : 24}
+                      square
+                    />
+                  )}
+                  <strong>{o.label}</strong>
+                  <b>{o.grade}</b>
+                  {o.ready != null && (
+                    <span className={o.ready ? "ok" : "muted"}>
+                      {o.ready ? "可立即鍛造" : "待出傳說裝"}
+                    </span>
+                  )}
+                </div>
+                <div className="decision-detail">
+                  <span>{o.reason}</span>
+                  {o.comboHeadline && <strong>{o.comboHeadline}</strong>}
+                  {o.comboTiming && <small>{o.comboTiming}</small>}
+                </div>
+              </li>
+            ))}
+          </ol>
+          {d.warning && (
+            <p className="decision-warning" role="note">
+              <CircleAlert size={15} />
+              {d.warning}
+            </p>
+          )}
+        </section>
+      ))}
+    </>
   );
 }
 
@@ -667,6 +735,7 @@ export function Path({
   );
 }
 export type ShopData = {
+  decisionCallout?: { badge: string; text: string; urgent: boolean };
   updateVersion?: string;
   hasOffer?: boolean;
   pickedCount?: number;
@@ -686,6 +755,15 @@ export type ShopData = {
   speed?: number;
   crit: number;
 };
+export function shopDecision(plan?: TeamPlan): ShopData["decisionCallout"] {
+  const decision = plan?.decisions?.find((d) => d.hudCallout);
+  if (decision?.hudCallout)
+    return {
+      badge: decision.lockBadge,
+      text: decision.hudCallout,
+      urgent: decision.urgent,
+    };
+}
 export function shopData(
   db: DB,
   frame: Frame,
@@ -693,9 +771,11 @@ export function shopData(
   a: Analysis,
   collapsed = false,
   keyHint = "Alt+B",
+  decisionCallout?: ShopData["decisionCallout"],
 ): ShopData {
   const enemy = a.enemyAnalysis;
   return {
+    decisionCallout,
     name: db.champ[frame.id]?.name,
     style: a.activeStyle?.label ?? "自動",
     collapsed,
@@ -828,10 +908,23 @@ export function ShopHUD({ data: d }: { data: ShopData }) {
             .filter(Boolean)
             .join(" · ")}
         </div>
-        {d.dead && !d.hasOffer && d.updateVersion && (
-          <div className="shop-update">
-            有新版 v{d.updateVersion} · 賽後查看
+        {d.decisionCallout ? (
+          <div
+            className={
+              "shop-decision" + (d.decisionCallout.urgent ? " urgent" : "")
+            }
+            title={d.decisionCallout.badge}
+          >
+            {d.decisionCallout.text}
           </div>
+        ) : (
+          d.dead &&
+          !d.hasOffer &&
+          d.updateVersion && (
+            <div className="shop-update">
+              有新版 v{d.updateVersion} · 賽後查看
+            </div>
+          )
         )}
       </div>
       <div className="shop-tactics">
