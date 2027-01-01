@@ -14,6 +14,7 @@ import {
   threat,
   spellOrder,
   matchChampion,
+  mergeReceipt,
   type DB,
   type Build,
   projectedBuild,
@@ -64,6 +65,17 @@ describe("selection", () => {
   });
 });
 describe("HUD", () => {
+  it("replaces shop errors after a verified retry and keeps the verification time", () => {
+    const failed = { id: 222, error: "failed" };
+    const retry = { id: 222, method: "PUT", time: "10:05" };
+    const verified = mergeReceipt(failed, retry);
+    expect(verified.error).toBeUndefined();
+    expect(
+      mergeReceipt(verified, { id: 222, runes: "ok", time: "10:06" }),
+    ).toMatchObject({ ...retry, runes: "ok" });
+    expect(mergeReceipt(verified, failed)).toEqual(failed);
+    expect(mergeReceipt(verified, { id: 54 })).toEqual({ id: 54 });
+  });
   it("centers physical columns", () => {
     expect(aligned(1, 3)).toBe(50);
     expect([0, 1, 2, 3].map((i) => aligned(i, 4))).toEqual([

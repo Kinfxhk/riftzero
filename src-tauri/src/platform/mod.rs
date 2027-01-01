@@ -4,12 +4,18 @@ mod matcher;
 mod ocr_win;
 #[cfg(windows)]
 pub use ocr_win::*;
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ScanSource {
+    Auto,
+    Hotkey,
+    Button,
+}
 #[cfg(not(windows))]
 pub fn diagnostic() -> String {
     "Windows 專用 · 可使用模擬預覽".into()
 }
 #[cfg(not(windows))]
-pub fn scan(_: &serde_json::Value, _: bool) -> Result<serde_json::Value, String> {
+pub fn scan(_: &serde_json::Value, _: ScanSource) -> Result<serde_json::Value, String> {
     Err("僅 Windows 支援螢幕辨識".into())
 }
 #[cfg(not(windows))]

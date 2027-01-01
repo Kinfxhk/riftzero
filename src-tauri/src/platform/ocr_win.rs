@@ -1,3 +1,4 @@
+use super::ScanSource;
 use windows_sys::Win32::Foundation::{POINT, RECT};
 use windows_sys::Win32::Graphics::Gdi::{
     BI_RGB, BITMAPINFO, BITMAPINFOHEADER, ClientToScreen, CreateCompatibleDC, CreateDIBSection,
@@ -5,9 +6,11 @@ use windows_sys::Win32::Graphics::Gdi::{
     MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow, ReleaseDC, SRCCOPY, SelectObject,
     SetBrushOrgEx, SetStretchBltMode, StretchBlt,
 };
-fn capture_center_band_bgra(light: bool) -> Result<(Vec<u8>, i32, i32), String> {
+fn capture_center_band_bgra(source: ScanSource) -> Result<(Vec<u8>, i32, i32), String> {
     unsafe {
-        let vr = game_rect(false).ok_or("找不到執行中的遊戲視窗（或已最小化）")?;
+        // Clicking the scan button focuses RiftZero. Hotkeys and auto scans require the game.
+        let vr = game_rect(source != ScanSource::Button).ok_or("請將遊戲視窗切換至前景後再掃描")?;
+        let light = source == ScanSource::Auto;
         let vw = vr.right - vr.left;
         let vh = vr.bottom - vr.top;
         if vw <= 0 || vh <= 0 {
@@ -69,23 +72,26 @@ fn capture_center_band_bgra(light: bool) -> Result<(Vec<u8>, i32, i32), String> 
         let old = SelectObject(hdc_mem, hbm);
         SetStretchBltMode(hdc_mem, HALFTONE);
         SetBrushOrgEx(hdc_mem, 0, 0, std::ptr::null_mut());
-        let ok = StretchBlt(
-            hdc_mem, 0, 0, dst_w, dst_h, hdc_screen, src_x, src_y, src_w, src_h, SRCCOPY,
-        );
-        let _ = GdiFlush();
+        let ok = !old.is_null()
+            && StretchBlt(
+                hdc_mem, 0, 0, dst_w, dst_h, hdc_screen, src_x, src_y, src_w, src_h, SRCCOPY,
+            ) != 0
+            && GdiFlush() != 0;
 
         let byte_len = (dst_w * dst_h * 4) as usize;
         let mut buf = vec![0u8; byte_len];
-        if ok != 0 {
+        if ok {
             std::ptr::copy_nonoverlapping(bits_ptr as *const u8, buf.as_mut_ptr(), byte_len);
         }
 
-        SelectObject(hdc_mem, old);
+        if !old.is_null() {
+            SelectObject(hdc_mem, old);
+        }
         DeleteObject(hbm);
         DeleteDC(hdc_mem);
         ReleaseDC(std::ptr::null_mut(), hdc_screen);
 
-        if ok == 0 {
+        if !ok {
             return Err("螢幕擷取失敗".into());
         }
 
@@ -241,8 +247,8 @@ fn recognize(
     }
     Ok(out)
 }
-pub fn scan(db: &Value, light: bool) -> Result<Value, String> {
-    let (bytes, w, h) = capture_center_band_bgra(light)?;
+pub fn scan(db: &Value, source: ScanSource) -> Result<Value, String> {
+    let (bytes, w, h) = capture_center_band_bgra(source)?;
     let _com = init();
     let engines = create_engines();
     if engines.is_empty() {

@@ -506,7 +506,7 @@ export function ShopHUD({ data: d }: { data: ShopData }) {
         </b>
       </div>
       <Path steps={d.steps} live compact />
-      {next && (
+      {next && next.item.price > 0 && (
         <b className={next.available ? "ok" : ""}>
           {next.item.name} ·{" "}
           {next.available ? "金幣足夠可買" : "還差 " + num(next.left) + " G"}

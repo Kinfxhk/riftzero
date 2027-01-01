@@ -11,6 +11,7 @@ import {
   type Page,
   type Receipt,
   type StyleChoice,
+  mergeReceipt,
   styleParams,
   projectedBuild,
   selectDemo,
@@ -68,7 +69,7 @@ export function useRift() {
     [logs, setLogs] = useState<string[]>([]),
     [toast, setToast] = useState(""),
     [preview, setPreview] = useState(false);
-  const previousHero = useRef(0),
+  const previousScope = useRef<number | undefined>(undefined),
     timer = useRef(0),
     lastAuto = useRef(""),
     misses = useRef(0),
@@ -127,10 +128,7 @@ export function useRift() {
     }
   }
   function status(r: Receipt) {
-    setReceipt((prev) => ({
-      ...(prev?.id === r.id && !r.error ? prev : {}),
-      ...r,
-    }));
+    setReceipt((prev) => mergeReceipt(prev, r));
     const problems = [r.error, r.tab, r.spells, r.runes].filter(
       (x) => x && x !== "ok",
     );
@@ -234,7 +232,8 @@ export function useRift() {
             warnings?: string[];
           }>("bootstrap");
           setConfig(x.config);
-          setFrame(x.frame);
+          // A match event may arrive while bootstrap is checking OCR support.
+          setFrame((current) => (current === idle ? x.frame : current));
           setShop(x.config.shop_hud);
           setOcr(x.ocr);
           if (x.warnings?.length) {
@@ -256,12 +255,13 @@ export function useRift() {
   }, []);
   useEffect(() => {
     if (demo) return;
-    if (frame.phase === "live" && previousHero.current === frame.id) {
+    const matchScope = frame.matchScope ?? frame.generation;
+    if (frame.phase === "live" && previousScope.current === matchScope) {
       setPage("work");
       setInspect(0);
       return;
     }
-    previousHero.current = frame.id;
+    previousScope.current = matchScope;
     setPicked([]);
     setOffer([]);
     setCenters(undefined);
@@ -380,6 +380,7 @@ export function useRift() {
   const hudCards =
     visible &&
     live &&
+    game.mode === "mayhem" &&
     offer.length &&
     data &&
     data.cards.length === offer.length &&
@@ -449,7 +450,7 @@ export function useRift() {
     m: Mode = "mayhem",
   ) {
     await invoke("demo", { on: type !== "exit" });
-    previousHero.current = 0;
+    previousScope.current = undefined;
     setPage("work");
     setInspect(0);
     setToast("");

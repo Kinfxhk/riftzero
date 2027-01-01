@@ -93,50 +93,45 @@ fn inventory(p: &V) -> Vec<u64> {
         .filter(|i| *i > 0)
         .collect()
 }
-fn base_riot_name(raw: &str) -> &str {
-    raw.split('#').next().unwrap_or("").trim()
+fn tagged_id(player: &V) -> Option<(&str, &str)> {
+    let split = |key: &str| s(&player[key]).trim().split_once('#');
+    let game = s(&player["riotIdGameName"]).trim();
+    let tag = s(&player["riotIdTagLine"]).trim();
+    split("riotId")
+        .or_else(|| (!game.is_empty() && !tag.is_empty()).then_some((game, tag)))
+        .or_else(|| split("summonerName"))
+        .filter(|(name, tag)| !name.is_empty() && !tag.is_empty())
+}
+fn player_names(player: &V) -> impl Iterator<Item = &str> {
+    ["riotIdGameName", "riotId", "summonerName"]
+        .into_iter()
+        .filter_map(move |key| s(&player[key]).split('#').next())
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+}
+fn live_player<'a>(me: &V, players: &'a [V]) -> Option<&'a V> {
+    let identity = tagged_id(me);
+    if let Some((name, tag)) = identity
+        && let Some(player) = players.iter().find(|p| {
+            tagged_id(p).is_some_and(|(other, suffix)| {
+                other.eq_ignore_ascii_case(name) && suffix.eq_ignore_ascii_case(tag)
+            })
+        })
+    {
+        return Some(player);
+    }
+    // Older payloads omit tags. A shared display name alone cannot identify the player.
+    let mut matches = players.iter().filter(|p| {
+        (identity.is_none() || tagged_id(p).is_none())
+            && player_names(me).any(|name| player_names(p).any(|x| x.eq_ignore_ascii_case(name)))
+    });
+    let player = matches.next()?;
+    matches.next().is_none().then_some(player)
 }
 fn live(v: &V, db: &V) -> Option<V> {
     let me = &v["activePlayer"];
     let players = list(&v["allPlayers"]);
-    let me_riot = s(&me["riotId"]).trim();
-    let me_game = s(&me["riotIdGameName"]).trim();
-    let me_tag = s(&me["riotIdTagLine"]).trim();
-    let me_composed = if !me_game.is_empty() && !me_tag.is_empty() {
-        format!("{me_game}#{me_tag}")
-    } else {
-        String::new()
-    };
-    let me_sum = s(&me["summonerName"]).trim();
-    let p = players
-        .iter()
-        .find(|p| {
-            ["riotId", "riotIdGameName", "summonerName"]
-                .iter()
-                .any(|key| !s(&me[*key]).trim().is_empty() && me[*key] == p[*key])
-                || (!me_composed.is_empty()
-                    && (s(&p["riotId"]).eq_ignore_ascii_case(&me_composed)
-                        || s(&p["summonerName"]).eq_ignore_ascii_case(&me_composed)))
-                || (!me_riot.is_empty() && s(&p["summonerName"]).eq_ignore_ascii_case(me_riot))
-                || (!me_sum.is_empty() && s(&p["riotId"]).eq_ignore_ascii_case(me_sum))
-        })
-        .or_else(|| {
-            let needle = [me_game, base_riot_name(me_riot), base_riot_name(me_sum)]
-                .into_iter()
-                .find(|x| !x.is_empty())?;
-            let matches: Vec<_> = players
-                .iter()
-                .filter(|p| {
-                    let g = s(&p["riotIdGameName"]).trim();
-                    let r = base_riot_name(s(&p["riotId"]));
-                    let sm = base_riot_name(s(&p["summonerName"]));
-                    g.eq_ignore_ascii_case(needle)
-                        || r.eq_ignore_ascii_case(needle)
-                        || sm.eq_ignore_ascii_case(needle)
-                })
-                .collect();
-            (matches.len() == 1).then(|| matches[0])
-        })?;
+    let p = live_player(me, players)?;
     let id = player_id(p, db);
     if id == 0 || !p["team"].is_string() {
         return None;
@@ -153,7 +148,7 @@ fn live(v: &V, db: &V) -> Option<V> {
     }
     let stats = &me["championStats"];
     Some(
-        json!({"phase":"live","id":id,"team":team,"enemies":enemies,"owned":inventory(p),"gold":f(&me["currentGold"]).floor(),"level":me["level"],"dead":p["isDead"],"time":v["gameData"]["gameTime"],"crit":stats["critChance"],"ap":stats["abilityPower"],"speed":stats["attackSpeed"]}),
+        json!({"phase":"live","id":id,"team":team,"enemies":enemies,"owned":inventory(p),"gold":f(&me["currentGold"]).floor(),"level":me["level"].as_u64(),"dead":p["isDead"].as_bool(),"time":v["gameData"]["gameTime"].as_f64(),"crit":stats["critChance"].as_f64(),"ap":stats["abilityPower"].as_f64(),"speed":stats["attackSpeed"].as_f64()}),
     )
 }
 async fn live_data(state: &Shared) -> Option<V> {
@@ -213,6 +208,7 @@ pub async fn monitor(app: App) {
             let api = Lcu {
                 c,
                 http: &state.local,
+                demo: &state.demo,
             };
             let (identity, flow) = tokio::join!(
                 api.ok("GET", "/lol-summoner/v1/current-summoner", V::Null),
@@ -360,6 +356,7 @@ pub async fn perform(st: &Shared, cmd: &str, p: V) -> Result<V> {
     let api = Lcu {
         c: &cred,
         http: &st.local,
+        demo: &st.demo,
     };
     let frame = st.frame.read().await.clone();
     if matches!(cmd, "auto" | "pivot" | "runes" | "spells" | "swap" | "shop") {
@@ -520,6 +517,41 @@ mod tests {
         assert!(live(&v, db).is_none());
         v["activePlayer"]["riotIdGameName"] = json!("Player");
         assert_eq!(live(&v, db).unwrap()["id"], 222)
+    }
+    #[test]
+    fn live_prefers_tagged_identity_and_rejects_ambiguous_names() {
+        let db = &crate::snapshot()["db"];
+        let mut v = json!({"allPlayers":[
+            {"team":"CHAOS","riotId":"Player#TW1","riotIdGameName":"Player",
+                "summonerName":"Player","championName":"Lux"},
+            {"team":"ORDER","riotIdGameName":"Player","riotIdTagLine":"TW2",
+                "summonerName":"Player","championName":"Jinx","items":[{"itemID":3031}]}
+        ]});
+        for me in [
+            json!({"riotId":"Player#TW2","riotIdGameName":"Player","summonerName":"Player"}),
+            json!({"riotIdGameName":"Player","riotIdTagLine":"tw2"}),
+            json!({"summonerName":"Player#TW2"}),
+        ] {
+            v["activePlayer"] = me;
+            let frame = live(&v, db).unwrap();
+            assert_eq!(frame["id"], 222);
+            assert_eq!(frame["owned"], json!([3031]));
+            assert_eq!(frame["enemies"][0]["id"], 99);
+        }
+        v["activePlayer"] = json!({"riotIdGameName":"Player"});
+        assert!(live(&v, db).is_none());
+        v["allPlayers"].as_array_mut().unwrap().pop();
+        v["activePlayer"] = json!({"riotId":"Player#TW2"});
+        assert!(live(&v, db).is_none());
+    }
+    #[test]
+    fn malformed_live_stats_do_not_reach_numeric_ui_fields() {
+        let v = json!({
+            "activePlayer":{"summonerName":"Player","level":{},"championStats":{"attackSpeed":"?"}},
+            "allPlayers":[{"summonerName":"Player","team":"ORDER","championName":"Jinx"}]
+        });
+        let frame = live(&v, &crate::snapshot()["db"]).unwrap();
+        assert!(frame["speed"].is_null() && frame["level"].is_null());
     }
     #[test]
     fn bench() {

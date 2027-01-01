@@ -560,7 +560,7 @@ export function Settings({ u }: { u: Ready }) {
                 </select>
               </div>
             ))}
-            <p>Alt + 1–4 記錄卡片　·　Esc 收起選卡浮窗</p>
+            <p>Alt + 1–4 記錄卡片　·　Alt+Esc 收起選卡浮窗</p>
           </section>
         </div>
       </div>

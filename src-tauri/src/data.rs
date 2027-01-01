@@ -301,7 +301,7 @@ fn catalog(
     for x in list(&a["data"]) {
         let id = n(&x["id"]).to_string();
         let key = s(&x["alias"]);
-        out["champ"][&id] = json!({"id":x["id"],"name":x["name"],"alias":key,"title":x["title"],"roles":x["roles"],"icon":x["iconUrl"],"fallback":format!("{cdn}/champion/{key}.png"),"range":dd_champs[key]["stats"]["attackrange"],"mana":dd_champs[key]["partype"],"mayhem":x["stats"],"balance":w[&id]["balance"],"tags":format!("{} {}",s(&w[&id]["client_tags"]),s(&w[&id]["role"])),"damage":s(&w[&id]["adaptivetype"]).trim_matches('"')});
+        out["champ"][&id] = json!({"id":x["id"],"name":x["name"],"alias":key,"title":x["title"],"roles":list(&x["roles"]),"icon":x["iconUrl"],"fallback":format!("{cdn}/champion/{key}.png"),"range":dd_champs[key]["stats"]["attackrange"],"mana":dd_champs[key]["partype"],"mayhem":x["stats"],"balance":w[&id]["balance"],"tags":format!("{} {}",s(&w[&id]["client_tags"]),s(&w[&id]["role"])),"damage":s(&w[&id]["adaptivetype"]).trim_matches('"')});
     }
     if let Some(rows) = dd_champs.as_object() {
         for (key, x) in rows {
@@ -400,11 +400,11 @@ pub fn build(gg: &V, op: &V, mayhem: bool, champ: &V) -> V {
         .iter()
         .flat_map(|r| ids(&r["itemIds"]))
         .collect();
-    let raw = if core.is_empty() {
+    let (raw, source) = if core.is_empty() {
         core = ids(&standard["core_items"][0]["ids"]);
-        &standard["core_items"][0]
+        (&standard["core_items"][0], "OP.GG")
     } else {
-        &b["coreItems"][0]
+        (&b["coreItems"][0], "ARAMGG")
     };
     let ap = champ["damage"] == "Magic" || champ["roles"][0] == "mage";
     let tank = champ["roles"][0] == "tank";
@@ -493,17 +493,18 @@ pub fn build(gg: &V, op: &V, mayhem: bool, champ: &V) -> V {
     let spell = list(&b["summonerSpells"])
         .iter()
         .filter(|x| n(&x["queueId"]) == 2400 || x["queueId"].is_null())
+        .filter(|x| ids(&x["summonerSpellIds"]).len() == 2)
         .max_by(|a, b| spell_score(a).total_cmp(&spell_score(b)));
-    let mut spells = spell
-        .map(|x| ids(&x["summonerSpellIds"]))
-        .unwrap_or_default();
-    if spells.len() != 2 {
-        spells = list(&standard["summoner_spells"])
+    let spells = if let Some(row) = spell {
+        ids(&row["summonerSpellIds"])
+    } else {
+        list(&standard["summoner_spells"])
             .iter()
+            .filter(|x| ids(&x["ids"]).len() == 2)
             .max_by(|a, b| spell_score(a).total_cmp(&spell_score(b)))
             .map(|x| ids(&x["ids"]))
             .unwrap_or_default()
-    }
+    };
     let r = &standard["runes"][0];
     let perks = ["primary_rune_ids", "secondary_rune_ids", "stat_mod_ids"]
         .iter()
@@ -516,7 +517,7 @@ pub fn build(gg: &V, op: &V, mayhem: bool, champ: &V) -> V {
     } else {
         vec![3033, 3036, 3156, 3140, 3026]
     };
-    json!({"starter":starter,"boots":boots,"bootWr":boot_wr,"core":core,"coreWr":rate(raw),"games":raw["games"].as_u64().or(raw["play"].as_u64()),"single":list(&raw["itemIds"]).len()==1,"late":late,"counter":counter,"skills":skills,"spells":spells,"spellMode":if spell.is_some(){2400}else{450},"runes":{"primaryStyleId":r["primary_page_id"],"subStyleId":r["secondary_page_id"],"selectedPerkIds":perks},"source":if b["coreItems"][0].is_object(){"ARAMGG"}else{"OP.GG"}})
+    json!({"starter":starter,"boots":boots,"bootWr":boot_wr,"core":core,"coreWr":rate(raw),"games":raw["games"].as_u64().or(raw["play"].as_u64()),"single":list(&raw["itemIds"]).len()==1,"late":late,"counter":counter,"skills":skills,"spells":spells,"spellMode":if spell.is_some(){2400}else{450},"runes":{"primaryStyleId":r["primary_page_id"],"subStyleId":r["secondary_page_id"],"selectedPerkIds":perks},"source":source})
 }
 fn spell_score(x: &V) -> f64 {
     let count = f(&x["games"]).max(f(&x["play"]));
@@ -569,6 +570,47 @@ pub async fn fetch_detail(cache: &Cache, man: &V, champ: &V) -> V {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn missing_or_invalid_champion_roles_are_arrays_in_the_catalog() {
+        let champions = json!({"data":[
+            {"id":1,"alias":"Annie"},
+            {"id":2,"alias":"Olaf","roles":{}},
+            {"id":3,"alias":"Galio","roles":["tank"]}
+        ]});
+        let mut sources = [&V::Null; 13];
+        sources[0] = &champions;
+        let db = catalog(sources);
+        assert_eq!(db["champ"]["1"]["roles"], json!([]));
+        assert_eq!(db["champ"]["2"]["roles"], json!([]));
+        assert_eq!(db["champ"]["3"]["roles"], json!(["tank"]));
+    }
+    #[test]
+    fn incomplete_mayhem_data_labels_the_actual_fallbacks() {
+        let gg = json!({"build":{
+            "coreItems":[{"itemIds":[]}],
+            "summonerSpells":[{"queueId":2400,"summonerSpellIds":[4]}]
+        }});
+        let op = json!({"data":{
+            "core_items":[{"ids":[3031,6676,3085]}],
+            "summoner_spells":[{"ids":[4,6]}]
+        }});
+        let b = build(&gg, &op, true, &json!({"id":222}));
+        assert_eq!(b["core"], json!([3031, 6676, 3085]));
+        assert_eq!(b["spells"], json!([4, 6]));
+        assert_eq!(b["spellMode"], 450);
+        assert_eq!(b["source"], "OP.GG");
+        let gg = json!({"build":{
+            "coreItems":[{"itemIds":[3031]}],
+            "summonerSpells":[
+                {"summonerSpellIds":[4,32]},
+                {"summonerSpellIds":[4],"games":100,"winRate":1.0}
+            ]
+        }});
+        let b = build(&gg, &op, true, &json!({"id":222}));
+        assert_eq!(b["spells"], json!([4, 32]));
+        assert_eq!(b["spellMode"], 2400);
+        assert_eq!(b["source"], "ARAMGG");
+    }
     #[test]
     fn lua_braces() {
         let x = wiki(

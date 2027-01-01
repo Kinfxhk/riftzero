@@ -10,7 +10,13 @@ use rustls::{
     pki_types::{CertificateDer, ServerName, UnixTime},
 };
 use serde_json::json;
-use std::{sync::Arc, time::Duration};
+use std::{
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::Duration,
+};
 use tokio_tungstenite::{
     Connector, connect_async_tls_with_config,
     tungstenite::{Message, client::IntoClientRequest},
@@ -139,6 +145,7 @@ pub async fn websocket(c: LcuCredentials, wake: Arc<tokio::sync::Notify>) {
 pub struct Lcu<'a> {
     pub c: &'a LcuCredentials,
     pub http: &'a reqwest::Client,
+    pub demo: &'a AtomicBool,
 }
 pub trait Api {
     fn call(
@@ -170,6 +177,11 @@ impl Api for Lcu<'_> {
         if !body.is_null() {
             r = r.json(&body)
         }
+        // Demo can start while a multi-request sync is awaiting an earlier response.
+        ensure!(
+            method == "GET" || !self.demo.load(Ordering::Acquire),
+            "模擬模式不會寫入遊戲"
+        );
         let resp = r.send().await?;
         let code = resp.status().as_u16();
         let data = resp.bytes().await?;
@@ -535,6 +547,27 @@ mod tests {
         assert_eq!(a["associatedMaps"], json!([12, 11]));
         assert_eq!(list(&a["blocks"]).len(), 5);
         assert_eq!(a["blocks"][0]["items"][1]["count"], 2)
+    }
+    #[tokio::test]
+    async fn entering_demo_blocks_writes_on_an_existing_client() {
+        let demo = AtomicBool::new(false);
+        let c = LcuCredentials {
+            pid: 1,
+            port: 1,
+            password: String::new(),
+            protocol: "invalid".into(),
+            install_dir: Default::default(),
+        };
+        let api = Lcu {
+            c: &c,
+            http: &local_http().unwrap(),
+            demo: &demo,
+        };
+        demo.store(true, Ordering::Release);
+        for method in ["PUT", "PATCH", "POST"] {
+            let err = api.call(method, "/test", V::Null).await.unwrap_err();
+            assert_eq!(err.to_string(), "模擬模式不會寫入遊戲");
+        }
     }
     #[tokio::test]
     async fn abort_without_get() {

@@ -1,9 +1,15 @@
-use crate::{App, Shared, data::*, platform, store::Config};
+use crate::{
+    App, Shared,
+    data::*,
+    platform::{self, ScanSource},
+    store::Config,
+};
 use serde_json::json;
 use std::sync::atomic::Ordering;
 use tauri::{Emitter, Manager, PhysicalPosition, PhysicalSize};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
-pub fn start_scan(app: &App, light: bool) {
+pub fn start_scan(app: &App, source: ScanSource) {
+    let light = source == ScanSource::Auto;
     let st = app.state::<Shared>();
     if st.demo.load(Ordering::Acquire) || st.scanning.swap(true, Ordering::AcqRel) {
         return;
@@ -15,7 +21,7 @@ pub fn start_scan(app: &App, light: bool) {
         if frame["phase"] == "live" && frame["mode"] == "mayhem" {
             let db = st.db.read().await.clone();
             let found =
-                tauri::async_runtime::spawn_blocking(move || platform::scan(&db, light)).await;
+                tauri::async_runtime::spawn_blocking(move || platform::scan(&db, source)).await;
             if frame["generation"] == st.frame.read().await["generation"]
                 && !st.demo.load(Ordering::Acquire)
             {
@@ -38,7 +44,14 @@ pub fn start_scan(app: &App, light: bool) {
 }
 #[tauri::command]
 pub fn scan(app: App, light: bool) {
-    start_scan(&app, light)
+    start_scan(
+        &app,
+        if light {
+            ScanSource::Auto
+        } else {
+            ScanSource::Button
+        },
+    )
 }
 fn bind(app: &App, key: &str, event: &'static str) -> Result<(), String> {
     let chord = key.parse::<Shortcut>().map_err(|e| e.to_string())?;
@@ -46,7 +59,7 @@ fn bind(app: &App, key: &str, event: &'static str) -> Result<(), String> {
         .on_shortcut(chord, move |app, _, ev| {
             if ev.state() == ShortcutState::Pressed {
                 if event == "scan" {
-                    start_scan(app, false)
+                    start_scan(app, ScanSource::Hotkey)
                 } else {
                     if event == "guide" {
                         crate::show(app);

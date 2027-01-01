@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Children, isValidElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import seed from "../src-tauri/snapshot.json";
-import { Lab, Tiers } from "./pages";
+import { Lab, Tiers, Settings } from "./pages";
 import { Work, PlaystyleSelector } from "./work";
 import { Cards, offerData, ShopHUD, shopData } from "./visuals";
 import type { Ready } from "./useRift";
@@ -204,5 +204,16 @@ describe("Offline demo views with the embedded catalogue", () => {
       <Work u={{ ...state, game: liveDemo, shopPayload, live: true }} />,
     );
     for (const html of [shop, game]) expect(html).toContain("1,850");
+  });
+  it("omits the gold deficit when the item price is unknown", () => {
+    const missing = plan(db, [999999], [], liveDemo.gold);
+    const data = shopData(db, liveDemo, missing, analysis);
+    const html = renderToStaticMarkup(<ShopHUD data={data} />);
+    expect(html).not.toContain("還差");
+    expect(html).not.toContain("金幣足夠可買");
+  });
+  it("shows the registered overlay dismissal shortcut", () => {
+    const u = { ...state, frame: liveDemo, logs: [] };
+    expect(renderToStaticMarkup(<Settings u={u} />)).toContain("Alt+Esc");
   });
 });

@@ -185,6 +185,18 @@ export type Receipt = {
   spells?: string;
   swap?: boolean;
 };
+export function mergeReceipt(
+  prev: Receipt | undefined,
+  update: Receipt,
+): Receipt {
+  if (prev?.id !== update.id || update.error) return update;
+  return {
+    ...prev,
+    ...update,
+    error: update.method ? undefined : prev.error,
+    time: prev.method && !update.method ? prev.time : update.time,
+  };
+}
 export const modeName = (mode: Mode) =>
   mode === "mayhem" ? "海克斯大亂鬥" : "隨機單中";
 export const modes: Mode[] = ["mayhem", "aram"];
