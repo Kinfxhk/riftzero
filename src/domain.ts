@@ -162,7 +162,34 @@ export type Card = {
   rank?: number;
   total?: number;
 };
+export type EnemyThreats = Partial<
+  Record<"giant" | "heal" | "shield" | "resist", boolean>
+>;
+export type UpdateStatus = {
+  available: boolean;
+  latest?: string;
+  headline?: string;
+  checkedAt?: number;
+  error?: boolean;
+  url?: string;
+};
 export type Analysis = {
+  pickedCount?: number;
+  enemyAnalysis?: {
+    apPct: number | null;
+    tankCount: number;
+    hpStackers: number;
+    armorStackers: number;
+    mrStackers: number;
+    healCount: number;
+    shieldCount: number;
+    recommendations: {
+      kind: string;
+      label: string;
+      items: number[];
+      reason: string;
+    }[];
+  };
   syncAllowed?: boolean;
   playstyles?: Playstyle[];
   activeStyle?: Pick<Playstyle, "id" | "label"> &
@@ -187,7 +214,14 @@ export type Analysis = {
     capped: boolean;
   };
 };
-export type Enemy = { id: number; owned: number[] };
+export type Enemy = {
+  id: number;
+  owned: number[];
+  kills?: number;
+  deaths?: number;
+  assists?: number;
+  level?: number;
+};
 export type Frame = {
   tag?: string;
   phase: "idle" | "live" | "select";
@@ -271,6 +305,8 @@ export function comboMetric(c: Combo) {
 export const signed = (n: number) => (n > 0 ? "+" : "") + n.toFixed(2);
 
 export type Config = {
+  check_updates: boolean;
+  dismissed_version: string;
   offmeta_policy: "balanced" | "explore" | "strict";
   custom_styles: Record<string, StyleId>;
   folder: string;
@@ -284,11 +320,7 @@ export type Config = {
   shop_hud: boolean;
   overlay_mode: "smart" | "dead_only" | "pill" | "expanded";
   overlay_anchor:
-    | "top_left"
-    | "top_right"
-    | "mid_left"
-    | "bottom_left"
-    | "bottom_hud";
+    "top_left" | "top_right" | "mid_left" | "bottom_left" | "bottom_hud";
   overlay_scale: 0.85 | 1 | 1.15;
   overlay_opacity: 0.75 | 0.88 | 1;
   tray: boolean;
@@ -420,34 +452,14 @@ export function rankBench(db: DB, game: Frame, plan?: TeamPlan) {
     })
     .sort((a, b) => b.score - a.score);
 }
-export function threat(db: DB, enemies: Enemy[]) {
-  let magic = 0,
-    healing = 0,
-    known = 0;
-  const protection = new Set<number>();
-  for (const { id, owned } of enemies) {
-    const c = db.champ[id];
-    if (!c) continue;
-    known++;
-    const tags = owned.flatMap((x) => db.item[x]?.tags || []);
-    const ap = tags.filter((t) => t === "SpellDamage").length,
-      ad = tags.filter((t) => t === "Damage").length;
-    magic += ((traits(c)[0] ? 2 : 0) + ap) / (2 + ap + ad);
-    if (
-      traits(c)[5] ||
-      /Self Healing/.test(c.tags) ||
-      tags.some((t) => /LifeSteal|SpellVamp/.test(t))
-    )
-      healing++;
-    owned
-      .filter((id) => [3157, 3026, 3102, 3814, 3156].includes(id))
-      .forEach((id) => protection.add(id));
-  }
-  return {
-    ap: known ? Math.round((100 * magic) / known) : null,
-    healing,
-    items: [...protection],
-  };
+export function visibleGuards(enemies: Enemy[]) {
+  return [
+    ...new Set(
+      enemies
+        .flatMap((e) => e.owned)
+        .filter((id) => [3157, 3026, 3102, 3814, 3156].includes(id)),
+    ),
+  ];
 }
 export function choose(picked: number[], id: number) {
   return id > 0 && picked.length < 4 && !picked.includes(id)
@@ -488,7 +500,7 @@ export function styleParams(
 }
 
 export function projectedBuild(base: Build, a: Analysis): Build {
-  if (!a.activeStyle || !a.build.path.length) return base;
+  if (!a.activeStyle) return base;
   const core = a.build.core ?? a.build.path.slice(0, 3);
   const unchanged =
     !a.activeStyle.curated && base.core.every((id, i) => id === core[i]);
@@ -516,13 +528,24 @@ export type Step = {
   available: boolean;
   left: number;
 };
+export function buyId(id: number) {
+  return id === 3040 ? 3003 : id === 3042 ? 3004 : id === 3121 ? 3119 : id;
+}
 export function plan(
   db: DB,
   path: number[],
   owned: number[] = [],
   gold = 0,
 ): Step[] {
-  return path.map((id) => {
+  const inventory = owned.map(buyId);
+  const targets = [...new Set(path.map(buyId))];
+  // Reserve finished targets first, then spend each remaining component at most once.
+  const stock = inventory.slice();
+  for (const id of targets) {
+    const i = stock.indexOf(id);
+    if (i >= 0) stock.splice(i, 1);
+  }
+  return targets.map((id) => {
     const item = db.item[id] ?? {
       id,
       name: String(id),
@@ -530,8 +553,7 @@ export function plan(
       from: [],
       tags: [],
     };
-    const have = owned.includes(id);
-    const stock = owned.slice();
+    const have = inventory.includes(id);
     function credit(id: number, depth: number): number {
       const part = db.item[id];
       if (!part || depth > 5) return 0;
@@ -542,17 +564,19 @@ export function plan(
       }
       return part.from.reduce((sum, x) => sum + credit(x, depth + 1), 0);
     }
-    const price = Math.max(
-      0,
-      item.price - item.from.reduce((sum, x) => sum + credit(x, 0), 0),
-    );
+    const price = have
+      ? 0
+      : Math.max(
+          0,
+          item.price - item.from.reduce((sum, x) => sum + credit(x, 0), 0),
+        );
     return {
       id,
       item,
       owned: have,
       price,
       available: !have && item.price > 0 && price <= gold,
-      left: price - gold,
+      left: have ? 0 : price - gold,
     };
   });
 }

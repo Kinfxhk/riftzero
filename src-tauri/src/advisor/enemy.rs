@@ -1,0 +1,133 @@
+//! Count enemies, not individual items. Unknown rosters are neutral in champ select.
+use super::*;
+use serde::Serialize;
+
+#[derive(Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Analysis {
+    pub ap_pct: Option<u64>,
+    pub tank_count: usize,
+    pub hp_stackers: usize,
+    pub armor_stackers: usize,
+    pub mr_stackers: usize,
+    pub heal_count: usize,
+    pub shield_count: usize,
+    #[serde(skip)]
+    heal: bool,
+    #[serde(skip)]
+    shield: bool,
+    #[serde(skip)]
+    resist: bool,
+}
+impl Analysis {
+    pub fn read(db: &V, p: &V) -> Self {
+        let flags = if p["mode"] == "aram" {
+            &V::Null
+        } else {
+            &p["enemyThreats"]
+        };
+        let mut out = Self {
+            heal: flags["heal"] == true,
+            shield: flags["shield"] == true,
+            resist: flags["resist"] == true,
+            ..Default::default()
+        };
+        let (mut magic_weight, mut total) = (0., 0.);
+        for e in list(&p["enemies"]) {
+            let id = n(&e["id"]);
+            let c = &db["champ"][id.to_string()];
+            let tags = s(&c["tags"]);
+            let mut hp = false;
+            let (mut armor, mut mr) = (0., 0.);
+            let healers = [
+                8, 10, 11, 16, 19, 23, 25, 36, 37, 40, 44, 50, 57, 60, 75, 76, 114, 122, 141, 147,
+                203, 235, 266, 267, 350, 420, 432, 497, 887, 902,
+            ];
+            let shielders = [
+                25, 37, 40, 43, 44, 54, 59, 61, 64, 78, 82, 98, 99, 111, 117, 147, 223, 350, 412,
+                427, 497, 875, 902,
+            ];
+            let mut heal = tags.contains("Healing") || healers.contains(&id);
+            let mut shield = tags.contains("Shield") || shielders.contains(&id);
+            out.tank_count += usize::from(
+                role(c, "tank") || tags.contains("Vanguard") || tags.contains("Warden"),
+            );
+            let (mut ap, mut ad) = (0., 0.);
+            for item in ids(&e["owned"]) {
+                let row = &db["item"][item.to_string()];
+                hp |= matches!(item, 3084 | 3083 | 2502 | 3119 | 3121 | 3068 | 6664);
+                heal |= matches!(
+                    item,
+                    3072 | 3074 | 3153 | 4633 | 6617 | 3107 | 6616 | 3146 | 2517
+                ) || list(&row["tags"]).iter().any(|x| {
+                    matches!(
+                        s(x),
+                        "LifeSteal" | "SpellVamp" | "Omnivamp" | "HealAndShieldPower"
+                    )
+                });
+                shield |= matches!(item, 6673 | 3156 | 3040 | 3121 | 3053 | 6692 | 3190);
+                armor += f(&row["armor"]);
+                mr += f(&row["mr"]);
+                ap += f(&row["ap"]) / 75.;
+                ad += f(&row["ad"]) / 50.;
+            }
+            out.hp_stackers += usize::from(hp);
+            out.armor_stackers += usize::from(armor >= 40.);
+            out.mr_stackers += usize::from(mr >= 40.);
+            out.heal_count += usize::from(heal);
+            out.shield_count += usize::from(shield);
+            if !c.is_object() && ap + ad == 0. {
+                continue;
+            }
+            let base = if tags.contains("Mixed") || !c.is_object() {
+                0.5
+            } else if tags.contains("Magic") || magic(c) {
+                0.9
+            } else {
+                0.1
+            };
+            // Two completed items carry about as much evidence as the base kit.
+            let mix = (2. * base + ap) / (2. + ap + ad);
+            let impact = ((1. + 0.18 * f(&e["kills"]) + 0.06 * f(&e["assists"]))
+                / (1. + 0.08 * f(&e["deaths"])))
+            .clamp(0.5, 4.);
+            let weight = impact * (1. + f(&e["level"]) / 18.) * (1. + 0.22 * (ap + ad));
+            magic_weight += weight * mix;
+            total += weight;
+        }
+        if total > 0. {
+            out.ap_pct = Some((100. * magic_weight / total).round() as u64)
+        }
+        out.hp_stackers += usize::from(flags["giant"] == true);
+        out.heal_count += usize::from(out.heal);
+        out.shield_count += usize::from(out.shield);
+        out.armor_stackers += usize::from(out.resist);
+        out.mr_stackers += usize::from(out.resist);
+        out
+    }
+    pub fn known(&self) -> bool {
+        self.ap_pct.is_some()
+    }
+    pub fn bulky(&self) -> bool {
+        self.tank_count >= 2 || self.hp_stackers > 0
+    }
+    pub fn fragile(&self) -> bool {
+        self.known()
+            && self.tank_count + self.hp_stackers + self.armor_stackers + self.mr_stackers == 0
+    }
+    pub fn healing(&self) -> bool {
+        self.heal || self.heal_count >= 2
+    }
+    pub fn shields(&self) -> bool {
+        self.shield || self.shield_count >= 2
+    }
+    pub fn penetrate(&self, ap: bool) -> bool {
+        self.bulky()
+            || self.resist
+            || if ap {
+                self.mr_stackers > 0
+            } else {
+                self.armor_stackers > 0
+            }
+    }
+}

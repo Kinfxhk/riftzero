@@ -19,6 +19,16 @@ import {
 
 const db = seed.db as unknown as DB;
 const analysis: Analysis = {
+  enemyAnalysis: {
+    apPct: 68,
+    tankCount: 1,
+    hpStackers: 0,
+    armorStackers: 0,
+    mrStackers: 1,
+    healCount: 2,
+    shieldCount: 1,
+    recommendations: [],
+  },
   playstyles: [
     {
       id: "crit",
@@ -570,5 +580,28 @@ describe("team timeline and bench advisor", () => {
     expect(zone).toContain("高難度 0.25s");
     expect(zone).toContain("覆蓋 100%");
     expect(zone).not.toContain("反配合防雷");
+  });
+
+  it("shows the slim update only in a dead expanded drawer without offers", () => {
+    const data = shopData(db, liveDemo, steps, analysis);
+    for (const dead of [true, false])
+      for (const collapsed of [true, false])
+        for (const hasOffer of [true, false]) {
+          const html = renderToStaticMarkup(
+            <ShopHUD
+              data={{
+                ...data,
+                dead,
+                collapsed,
+                hasOffer,
+                updateVersion: "3.1.0",
+              }}
+            />,
+          );
+          expect(html.includes("有新版 v3.1.0 · 賽後查看")).toBe(
+            dead && !collapsed && !hasOffer,
+          );
+          expect(html).not.toContain("button");
+        }
   });
 });

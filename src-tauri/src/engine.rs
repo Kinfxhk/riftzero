@@ -146,7 +146,7 @@ fn live(v: &V, db: &V) -> Option<V> {
     for other in players {
         let cid = player_id(other, db);
         if other["team"] != p["team"] {
-            enemies.push(json!({"id":cid,"owned":inventory(other)}))
+            enemies.push(json!({"id":cid,"owned":inventory(other),"level":other["level"],"kills":other["scores"]["kills"],"deaths":other["scores"]["deaths"],"assists":other["scores"]["assists"]}))
         } else if other != p {
             team.push(cid)
         }
@@ -446,7 +446,7 @@ pub async fn perform(st: &Shared, cmd: &str, p: V) -> Result<V> {
     if id == n(&frame["id"]) && matches!(s(&frame["phase"]), "select" | "live") {
         ensure!(frame["mode"] == mode, "對戰模式已更新");
         if frame["phase"] == "live" {
-            for k in ["owned", "ap", "speed", "crit"] {
+            for k in ["owned", "ap", "speed", "crit", "enemies"] {
                 inputs[k] = frame[k].clone()
             }
         }
@@ -563,6 +563,17 @@ mod tests {
         );
         assert_eq!(mode(&json!({"map":{"id":12}})), Some("aram"));
         assert_eq!(mode(&json!({"gameData":{"queue":{"id":420}}})), None)
+    }
+    #[test]
+    fn live_enemy_scores_and_inventory() {
+        let v = json!({"activePlayer":{"riotId":"Player#TW2"},"allPlayers":[
+          {"team":"ORDER","riotId":"Player#TW2","rawChampionName":"Character_Jinx_Name"},
+          {"team":"CHAOS","rawChampionName":"Character_Lux_Name","items":[{"itemID":3089}],"level":13,"scores":{"kills":8,"deaths":2,"assists":11}}
+        ]});
+        assert_eq!(
+            live(&v, &crate::snapshot()["db"]).unwrap()["enemies"],
+            json!([{"id":99,"level":13,"owned":[3089],"kills":8,"deaths":2,"assists":11}])
+        );
     }
     #[test]
     fn reject_spectator() {

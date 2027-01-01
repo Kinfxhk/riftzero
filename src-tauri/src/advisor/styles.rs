@@ -56,19 +56,6 @@ impl StyleId {
     pub fn physical(self) -> bool {
         matches!(self, Crit | Onhit | Lethality | Bruiser)
     }
-    pub fn anchors(self) -> &'static [u64] {
-        match self {
-            Crit => &[3031, 6676, 3085, 3036, 3032, 3094, 6673],
-            Onhit => &[3153, 3124, 3091, 3302, 3115, 6672, 3087],
-            Lethality => &[126697, 6701, 3142, 6696, 6694, 3004, 6695],
-            ApBurst => &[3118, 4645, 4646, 3089, 3135, 3157, 3102],
-            ApBurn => &[2503, 6653, 3116, 3118, 4645, 3089, 3135],
-            Tank => &[3084, 2502, 3075, 3110, 3083, 3065, 6665, 2504],
-            Bruiser => &[3078, 3161, 6333, 3071, 3156, 3072, 2517],
-            UltHaste => &[3118, 4005, 4628, 6696],
-            Enchanter => &[6617, 6616, 3504, 3107, 6621, 6620, 2530],
-        }
-    }
     pub fn boots(self) -> &'static [u64] {
         match self {
             Tank | Bruiser => &[3047, 3111],
@@ -128,13 +115,14 @@ pub(super) fn item_style(id: u64, it: &V) -> Option<StyleId> {
     }
     Some(match id {
         2503 | 6653 | 3116 => ApBurn,
-        3084 | 2502 | 3083 | 6665 | 3075 | 3110 | 3065 | 2504 | 3068 | 3143 | 3121 | 6662
-        | 6664 | 4401 => Tank,
+        3084 | 2502 | 3083 | 6665 | 3075 | 3110 | 3065 | 2504 | 3068 | 3143 | 3119 | 3121
+        | 6662 | 6664 | 4401 => Tank,
         3153 | 3124 | 3091 | 3302 | 3115 | 6672 | 3087 | 2510 => Onhit,
         6697 | 126697 | 6701 | 3142 | 6696 | 6694 | 3004 | 3042 | 6695 | 3814 => Lethality,
         6617 | 6616 | 3504 | 3107 | 6621 | 6620 | 2530 | 3222 | 4005 => Enchanter,
         3031 | 6676 | 3085 | 3036 | 3033 | 3032 | 3094 | 6675 => Crit,
-        3118 | 4645 | 4646 | 3089 | 3135 | 3157 | 3102 | 6655 | 3137 => ApBurst,
+        3118 | 4645 | 4646 | 3089 | 3135 | 3157 | 3102 | 6655 | 3137 | 123430 | 6657 | 3003
+        | 3040 => ApBurst,
         3053 | 6610 | 3073 | 3078 | 3161 | 6333 | 3071 | 3156 | 3072 | 2517 => Bruiser,
         _ if f(&it["crit"]) > 0. || tag(it, "CriticalStrike") => Crit,
         _ if tag(it, "HealAndShieldPower") || tag(it, "ManaRegen") && tag(it, "SpellDamage") => {
@@ -173,7 +161,7 @@ pub(super) fn derive_playstyles(db: &V, det: &V, champ: &V, mayhem: bool) -> Vec
         .collect::<Vec<_>>();
     let health = StyleHealth::new(db, det, mayhem);
     let marksman = pure_marksman(champ);
-    let mut boots = ids(&b["boots"]);
+    let mut boots = buy_ids(&b["boots"]);
     let mut groups: [Group; ALL.len()] = Default::default();
     let mut rows = list(&det["items"])
         .iter()
@@ -182,7 +170,7 @@ pub(super) fn derive_playstyles(db: &V, det: &V, champ: &V, mayhem: bool) -> Vec
     rows.sort_by(|a, b| f(&b["pickRate"]).total_cmp(&f(&a["pickRate"])));
     let mut items = vec![];
     for row in rows {
-        let id = n(&row["id"]);
+        let id = buy_id(n(&row["id"]));
         if id == 0 {
             continue;
         }
@@ -200,16 +188,16 @@ pub(super) fn derive_playstyles(db: &V, det: &V, champ: &V, mayhem: bool) -> Vec
     // Older details have only a ranked buy list. Use rank as weight, never invent game counts.
     if items.is_empty() {
         items.extend(
-            ids(&b["core"])
+            buy_ids(&b["core"])
                 .into_iter()
-                .chain(ids(&b["late"]))
+                .chain(buy_ids(&b["late"]))
                 .enumerate()
                 .map(|(i, id)| (id, 1. / (i + 1) as f64, &V::Null)),
         );
     }
     if !mayhem {
         for row in list(&b["coreSets"]) {
-            for id in ids(&row["ids"]) {
+            for id in buy_ids(&row["ids"]) {
                 items.push((id, f(&row["pick_rate"]), &V::Null));
             }
         }
@@ -234,7 +222,7 @@ pub(super) fn derive_playstyles(db: &V, det: &V, champ: &V, mayhem: bool) -> Vec
         if boots.contains(&id)
             || db["item"][id.to_string()]["price"]
                 .as_u64()
-                .is_some_and(|p| p < 1000)
+                .is_some_and(|p| p < 2000)
             || !seen.insert(id)
         {
             continue;
@@ -284,16 +272,6 @@ pub(super) fn derive_playstyles(db: &V, det: &V, champ: &V, mayhem: bool) -> Vec
         let mut path = g.ids.clone();
         if id == ApBurn && !burn_first {
             path.extend_from_slice(&groups[ApBurst as usize].ids);
-        }
-        if path.len() < 3 {
-            for &item in id.anchors() {
-                if !path.contains(&item) && db["item"][item.to_string()].is_object() {
-                    path.push(item)
-                }
-                if path.len() >= 3 {
-                    break;
-                }
-            }
         }
         let late = path.split_off(path.len().min(3));
         let mut shoes = boots
@@ -378,8 +356,8 @@ pub(super) fn derive_playstyles(db: &V, det: &V, champ: &V, mayhem: bool) -> Vec
             offmeta: false,
             key_augments: vec![],
             definition: None,
-            core: ids(&b["core"]),
-            late: ids(&b["late"]),
+            core: buy_ids(&b["core"]),
+            late: buy_ids(&b["late"]),
             boots,
             share: 0.,
             health: health.clone(),
@@ -400,14 +378,14 @@ pub(super) fn derive_playstyles(db: &V, det: &V, champ: &V, mayhem: bool) -> Vec
             health: health.clone(),
             recommendation_score: None,
             mainstream: existing == Some(0),
-            representatives: build.core.clone(),
+            representatives: build.core.iter().copied().map(buy_id).collect(),
             key_augments: if mayhem {
                 build.augment_ids(db)
             } else {
                 vec![]
             },
-            core: build.core.clone(),
-            late: build.late.clone(),
+            core: build.core.iter().copied().map(buy_id).collect(),
+            late: build.late.iter().copied().map(buy_id).collect(),
             boots: build.boots.clone(),
             share: existing.map_or(0., |i| styles[i].share),
             win_rate: None,
@@ -420,7 +398,7 @@ pub(super) fn derive_playstyles(db: &V, det: &V, champ: &V, mayhem: bool) -> Vec
     }
     if !mayhem {
         // A late alternative must not change the identity of OP.GG's first core.
-        let opener = ids(&b["core"]);
+        let opener = buy_ids(&b["core"]);
         let overlap = |st: &Playstyle| st.core.iter().filter(|id| opener.contains(id)).count();
         if let Some((index, _)) = styles
             .iter()

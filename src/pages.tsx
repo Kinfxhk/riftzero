@@ -1,3 +1,4 @@
+import { UpdateSettings } from "./updates";
 import { useState, useRef, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import {
@@ -740,8 +741,7 @@ function HudSettings({ u }: { u: Ready }) {
     : anchor === "top_right"
       ? 317 - w
       : 3;
-  const y =
-    bottomHud || bottomLeft ? 177 - h : anchor === "mid_left" ? 43 : 19;
+  const y = bottomHud || bottomLeft ? 177 - h : anchor === "mid_left" ? 43 : 19;
   return (
     <section className="hud-settings">
       <div>
@@ -982,6 +982,7 @@ export function Settings({ u }: { u: Ready }) {
         <Settings2 />
         設定與診斷
       </h1>
+      <UpdateSettings u={u} />
       <StyleSettings u={u} />
       <HudSettings u={u} />
       <div className="split settings">

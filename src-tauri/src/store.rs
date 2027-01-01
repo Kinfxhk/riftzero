@@ -13,6 +13,8 @@ use tokio::sync::Mutex;
 #[derive(Serialize, Deserialize, Clone)]
 #[serde(default)]
 pub struct Config {
+    pub check_updates: bool,
+    pub dismissed_version: String,
     pub offmeta_policy: String,
     pub custom_styles: std::collections::BTreeMap<String, String>,
     pub folder: String,
@@ -38,6 +40,8 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Self {
+            check_updates: true,
+            dismissed_version: String::new(),
             offmeta_policy: "balanced".into(),
             custom_styles: Default::default(),
             folder: String::new(),
@@ -190,6 +194,7 @@ mod tests {
         let c: Config =
             serde_json::from_str(r#"{"flash":"D","shop_hud":false,"hud_key":"Alt+M"}"#).unwrap();
         assert_eq!(c.offmeta_policy, "balanced");
+        assert!(c.check_updates && c.dismissed_version.is_empty());
         assert!(c.custom_styles.is_empty());
         assert!(!c.shop_hud);
         assert_eq!(c.hud_key, "Alt+M");

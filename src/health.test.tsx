@@ -303,3 +303,126 @@ it("preserves the actual match choice while browsing, then applies only on reque
     p: { id: 22, style: "ult_haste" },
   });
 });
+
+it("shares update dismissal, manual checks and live threat controls with the HUD", async () => {
+  const data = state();
+  const { UpdateBanner, UpdateSettings } = await import("./updates");
+  const { EnemyPanel } = await import("./work");
+  const { ShopHUD } = await import("./visuals");
+  const release = {
+    available: true,
+    latest: "2.10.0",
+    url: "https://github.com/Kinfxhk/riftzero/releases/tag/v2.10.0",
+    headline: "新版說明",
+    checkedAt: 200,
+  };
+  vi.mocked(invoke).mockImplementation(async (cmd, args) => {
+    if (cmd === "bootstrap")
+      return {
+        appVersion: "2.6.0",
+        config: { ...data.config, check_updates: true },
+        frame: {
+          ...data.game,
+          phase: "live",
+          dead: true,
+          enemies: [{ id: 51, owned: [3084] }],
+        },
+        offmetaIndex: catalog,
+      };
+    if (cmd === "catalog") return seed.db;
+    if (cmd === "detail") return seed.details[22];
+    if (cmd === "update_status") return release;
+    if (cmd === "check_updates_now")
+      return {
+        ...release,
+        latest: "2.11.0",
+        url: release.url.replace("2.10.0", "2.11.0"),
+      };
+    if (cmd === "evaluate")
+      return {
+        ...data.analysis,
+        pickedCount: 2,
+        build: { path: [3032, 3031], notes: ["升級無盡 · 第2件無盡"], crit: 0 },
+      };
+    return {};
+  });
+  let u!: Ready;
+  function View() {
+    u = useRift() as Ready;
+    if (!u.config) return null;
+    return (
+      <>
+        <UpdateBanner u={u} />
+        <UpdateSettings u={u} />
+        <EnemyPanel u={u} />
+        {u.shopPayload && <ShopHUD data={u.shopPayload} />}
+      </>
+    );
+  }
+  await render(<View />);
+  expect(node.textContent).toContain("新版本可用 · v2.10.0");
+  expect(node.textContent).toContain("目前 v2.6.0");
+  expect(node.textContent).toContain("已記 2/4 · 升級無盡");
+  expect(node.querySelector(".shop-update")).toBeTruthy();
+  await click("前往下載更新");
+  expect(invoke).toHaveBeenCalledWith("open_release_url", { url: release.url });
+  await click("稍後提醒");
+  expect(node.querySelector(".update-banner")).toBeNull();
+  expect(node.querySelector(".shop-update")).toBeNull();
+  await click("立即檢查更新");
+  expect(node.textContent).toContain("新版本可用 · v2.11.0");
+  await click("略過此版");
+  expect(u.config.dismissed_version).toBe("2.11.0");
+  expect(node.querySelector(".update-banner")).toBeNull();
+  await click("恢復已略過版本");
+  expect(node.querySelector(".update-banner")).toBeTruthy();
+  await act(async () =>
+    node
+      .querySelector<HTMLButtonElement>('[aria-label="自動檢查更新"]')!
+      .click(),
+  );
+  expect(u.config.check_updates).toBe(false);
+  for (const label of ["敵方巨人", "敵方厚盾", "敵方吸血", "敵方雙防"])
+    await click(label);
+  expect(invoke).toHaveBeenCalledWith("evaluate", {
+    p: expect.objectContaining({
+      enemyThreats: { giant: true, heal: true, shield: true, resist: true },
+      enemies: [{ id: 51, owned: [3084] }],
+    }),
+  });
+  await click("敵方巨人");
+  expect(u.enemyThreats.giant).toBe(false);
+});
+it("retries an unchanged failed sync and stops after success", async () => {
+  const data = state();
+  let attempts = 0;
+  vi.mocked(invoke).mockImplementation(async (cmd) => {
+    if (cmd === "bootstrap")
+      return {
+        config: { ...data.config, auto_sync: true },
+        frame: { ...data.game, connected: true },
+        offmetaIndex: catalog,
+      };
+    if (cmd === "catalog") return seed.db;
+    if (cmd === "detail") return seed.details[22];
+    if (cmd === "evaluate")
+      return { ...data.analysis, build: { path: [3032, 3085], notes: [] } };
+    if (cmd === "action")
+      return ++attempts === 1
+        ? { id: 22, error: "retry" }
+        : { id: 22, method: "PUT" };
+    return {};
+  });
+  let u!: Ready;
+  function View() {
+    u = useRift() as Ready;
+    return null;
+  }
+  await render(<View />);
+  await act(async () => u.selectStyle("crit"));
+  for (const ms of [300, 1100, 320])
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, ms));
+    });
+  expect(attempts).toBe(2);
+});

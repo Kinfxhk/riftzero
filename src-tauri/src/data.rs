@@ -14,6 +14,18 @@ pub fn n(x: &V) -> u64 {
 pub fn f(x: &V) -> f64 {
     x.as_f64().unwrap_or_default()
 }
+/// The shop sells only the base Tear upgrade, even after it evolves in inventory.
+pub fn buy_id(id: u64) -> u64 {
+    match id {
+        3040 => 3003,
+        3042 => 3004,
+        3121 => 3119,
+        _ => id,
+    }
+}
+pub fn buy_ids(x: &V) -> Vec<u64> {
+    ids(x).into_iter().map(buy_id).collect()
+}
 pub fn ids(x: &V) -> Vec<u64> {
     list(x)
         .iter()
@@ -416,6 +428,7 @@ pub fn build(gg: &V, op: &V, mayhem: bool, champ: &V) -> V {
     } else {
         &b["coreItems"][0]
     };
+    core.iter_mut().for_each(|id| *id = buy_id(*id));
     let ap = champ["damage"] == "Magic" || champ["roles"][0] == "mage";
     let tank = champ["roles"][0] == "tank";
     let mut starter = ids(&b["startingItems"][0]["itemIds"]);
@@ -476,6 +489,7 @@ pub fn build(gg: &V, op: &V, mayhem: bool, champ: &V) -> V {
             .chain(ids(&it["ids"]))
             .chain(it["id"].as_u64())
         {
+            let id = buy_id(id);
             if !boots.contains(&id) && !core.contains(&id) && !late.contains(&id) && late.len() < 10
             {
                 late.push(id)
@@ -553,7 +567,7 @@ pub fn detail(gg: &V, op: &V, champ: &V) -> V {
     let trios=list(&gg["augmentTrios"]).iter().filter(|r|ids(&r["augmentIds"]).len()==3).map(|r|json!({"ids":r["augmentIds"],"games":r["stats"]["games"],"wr":r["stats"]["winRate"]})).collect::<Vec<_>>();
     let mut aram = build(gg, op, false, champ);
     aram["coreSets"]=V::Array(list(&op["data"]["core_items"]).iter().map(|x|{
-        json!({"ids":ids(&x["ids"]),"play":x["play"],"win":x["win"],"pick_rate":x["pick_rate"]})
+        json!({"ids":buy_ids(&x["ids"]),"play":x["play"],"win":x["win"],"pick_rate":x["pick_rate"]})
     }).collect());
     aram["roles"] = op["data"]["summary"]["roles"].clone();
     aram["opPatch"] = op["meta"]["version"].clone();

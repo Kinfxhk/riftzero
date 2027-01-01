@@ -8,6 +8,7 @@ mod lcu;
 mod lockfile;
 mod platform;
 mod store;
+mod updates;
 use data::*;
 use desktop::*;
 use serde_json::json;
@@ -54,6 +55,7 @@ impl HealthKey {
 struct Shared {
     dir: PathBuf,
     cache: Cache,
+    update_lock: Mutex<()>,
     local: reqwest::Client,
     config: RwLock<Config>,
     db: RwLock<Arc<V>>,
@@ -206,7 +208,7 @@ async fn bootstrap(state: State<'_, Shared>) -> Result<V, String> {
         .await
         .unwrap_or_else(|e| e.to_string());
     Ok(
-        json!({"config":cfg,"frame":frame,"ocr":lang,"capture":ok,"offmetaIndex":advisor::offmeta::index(),"warnings":warnings}),
+        json!({"appVersion":env!("CARGO_PKG_VERSION"),"config":cfg,"frame":frame,"ocr":lang,"capture":ok,"offmetaIndex":advisor::offmeta::index(),"warnings":warnings}),
     )
 }
 #[tauri::command]
@@ -381,6 +383,7 @@ fn main() {
     let shared = Shared {
         dir: dir.clone(),
         cache,
+        update_lock: Mutex::new(()),
         config: RwLock::new(config.clone()),
         db: RwLock::new(Arc::new(db)),
         manifest: Default::default(),
@@ -502,6 +505,7 @@ fn main() {
                     *app_w.state::<Shared>().hotkey_warnings.write().await = warns;
                 });
             }
+            tauri::async_runtime::spawn(updates::startup(app.clone()));
             tauri::async_runtime::spawn(engine::monitor(app.clone()));
             tauri::async_runtime::spawn(async move {
                 loop {
@@ -526,6 +530,9 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             ui_error,
             bootstrap,
+            updates::update_status,
+            updates::check_updates_now,
+            updates::open_release_url,
             catalog,
             detail,
             health_cache,

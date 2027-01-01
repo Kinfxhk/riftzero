@@ -15,7 +15,7 @@ import {
   rankBench,
   selectDemo,
   liveDemo,
-  threat,
+  visibleGuards,
   spellOrder,
   matchChampion,
   type DB,
@@ -91,13 +91,54 @@ describe("HUD", () => {
     );
     expect(x.available).toBe(true);
   });
+  it("normalizes both sides of all Tear evolutions", () => {
+    for (const [base, evolved] of [
+      [3003, 3040],
+      [3004, 3042],
+      [3119, 3121],
+    ]) {
+      for (const id of [base, evolved]) {
+        const steps = plan(db, [evolved, base], [id], 5000);
+        expect(steps).toHaveLength(1);
+        expect(steps[0]).toMatchObject({
+          id: base,
+          owned: true,
+          price: 0,
+          left: 0,
+          available: false,
+        });
+      }
+    }
+  });
+  it("spends a shared component only once and skips owned targets", () => {
+    const shared = {
+      ...db,
+      item: {
+        ...db.item,
+        1: { ...db.item[3031], from: [1037] },
+        2: { ...db.item[3031], from: [1037] },
+      },
+    };
+    const full = db.item[3031].price,
+      reduced = full - db.item[1037].price;
+    expect(plan(shared, [1, 2], [1037]).map((x) => x.price)).toEqual([
+      reduced,
+      full,
+    ]);
+    expect(plan(shared, [1, 2], [1037, 1037]).map((x) => x.price)).toEqual([
+      reduced,
+      reduced,
+    ]);
+    expect(plan(shared, [1, 2], [1, 1037]).map((x) => x.price)).toEqual([
+      0,
+      reduced,
+    ]);
+  });
   it("owned is never offered for purchase", () =>
     expect(plan(db, [3031], [3031], 4000)[0].available).toBe(false));
   it("identifies visible enemy protections", () => {
-    const x = threat(db, liveDemo.enemies!);
-    expect(x.items).toContain(3157);
-    expect(x.healing).toBeGreaterThan(1);
-    expect(threat(db, []).ap).toBeNull();
+    expect(visibleGuards(liveDemo.enemies!)).toContain(3157);
+    expect(visibleGuards([])).toEqual([]);
   });
 });
 

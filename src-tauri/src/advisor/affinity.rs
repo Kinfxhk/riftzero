@@ -62,6 +62,17 @@ fn base_styles(a: &V) -> Vec<StyleId> {
     let k = key(a);
     let k = k.as_str();
     // Specific mechanics override broad KIWI masks (e.g. Goliath also has an AP amplifier).
+    match k {
+        "upgrade_ie" | "upgrade_collector" => return vec![Crit],
+        "upgrade_zh" | "upgrade_stormsurge" | "quest_woogletswitchcap" => {
+            return vec![ApBurst, ApBurn];
+        }
+        "upgrade_immolate" | "quest_voidimmolation" => return vec![Tank],
+        "upgrade_ravenous" | "quest_ultrahydra" | "upgrade_sunderedsky" | "upgrade_deathdance" => {
+            return vec![Bruiser];
+        }
+        _ => {}
+    }
     if tank_anchor(k) {
         return vec![Tank];
     }
@@ -185,7 +196,7 @@ impl Resolution<'_> {
             .any(|s| s.id == id && s.health.sync_allowed)
     }
     fn eligible(&self, st: &Playstyle) -> bool {
-        st.health.auto_eligible || self.prefs.explore && st.health.sync_allowed
+        st.health.auto_eligible || self.prefs.explore && st.health.sync_allowed && st.share >= 0.08
     }
     fn best(&self, filter: impl Fn(&Playstyle) -> bool) -> Option<StyleId> {
         self.styles
@@ -311,15 +322,24 @@ impl Resolution<'_> {
                 return choose(ap, "補隊伍法傷", false);
             }
         }
+        // Hybrid kits split the same observed build across several item classes.
+        // Prefer its defining opener when that class is viable this patch.
+        let anchor = match n(&self.champ["id"]) {
+            81 | 122 | 266 => Some(Bruiser),
+            50 | 82 => Some(ApBurst),
+            157 | 777 => Some(Crit),
+            _ => None,
+        };
         let id = self
-            .best(|s| s.health.auto_eligible)
+            .best(|s| Some(s.id) == anchor && s.health.auto_eligible)
+            .or_else(|| self.best(|s| s.health.auto_eligible))
             .or_else(|| {
                 self.styles
                     .iter()
-                    .find(|s| s.mainstream && s.health.sync_allowed)
+                    .find(|s| s.mainstream && s.share >= 0.08 && s.health.sync_allowed)
                     .map(|s| s.id)
             })
-            .or_else(|| self.best(|s| s.health.sync_allowed))
+            .or_else(|| self.best(|s| s.share >= 0.08 && s.health.sync_allowed))
             .unwrap_or(self.styles[0].id);
         choose(id, "版本主流", false)
     }

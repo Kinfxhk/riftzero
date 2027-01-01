@@ -14,6 +14,7 @@ import "@fontsource/barlow-condensed/latin-700.css";
 import "@fontsource/jetbrains-mono/latin-500.css";
 import "./style.css";
 import { useRift, type Ready } from "./useRift";
+import { UpdateBanner } from "./updates";
 import { Overlay } from "./visuals";
 import { Work, ModeToggle } from "./work";
 import { Lab, Tiers, Settings } from "./pages";
@@ -42,7 +43,7 @@ function Desktop() {
             <b className="display">
               RIFT<span>ZERO</span>
             </b>
-            <sup>V2.5.1</sup>
+            <sup>V{u.appVersion}</sup>
           </div>
           <nav>
             {navigation.map(([key, label, Glyph]) => (
@@ -84,6 +85,7 @@ function Desktop() {
           </div>
         </div>
       </header>
+      <UpdateBanner u={u} />
       <main>
         <div className="content stack">
           {u.demo && (

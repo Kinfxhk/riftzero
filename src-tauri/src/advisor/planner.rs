@@ -1,0 +1,606 @@
+//! Plan in completed-item slots. Purchases, card simulations and the LCU all use this order.
+use super::*;
+
+#[derive(PartialEq, Eq)]
+enum SlotRole {
+    OpenerMana,
+    OpenerCombat,
+    AmplifierMid,
+    CritCapstone,
+    ApCapstone,
+    PercentPen,
+    SituationalDefense,
+    Flexible,
+}
+use SlotRole::*;
+const ADC: &[u64] = &[3032, 6676, 3153, 6672, 3087, 3508];
+const FIGHTER: &[u64] = &[3078, 6692, 6610, 6631, 3074, 3748, 3071, 4633, 3084];
+fn timing(id: u64) -> SlotRole {
+    match id {
+        6655 | 2503 | 3118 | 3003 | 6657 => OpenerMana,
+        3031 => CritCapstone,
+        3089 => ApCapstone,
+        3036 | 3033 | 3135 | 3137 | 6694 => PercentPen,
+        3157 | 3102 | 3156 | 3814 | 6673 => SituationalDefense,
+        4645 | 4646 | 6653 | 3116 | 3085 | 6675 | 6333 | 3075 | 3110 | 3065 | 2502 => AmplifierMid,
+        _ if ADC.contains(&id) || FIGHTER.contains(&id) => OpenerCombat,
+        _ => Flexible,
+    }
+}
+fn chapter(id: u64) -> bool {
+    matches!(id, 6655 | 2503 | 3118)
+}
+pub(super) fn item_crit(db: &V, id: u64) -> f64 {
+    // Yun Tal's stacked crit is missing from Data Dragon's flat stats.
+    db["item"][id.to_string()]["crit"]
+        .as_f64()
+        .unwrap_or(if id == 3032 { 0.25 } else { 0. })
+}
+fn attack_speed(row: &V) -> bool {
+    f(&row["as"]) > 0. || list(&row["tags"]).iter().any(|x| x == "AttackSpeed")
+}
+fn complete(db: &V, id: u64) -> bool {
+    let row = &db["item"][id.to_string()];
+    !matches!(id, 3070 | 3134)
+        && f(&row["price"]) >= 2000.
+        && !list(&row["tags"]).iter().any(|x| x == "Boots")
+}
+
+// Lower priorities win ties. A delayed target stays queued when another rule occupies its slot.
+#[derive(Default)]
+struct Queue {
+    targets: Vec<(usize, u8, u64)>,
+    notes: Vec<String>,
+    recommendations: Vec<V>,
+}
+impl Queue {
+    fn schedule(&mut self, start: usize, priority: u8, items: &[u64]) {
+        for (i, id) in items.iter().enumerate() {
+            self.targets.push((start + i, priority, *id));
+        }
+    }
+    fn counter(&mut self, kind: &str, label: &str, items: &[u64], reason: &str) {
+        self.notes.push(reason.to_string());
+        self.recommendations
+            .push(json!({"kind":kind,"label":label,"items":items,"reason":reason}));
+    }
+    fn upgrades(&mut self, c: &Context, style: StyleId, base: &[u64], completed: usize) {
+        let mana = c.champ["mana"] == "魔力";
+        let owned = |id| c.owned.contains(&id);
+        for a in &c.picks {
+            let (slot, items, note) = match key(a).as_str() {
+                "upgrade_ie" if !owned(3031) => {
+                    if c.used >= 0.5
+                        || completed > 0 && c.owned.iter().any(|id| item_crit(c.db, *id) > 0.)
+                    {
+                        (1, vec![3031], "升級無盡 · 立即補無盡之刃")
+                    } else {
+                        let opener = if c.picks.iter().any(|p| key(p) == "upgrade_collector") {
+                            6676
+                        } else {
+                            base.iter()
+                                .copied()
+                                .find(|i| {
+                                    matches!(i, 3032 | 6676 | 3508)
+                                        && !owned(*i)
+                                        && (!c.as_capped || *i != 3032)
+                                })
+                                .unwrap_or(6676)
+                        };
+                        (1, vec![opener, 3031], "升級無盡 · 首件暴擊後第2件鎖定無盡")
+                    }
+                }
+                "upgrade_collector" => (1, vec![6676], "升級蒐集者 · 優先累積金幣"),
+                "quest_steelyourheart" => (
+                    1,
+                    vec![3084],
+                    if completed >= 3 || c.picks.len() >= 4 {
+                        "心鋼任務 · 後期疊層時間短"
+                    } else {
+                        "心鋼任務 · 提早累積生命"
+                    },
+                ),
+                // Deathcap never opens. Manaless users can immediately buy the other quest piece.
+                "quest_woogletswitchcap" if !mana => {
+                    (1, vec![3157, 3089], "烏莉特的法帽 · 沙漏後補死帽")
+                }
+                "quest_woogletswitchcap" => (2, vec![3089, 3157], "烏莉特的法帽 · 死帽與沙漏"),
+                "upgrade_zh" => (2, vec![3157], "升級中婭 · 第2件沙漏"),
+                "upgrade_immolate" if !owned(3068) && !owned(6664) => (
+                    1,
+                    vec![if c.enemy.ap_pct >= Some(60) {
+                        6664
+                    } else {
+                        3068
+                    }],
+                    "升級獻祭 · 提早累積金幣",
+                ),
+                "quest_voidimmolation" => (1, vec![3068, 6664], "伊卡西亞殞落 · 日炎與虛偽光彩"),
+                "upgrade_swordofblossom"
+                    if complete(c.db, 124011)
+                        && c.db["item"]["124011"]["ha"] != false
+                        && c.db["item"]["124011"]["purchasable"] != false
+                        && health::legal(c.db, 124011) =>
+                {
+                    (1, vec![124011], "升級破曉綻放之劍")
+                }
+                "upgrade_sheen" => (
+                    1,
+                    vec![match style {
+                        Tank => 6662,
+                        ApBurn | ApBurst | Enchanter => 3100,
+                        _ => 3078,
+                    }],
+                    "升級閃耀劍 · 依流派配搭",
+                ),
+                "upgrade_ravenous" => (1, vec![3074], "升級狂怒九頭蛇"),
+                "quest_ultrahydra" => (1, vec![3074, 6698, 3748], "究極九頭蛇 · 狂怒、瀆神與泰坦"),
+                "upgrade_sunderedsky" => (1, vec![6610], "升級突破天際"),
+                "upgrade_deathdance" => (2, vec![6333], "升級死亡之舞 · 第2件死舞"),
+                "upgrade_stormsurge" => (if mana { 2 } else { 1 }, vec![4646], "升級雷霆風暴"),
+                _ => continue,
+            };
+            let unowned = items.into_iter().filter(|i| !owned(*i)).collect::<Vec<_>>();
+            if !unowned.is_empty() {
+                self.notes.push(note.into());
+                self.schedule(slot, 0, &unowned);
+            }
+        }
+    }
+    fn counters(&mut self, c: &Context, style: StyleId, boots: &mut Vec<u64>) {
+        let e = &c.enemy;
+        let ap = style.ap();
+        let grievous = match style {
+            Crit | Onhit => 3033,
+            Tank => 3075,
+            ApBurst | ApBurn | Enchanter => 3165,
+            _ => 6609,
+        };
+        if e.penetrate(ap) {
+            let id = match style {
+                Crit if e.healing() => 3033,
+                Crit => 3036,
+                Onhit => 3153,
+                Bruiser => 3071,
+                ApBurn | ApBurst if e.mr_stackers > 0 => 3135,
+                ApBurn | ApBurst => 6653,
+                Lethality => 6694,
+                _ => 0,
+            };
+            if id > 0 {
+                self.schedule(3, 1, &[id]);
+                self.counter(
+                    "tank",
+                    "切坦",
+                    &[id],
+                    "針對敵方多坦、疊血或雙防 · 第3件提前切坦",
+                );
+            }
+        }
+        if e.healing() {
+            self.schedule(3, 1, &[grievous]);
+            self.counter(
+                "heal",
+                "重傷",
+                &[grievous],
+                if style == Crit {
+                    "敵方高回復 · 以致死宣告取代多明尼克"
+                } else {
+                    "敵方高回復 · 提早補重傷"
+                },
+            );
+        }
+        if e.shields() && (style.physical() || ap) {
+            let id = if ap { 4645 } else { 6695 };
+            self.schedule(if ap { 2 } else { 3 }, 1, &[id]);
+            self.counter(
+                "shield",
+                "厚盾",
+                &[id],
+                if ap {
+                    "敵方厚盾 · 黯影之炎強化爆發"
+                } else {
+                    "敵方厚盾 · 推薦巨蛇鋒牙破盾"
+                },
+            );
+        }
+        if matches!(style, Tank | Bruiser)
+            && let Some(pct) = e.ap_pct.filter(|p| *p >= 70 || *p <= 30)
+        {
+            let (boot, def, reason) = if pct >= 70 {
+                (
+                    3111,
+                    if style == Tank { 2504 } else { 3156 },
+                    format!("敵方高魔傷 ({pct}%) · 優先水星靴與魔防"),
+                )
+            } else {
+                (
+                    3047,
+                    if style == Tank { 3143 } else { 6333 },
+                    format!("敵方高物傷 ({}%) · 優先鋼蓋與物防", 100 - pct),
+                )
+            };
+            boots.retain(|i| *i != boot);
+            boots.insert(0, boot);
+            self.schedule(3, 1, &[def]);
+            self.counter("defense", "抗性", &[boot, def], &reason);
+        }
+        if e.fragile() && !matches!(style, Tank | Enchanter) && !e.healing() {
+            self.counter(
+                "burst",
+                "延後穿透",
+                &[],
+                "敵方無坦／無疊血 · 延後百分比穿透，優先爆發",
+            );
+        }
+    }
+    fn synergies(&mut self, c: &Context, style: StyleId, base: &[u64]) {
+        let keys = c.picks.iter().map(|a| key(a)).collect::<Vec<_>>();
+        let has = |v: &str| keys.iter().any(|k| k == v);
+        let mana = c.champ["mana"] == "魔力";
+        if mana && (has("overflow") || has("mindtomatter")) {
+            self.schedule(
+                1,
+                2,
+                match style {
+                    Tank | Bruiser => &[3119, 3110],
+                    Crit | Onhit | Lethality => &[3004, 3110],
+                    ApBurn => &[2503, 3003],
+                    _ => &[3003, 6657],
+                },
+            );
+            self.notes.push("最大魔力連動 · 提早補魔力裝".into());
+        }
+        // The current KIWI catalogue calls 1048 Jeweled Gauntlet and 1095
+        // Windspeaker. Keep the legacy AP order without granting 1095 crit.
+        if style.ap() && (has("jeweledgauntlet") || mana && c.picks.iter().any(|a| a["id"] == 1095))
+        {
+            self.schedule(2, 2, &[4645, 3089]);
+            self.notes.push(
+                if has("jeweledgauntlet") {
+                    "寶石手套 · 黯影後補死帽"
+                } else {
+                    "魔力裝後補黯影與死帽"
+                }
+                .into(),
+            );
+        }
+        if has("apexinventor") {
+            let (start, items): (_, &[_]) = match style {
+                Tank => (1, &[3084, 2502, 3119]),
+                Bruiser => (1, &[6692, 6610, 3053]),
+                Enchanter => (1, &[3107, 3222]),
+                Crit | Onhit => (3, &[6673]),
+                Lethality => (1, &[3142, 3814]),
+                _ if mana => (1, &[6655, 3157]),
+                _ => (2, &[3157]),
+            };
+            self.schedule(start, 2, items);
+            self.notes.push("頂尖發明家 · 裝備冷卻".into());
+        }
+        if style.ap() && has("adapt") {
+            if mana && c.active.conversion && !role(c.champ, "mage") {
+                self.schedule(1, 2, &[3004, 3161, 3089])
+            } else {
+                self.schedule(3, 2, &[3089, 3161])
+            }
+            self.notes.push("靈活轉換 · 物攻轉魔攻".into());
+        }
+        if style.physical() && has("escapade") {
+            if style == Onhit
+                || role(c.champ, "marksman")
+                    && base.iter().any(|i| matches!(i, 3153 | 3124 | 3085 | 6672))
+            {
+                self.schedule(1, 2, &[3115]);
+            }
+            self.schedule(3, 2, &[3157]);
+            self.notes.push("轉換惡作劇 · 魔攻轉物攻".into());
+        }
+        if style == Crit && c.used >= 0.5 && base.contains(&3031) {
+            self.schedule(1, 2, &[3031]);
+        }
+        if style == Tank && keys.iter().any(|k| tank_anchor(k)) {
+            self.schedule(1, 3, &[3084, 2502, 3075]);
+        }
+        if style == Onhit && keys.iter().any(|k| on_hit(k)) {
+            self.schedule(1, 3, &[3153, 3124, 3091]);
+        }
+        if style == ApBurn && keys.iter().any(|k| burn_haste(k)) {
+            if mana {
+                self.schedule(1, 3, &[2503])
+            }
+            self.schedule(2, 3, &[6653]);
+        }
+        if has("backtobasics") {
+            if mana && base.contains(&3118) {
+                self.schedule(1, 2, &[6655])
+            }
+            self.notes.push("基本功夫 · 移除大招裝備".into());
+        }
+    }
+}
+
+fn compatible(style: StyleId, op: &[u64], db: &V) -> bool {
+    let Some(first) = op.first() else {
+        return false;
+    };
+    let opening = item_style(*first, &db["item"][first.to_string()]);
+    opening == Some(style)
+        || opening.is_some_and(|s| {
+            s.ap() && style.ap() || matches!(s, Crit | Onhit) && matches!(style, Crit | Onhit)
+        })
+        || style == Tank
+            && op
+                .iter()
+                .filter(|i| item_style(**i, &db["item"][i.to_string()]) == Some(Tank))
+                .count()
+                >= 2
+}
+
+pub(super) fn build_plan(c: &Context) -> V {
+    let b = &c.det[if c.mayhem { "mayhem" } else { "aram" }];
+    let route = c
+        .styles
+        .iter()
+        .find(|s| !c.active.conversion && s.id == c.active.id);
+    let standard =
+        !c.mayhem && route.is_some_and(|r| r.mainstream) && !c.active.manual && !c.active.pinned;
+    let recipe = route.filter(|_| !standard).and_then(|s| s.definition);
+    let style = match c.active.id {
+        UltHaste if route.is_some_and(|s| s.core.contains(&3118)) => ApBurst,
+        UltHaste => Lethality,
+        id => id,
+    };
+    let op = buy_ids(&c.det["aram"]["core"])
+        .into_iter()
+        .filter(|i| complete(c.db, *i))
+        .collect::<Vec<_>>();
+    let mut base = vec![];
+    if standard || recipe.is_none() && compatible(style, &op, c.db) {
+        base.extend(&op);
+    }
+    if let Some(r) = route {
+        base.extend(&r.core);
+        base.extend(&r.late);
+    }
+    if recipe.is_none() {
+        for i in buy_ids(&b["core"]).into_iter().chain(buy_ids(&b["late"])) {
+            let group =
+                champion_item_style(i, &c.db["item"][i.to_string()], pure_marksman(c.champ));
+            if group == Some(style)
+                || style.ap() && group.is_some_and(StyleId::ap)
+                || matches!(style, Crit | Onhit) && matches!(group, Some(Crit | Onhit))
+            {
+                base.push(i)
+            }
+        }
+        let observed = |id| {
+            base.contains(&id)
+                || list(&c.det["items"])
+                    .iter()
+                    .any(|it| buy_id(n(&it["id"])) == id)
+        };
+        // The ordered mage triple often has two interchangeable burst amplifiers.
+        // Keep the opener and first amplifier, then take the observed capstone.
+        let cid = n(&c.champ["id"]);
+        let spike = match cid {
+            99 | 134 | 61 | 103
+                if style.ap() && base.len() > 2 && matches!(base[1], 4645 | 4646) =>
+            {
+                Some((2, 3089))
+            }
+            122 | 266 if style == Bruiser => Some((1, 6333)),
+            157 | 777 if style == Crit => Some((3, 6333)),
+            _ => None,
+        };
+        if let Some((at, id)) = spike
+            && observed(id)
+        {
+            base.insert(at.min(base.len()), id)
+        }
+    }
+    // A conversion or a bought hybrid piece may not have a separate style
+    // cluster. Only recover items that the champion actually uses.
+    if route.is_none() {
+        for row in list(&c.det["items"]) {
+            let id = buy_id(n(&row["id"]));
+            let class = item_style(id, &c.db["item"][id.to_string()]);
+            if class == Some(style) || style.ap() && class.is_some_and(StyleId::ap) {
+                base.push(id);
+            }
+        }
+    }
+    let mana = c.champ["mana"] == "魔力";
+    let mage = mana && style.ap() && role(c.champ, "mage");
+    if mage && !base.iter().any(|i| timing(*i) == OpenerMana) {
+        // A curated damage core may leave mana to a different cluster. Recover
+        // that champion's observed opener without introducing a generic anchor.
+        if let Some(opener) = op
+            .iter()
+            .copied()
+            .chain(list(&c.det["items"]).iter().map(|r| buy_id(n(&r["id"]))))
+            .find(|id| timing(*id) == OpenerMana && health::legal(c.db, *id))
+        {
+            base.insert(0, opener);
+        }
+    }
+    let mut boots = route.map_or_else(|| style.boots().to_vec(), |r| r.boots.clone());
+    let mut q = Queue::default();
+    let completed = c.owned.iter().filter(|i| complete(c.db, **i)).count();
+    q.upgrades(c, style, &base, completed);
+    q.counters(c, style, &mut boots);
+    if c.enemy.fragile()
+        && !c.enemy.healing()
+        && let Some(id) = base.iter().find(|i| matches!(i, 3036 | 3135 | 6694 | 3137))
+    {
+        q.schedule(4, 1, &[*id]);
+    }
+    q.synergies(c, style, &base);
+    let has = |k: &str| c.picks.iter().any(|a| key(a) == k);
+    let stack_mana = has("overflow") || has("mindtomatter");
+    let no_ult = has("backtobasics");
+    let legal = |id| {
+        health::legal(c.db, id)
+            && !(no_ult && matches!(id, 3118 | 6696))
+            && (mana || !matches!(id, 3004 | 3003 | 3119 | 3110 | 6657 | 6655 | 2503 | 3118))
+            && !(id == 3036 && c.enemy.healing())
+    };
+    let mut candidates = Vec::new();
+    for id in base.iter().copied().chain(q.targets.iter().map(|t| t.2)) {
+        if !candidates.contains(&id) && complete(c.db, id) && legal(id) {
+            candidates.push(id);
+        }
+    }
+    if c.as_capped {
+        q.notes.push("攻速接近 2.5 上限".into());
+        boots.retain(|i| !attack_speed(&c.db["item"][i.to_string()]));
+    }
+    if n(&c.champ["id"]) == 69 {
+        boots.clear()
+    }
+    boots.retain(|i| health::legal(c.db, *i));
+    let mut budget = (c.limit - c.used).max(0.);
+    if c.used > 0. || c.limit < 1. {
+        q.notes.push(format!(
+            "暴擊空間 {:.0}%{}",
+            budget * 100.,
+            if c.limit < 1. {
+                " · 預留怒氣"
+            } else if c.mult == 2. {
+                " · 雙倍暴擊"
+            } else {
+                ""
+            }
+        ));
+    }
+    if c.used > c.limit + 0.001 {
+        q.notes.push(if c.mult == 2. {
+            "額外暴擊轉物攻".into()
+        } else {
+            format!("預估暴擊溢出 {:.0}%", (c.used - c.limit) * 100.)
+        });
+    }
+    let mut path = Vec::new();
+    let mut taken = c.owned.clone();
+    for id in &c.owned {
+        if candidates.contains(id) && !path.contains(id) {
+            path.push(*id)
+        }
+    }
+    let mut slot = completed + 1;
+    let mut used = c.used;
+    let mut crit_ready = c.owned.iter().any(|i| item_crit(c.db, *i) > 0.);
+    while path.len() < 11 {
+        let possible = |id: u64| {
+            let row = &c.db["item"][id.to_string()];
+            // Reserve the last crit increment for requested penetration or anti-heal.
+            let reserved = q.targets.iter().any(|(at, _, target)| {
+                *at > slot
+                    && matches!(target, 3033 | 3036)
+                    && candidates.contains(target)
+                    && !taken.contains(target)
+            });
+            if reserved
+                && !matches!(id, 3031 | 3033 | 3036)
+                && item_crit(c.db, id) > 0.
+                && budget <= 0.25 * c.mult
+                && !q
+                    .targets
+                    .iter()
+                    .any(|(_, p, target)| *p == 0 && *target == id)
+            {
+                return false;
+            }
+            if taken.contains(&id)
+                || c.as_capped && attack_speed(row)
+                || item_crit(c.db, id) * c.mult > budget + 0.001
+                || !stack_mana && chapter(id) && taken.iter().any(|i| chapter(*i))
+                || matches!(id, 3036 | 3033 | 6694)
+                    && taken.iter().any(|i| matches!(i, 3036 | 3033 | 6694))
+                || matches!(id, 3135 | 3137) && taken.iter().any(|i| matches!(i, 3135 | 3137))
+                || matches!(id, 3003 | 3004 | 3119)
+                    && taken.iter().any(|i| matches!(i, 3003 | 3004 | 3119))
+            {
+                return false;
+            }
+            match timing(id) {
+                ApCapstone => slot >= 3 || slot == 2 && has("quest_woogletswitchcap"),
+                CritCapstone => used >= 0.5 || slot >= 2 && crit_ready,
+                PercentPen => {
+                    slot >= if c.enemy.fragile() && !(id == 3033 && c.enemy.healing()) {
+                        4
+                    } else {
+                        3
+                    }
+                }
+                SituationalDefense => {
+                    slot >= 2 || id == 3157 && !mana && has("quest_woogletswitchcap")
+                }
+                AmplifierMid if id == 4646 && !mana && has("upgrade_stormsurge") => true,
+                AmplifierMid if matches!(id, 6653 | 3116) && !mana => true,
+                AmplifierMid => slot >= 2,
+                _ => true,
+            }
+        };
+        let forced = q
+            .targets
+            .iter()
+            .filter(|(start, _, id)| *start <= slot && candidates.contains(id) && possible(*id))
+            .min_by_key(|(start, priority, _)| (*priority, *start))
+            .copied();
+        let preferred = |id: &u64| {
+            if mage {
+                timing(*id) == OpenerMana
+            } else if matches!(style, Crit | Onhit) {
+                ADC.contains(id)
+            } else {
+                style == Bruiser && FIGHTER.contains(id)
+            }
+        };
+        let opener = if slot == 1 {
+            base.iter()
+                .find(|i| preferred(i) && candidates.contains(i) && possible(**i))
+                .copied()
+        } else {
+            None
+        };
+        let next = forced.map(|t| t.2).or(opener).or_else(|| {
+            base.iter()
+                .copied()
+                .find(|i| candidates.contains(i) && possible(*i))
+        });
+        let Some(id) = next else { break };
+        let cost = item_crit(c.db, id) * c.mult;
+        budget -= cost;
+        used += cost;
+        crit_ready |= cost > 0.;
+        taken.push(id);
+        path.push(id);
+        slot += 1;
+    }
+    let (core, late) = path.split_at(path.len().min(3));
+    let mut counter = match style {
+        Tank => vec![3075, 3110, 3065, 4401],
+        ApBurst | ApBurn => vec![3165, 3135, 3157, 3102],
+        Enchanter => vec![3222, 3107, 6621],
+        _ => vec![3033, 3036, 3156, 3139, 3814],
+    };
+    for item in q
+        .recommendations
+        .iter()
+        .flat_map(|r| ids(&r["items"]))
+        .rev()
+    {
+        counter.retain(|i| *i != item);
+        counter.insert(0, item);
+    }
+    counter.retain(|i| legal(*i) && !c.owned.contains(i));
+    let starter = recipe
+        .map_or_else(|| buy_ids(&b["starter"]), |r| r.starter.clone())
+        .into_iter()
+        .filter(|i| health::legal(c.db, *i))
+        .collect::<Vec<_>>();
+    json!({"starter":starter,"skills":recipe.map_or_else(||b["skills"].clone(),|r|json!(r.skills)),
+        "runes":recipe.map_or(&b["runes"],|r|&r.runes),"core":core,"late":late,"path":path,"boots":boots,"counter":counter,
+        "notes":q.notes,"recommendations":q.recommendations,"crit":c.used,"capped":c.as_capped})
+}

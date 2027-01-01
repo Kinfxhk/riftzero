@@ -3181,7 +3181,7 @@ dependencies = [
 
 [[package]]
 name = "riftzero"
-version = "2.5.1"
+version = "2.6.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -3190,6 +3190,7 @@ dependencies = [
  "reqwest 0.12.28",
  "rustls",
  "rustls-pemfile",
+ "semver",
  "serde",
  "serde_json",
  "strsim",

@@ -375,7 +375,11 @@ export function SyncStatus({ u }: { u: Ready }) {
         {result?.method ? <CircleCheck /> : <WifiOff />}
         {result?.error ??
           (result?.method
-            ? (result.method === "DEMO" ? "模擬同步" : "商店已就緒") +
+            ? (result.method === "DEMO"
+                ? "模擬同步"
+                : u.game.phase === "live"
+                  ? "本局即時出裝請看浮窗"
+                  : "已儲存開局裝備頁") +
               " · " +
               (u.db.champ[u.current]?.name ?? "") +
               " · " +
@@ -618,7 +622,7 @@ export function BuildPanel({ u, full = false }: { u: Ready; full?: boolean }) {
             <>
               {b.games && (
                 <small>
-                  {b.single ? "首件" : "核心組合"}勝率 {pct(b.coreWr)} ·{" "}
+                  {b.single ? "熱門裝備參考" : "核心組合勝率"} {pct(b.coreWr)} ·{" "}
                   {num(b.games)} 場
                 </small>
               )}
@@ -751,6 +755,57 @@ export function Picks({ u }: { u: Ready }) {
     </div>
   );
 }
+export function EnemyPanel({ u }: { u: Ready }) {
+  const e = u.analysis.enemyAnalysis;
+  return (
+    <section className="enemy-panel">
+      <div className="row spread wrap">
+        <h2>
+          <ShieldCheck />
+          敵方針對與海克斯威脅
+        </h2>
+        <small>
+          {e
+            ? `AP ${e.apPct ?? "—"}% · 坦克 ${e.tankCount} · 疊血 ${e.hpStackers} · 物防 ${e.armorStackers} · 魔防 ${e.mrStackers} · 回復 ${e.healCount} · 護盾 ${e.shieldCount}`
+            : "等待敵方資料"}
+        </small>
+        {u.game.mode === "mayhem" && (
+          <div className="row wrap">
+            {(
+              [
+                ["giant", "敵方巨人/疊血"],
+                ["heal", "敵方吸血海克斯"],
+                ["shield", "敵方厚盾海克斯"],
+                ["resist", "敵方雙防海克斯"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                aria-pressed={!!u.enemyThreats?.[key]}
+                className={u.enemyThreats?.[key] ? "selected" : ""}
+                onClick={() => u.toggleThreat(key)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      {e?.recommendations.length ? (
+        <div className="row wrap">
+          {e.recommendations.map((r) => (
+            <small key={r.kind} className="row accent">
+              {r.items.map((id) => (
+                <Icon key={id} data={u.db.item[id]} size={20} square />
+              ))}
+              {r.reason}
+            </small>
+          ))}
+        </div>
+      ) : null}
+    </section>
+  );
+}
 function Live({ u }: { u: Ready }) {
   const { db, game, shopPayload: d, analysis: a } = u;
   return (
@@ -787,6 +842,7 @@ function Live({ u }: { u: Ready }) {
           )}
         </div>
       </section>
+      <EnemyPanel u={u} />
       {game.mode === "mayhem" && (
         <section className="offers">
           <div className="row spread">
@@ -857,6 +913,10 @@ function Live({ u }: { u: Ready }) {
             </div>
           </div>
           {game.mode === "aram" && <PlaystyleSelector u={u} />}
+          <small>
+            本局即時出裝請看浮窗
+            {game.mode === "mayhem" ? "（選卡後按 Alt+1–4 記錄以連動）" : ""}
+          </small>
           <Path steps={u.steps.slice(0, 6)} live />
           <div className="pills">
             {a.build.notes.map((t) => (
@@ -884,7 +944,7 @@ function Live({ u }: { u: Ready }) {
               <Icon data={db.champ[x.id]} key={i} />
             ))}
           </div>
-          <small>傷害傾向按英雄類型及可見裝備估算</small>
+          <small>傷害傾向按英雄、裝備、等級及戰績估算</small>
         </section>
       </div>
     </div>

@@ -1,12 +1,13 @@
 [package]
 name = "riftzero"
-version = "2.5.1"
+version = "2.6.0"
 edition = "2024"
 rust-version = "1.88"
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+semver="1"
 tauri = {version="2",features= ["tray-icon", "macos-private-api", "image-png"] }
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-single-instance = "2"

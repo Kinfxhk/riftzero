@@ -247,7 +247,11 @@ pub fn item_set(champ: &V, mode: &str, patch: &str, b: &V, advice: &V) -> Result
     } else if let Some(w) = b["coreWr"].as_f64() {
         format!(
             " ({}勝率 {:.1}% · {}場)",
-            if b["single"] == true { "首件" } else { "" },
+            if b["single"] == true {
+                "熱門裝備參考 · "
+            } else {
+                ""
+            },
             w * 100.,
             n(&b["games"])
         )
@@ -260,7 +264,7 @@ pub fn item_set(champ: &V, mode: &str, patch: &str, b: &V, advice: &V) -> Result
             ids(projected("starter")),
         ),
         block(format!("② 推薦鞋子{boot}"), boots),
-        block(format!("③ 核心出裝順序 Core Build{stat}"), core),
+        block(format!("③ 建議出裝順序 Core Build{stat}"), core),
         block("④ 後期成型與延伸裝備".into(), late),
         block(
             "⑤ 局勢針對裝（重傷 / 穿透 / 保命）".into(),

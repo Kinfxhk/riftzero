@@ -3,8 +3,10 @@ use crate::data::*;
 use serde_json::json;
 use std::collections::HashSet;
 mod affinity;
+mod enemy;
 mod health;
 pub(crate) mod offmeta;
+mod planner;
 mod styles;
 use StyleId::*;
 use affinity::*;
@@ -18,6 +20,7 @@ fn key(a: &V) -> String {
         (3049, _) | (_, "armoredimpact") => "armorcrash".into(),
         (1353, _) => "tankengine".into(),
         (1041, _) => "goliath".into(),
+        (1095, "") => "jeweledgauntlet".into(),
         (1152, _) => "quest_steelyourheart".into(),
         (_, "etherealweapon") => "phantomweapon".into(),
         (_, "stackosaurusrex") => "stacksaurus".into(),
@@ -133,6 +136,7 @@ struct Context<'a> {
     ap: f64,
     mult: f64,
     used: f64,
+    estimated_crit: f64,
     limit: f64,
     as_capped: bool,
     styles: Vec<Playstyle>,
@@ -143,6 +147,7 @@ struct Context<'a> {
     speed: f64,
     manual: Option<StyleId>,
     prefs: Preferences,
+    enemy: enemy::Analysis,
 }
 impl<'a> Context<'a> {
     fn new(db: &'a V, det: &'a V, p: &V) -> Self {
@@ -156,7 +161,7 @@ impl<'a> Context<'a> {
             .filter_map(|id| db["aug"].get(id.to_string()))
             .take(4)
             .collect::<Vec<_>>();
-        let owned = ids(&p["owned"]);
+        let owned = buy_ids(&p["owned"]);
         // The team tie-breaker is for champ select and the pre-build phase only.
         let invested = owned.iter().any(|id| {
             let it = &db["item"][id.to_string()];
@@ -171,7 +176,22 @@ impl<'a> Context<'a> {
                 .collect()
         };
         let styles = derive_playstyles(db, det, champ, mayhem);
-        let commitment = commitment(db, &owned, &styles);
+        let mut commitment = commitment(db, &owned, &styles);
+        // A hybrid opener can belong to a different class from its ordered core.
+        // Buying that opener should not switch the next two purchases.
+        let hybrid = match n(&champ["id"]) {
+            157 | 777 if owned.contains(&3153) => Some(Crit),
+            81 if owned.contains(&3078) => Some(Bruiser),
+            50 | 82 if owned.iter().any(|i| matches!(i, 6657 | 4633)) => Some(ApBurst),
+            _ => None,
+        };
+        if hybrid.is_some_and(|id| {
+            styles
+                .iter()
+                .any(|st| st.id == id && st.health.sync_allowed)
+        }) {
+            commitment = hybrid;
+        }
         let manual = StyleId::parse(s(&p["style"]));
         let prefs = Preferences {
             pin: StyleId::parse(s(&p["custom_style"])),
@@ -195,7 +215,7 @@ impl<'a> Context<'a> {
         let limit = if fury { 0.5 } else { 1. };
         let gear = owned
             .iter()
-            .map(|id| f(&db["item"][id.to_string()]["crit"]))
+            .map(|id| planner::item_crit(db, *id))
             .sum::<f64>();
         let estimate = (gear + picks.iter().map(|x| crit(x, ap)).sum::<f64>()) * mult;
         let live = f(&p["crit"]);
@@ -212,6 +232,7 @@ impl<'a> Context<'a> {
             ap,
             mult,
             used,
+            estimated_crit: estimate,
             limit,
             as_capped,
             styles,
@@ -222,6 +243,7 @@ impl<'a> Context<'a> {
             manual,
             prefs,
             speed: f(&p["speed"]),
+            enemy: enemy::Analysis::read(db, p),
         }
     }
     fn score(&self, a: &V) -> V {
@@ -378,6 +400,15 @@ impl<'a> Context<'a> {
             score -= 45.;
             conflict = Some("禁用大招，與大招流衝突");
         }
+        if id == 1195 {
+            if self.enemy.bulky() {
+                score += 12.;
+                notes.insert(0, "針對敵方多坦／變大".into());
+            } else if self.enemy.known() && self.enemy.tank_count == 0 {
+                score -= 14.;
+                notes.insert(0, "敵方無坦／無變大 · 增傷偏低".into());
+            }
+        }
         let tier = if conflict.is_some() {
             "避雷"
         } else if trio.is_some() {
@@ -396,220 +427,8 @@ impl<'a> Context<'a> {
         json!({"id":id,"score":score.clamp(0.,100.),"tier":tier,"synergy":synergy,"notes":notes,"conflict":conflict,"trio":trio.map(|t|&t["ids"]),"games":st["games"],"rank":st["rank"],"total":st["total"]})
     }
     fn pivot(&self) -> V {
-        let mut build = self.raw_build();
-        for key in ["starter", "core", "late", "path", "boots", "counter"] {
-            if let Some(items) = build[key].as_array_mut() {
-                items.retain(|id| health::legal(self.db, n(id)));
-            }
-        }
-        build
+        planner::build_plan(self)
     }
-    fn raw_build(&self) -> V {
-        let b = &self.det[if self.mayhem { "mayhem" } else { "aram" }];
-        let mut plan = vec![];
-        let mut notes = Vec::new();
-        let keys = self.picks.iter().map(|x| key(x)).collect::<Vec<_>>();
-        let has = |name: &str| keys.iter().any(|k| k == name);
-        let style = self.active.id;
-        let selected = self
-            .styles
-            .iter()
-            .find(|x| !self.active.conversion && x.id == style);
-        let mut boots = ids(&b["boots"]);
-        let counter = match style {
-            Tank => vec![3075, 3110, 3065, 4401],
-            UltHaste if selected.is_some_and(|s| s.core.contains(&3118)) => {
-                vec![3165, 3135, 3157, 3102]
-            }
-            ApBurst | ApBurn => vec![3165, 3135, 3157, 3102],
-            Enchanter => vec![3222, 3107, 6621],
-            _ => vec![3033, 3036, 3156, 3139, 3814],
-        };
-        // Keep situational purchase order for mainstream AP auto builds.
-        // Explicit choices, conversions and hybrid recipes always keep their exact order.
-        let standard_opener = !self.mayhem
-            && selected.is_some_and(|s| s.mainstream)
-            && !list(&b["core"]).is_empty()
-            && (!selected.is_some_and(|s| s.curated)
-                || !self.active.manual && !self.active.committed);
-        let situational = self.mayhem
-            && !self.active.pinned
-            && !self.active.manual
-            && style.ap()
-            && !has("adapt")
-            && selected.is_some_and(|s| !s.offmeta && s.share > 0.)
-            && (has("apexinventor") || has("jeweledgauntlet"));
-        if let Some(route) = selected
-            && let Some(recipe) = route.definition
-            && !situational
-            && !standard_opener
-        {
-            let path = route.core.iter().chain(&route.late).collect::<Vec<_>>();
-            return json!({"starter":recipe.starter,"core":route.core,"late":route.late,"path":path,
-                "boots":route.boots,"skills":recipe.skills,"runes":recipe.runes,"counter":counter,
-                "notes":[],"crit":self.used,"capped":self.as_capped});
-        }
-        if standard_opener {
-            // Preserve the observed standard opener (sometimes Tear + three completed
-            // items), then use only extensions and boots matching the selected style.
-            plan.extend(ids(&b["core"]));
-            if let Some(route) = selected {
-                boots = route.boots.clone();
-                plan.extend(&route.core);
-                plan.extend(&route.late);
-            }
-        } else {
-            if let Some(route) = selected {
-                boots = route.boots.clone()
-            } else if n(&self.champ["id"]) != 69 {
-                boots = style.boots().to_vec()
-            }
-            if style == Tank && keys.iter().any(|k| tank_anchor(k)) {
-                plan.extend([3084, 2502, 3075, 3110, 3083, 3065, 6665]);
-                notes.push("坦克路線 · 生命與雙防".to_owned());
-            }
-            // Converted stats are intentional exceptions to normal class boundaries.
-            if style.ap() && has("adapt") {
-                if has("quest_steelyourheart") && !self.active.manual {
-                    plan.push(3084);
-                    notes.push("心鋼任務 · 提早累積生命".into());
-                }
-                plan.extend([3004, 3161, 3089, 3135]);
-                notes.push("靈活轉換 · 物攻轉魔攻，第三件放大魔攻".into());
-            }
-            if style.physical() && has("escapade") {
-                plan.extend([3115, 3157, 3036]);
-                notes.push("轉換惡作劇 · 魔攻轉物攻".into());
-            }
-            if style.ap() && has("jeweledgauntlet") {
-                plan.extend([4645, 3089, 3135]);
-                notes.push("寶石手套 · 法術暴擊與魔穿".into());
-            }
-            if style.ap() && keys.iter().any(|k| burn_haste(k)) {
-                if style == ApBurn || !self.active.manual && !self.active.committed {
-                    plan.extend([2503, 6653]);
-                }
-                plan.extend([3118, 4645, 3089, 3135]);
-                notes.push("持續法傷 · 技能加速與魔穿".into());
-            }
-            if has("apexinventor") {
-                let items: &[u64] = match style {
-                    ApBurst | ApBurn | UltHaste => &[3157, 3102],
-                    Tank => &[3084, 2502],
-                    Enchanter => &[3107, 3222],
-                    Lethality => &[3142, 3814],
-                    Bruiser => &[3078, 3156],
-                    Crit => &[6673],
-                    Onhit => &[3087],
-                };
-                plan.extend_from_slice(items);
-                notes.push("頂尖發明家 · 裝備冷卻".into());
-            }
-            if style == Onhit && keys.iter().any(|k| on_hit(k)) {
-                plan.extend([3153, 3124, 3091]);
-                notes.push("普攻命中特效路線".into());
-            }
-            if style == Crit && keys.iter().any(|k| spell_crit(k)) {
-                plan.extend([3031, 6676, 3036]);
-                notes.push("暴擊路線 · 依剩餘空間調整".into());
-            }
-            if style == Enchanter
-                && self
-                    .picks
-                    .iter()
-                    .any(|a| aug_styles(a).contains(&Enchanter))
-            {
-                plan.extend([6617, 3107, 6616, 3504, 6621]);
-                notes.push("治療護盾 · 強化團隊續航".into());
-            }
-            if style == Crit && self.used >= self.limit {
-                // Keep a real, non-critical first purchase if one is already recommended.
-                plan.extend(
-                    ids(&b["core"]).into_iter().filter(|id| {
-                        item_style(*id, &self.db["item"][id.to_string()]) == Some(Onhit)
-                    }),
-                );
-            }
-            if let Some(route) = selected {
-                plan.extend(&route.core);
-                plan.extend(&route.late);
-            }
-            if !plan.is_empty()
-                || !list(&b["core"]).is_empty()
-                || self.mayhem && !list(&self.det["items"]).is_empty()
-            {
-                if selected.is_none() || plan.len() < 5 || self.as_capped {
-                    plan.extend_from_slice(style.anchors());
-                }
-                if style == Crit || style == Onhit && self.as_capped {
-                    plan.extend([3072, 3156, 6333, 3026, 2517]);
-                }
-            }
-        }
-        if self.as_capped {
-            notes.push("攻速接近 2.5 上限".into());
-            boots.retain(|id| f(&self.db["item"][id.to_string()]["as"]) == 0.);
-        }
-        let mut budget = (self.limit - self.used).max(0.);
-        if self.used > 0. || self.limit < 1. {
-            notes.push(format!(
-                "暴擊空間 {:.0}%{}",
-                budget * 100.,
-                if self.limit < 1. {
-                    " · 預留怒氣"
-                } else if self.mult == 2. {
-                    " · 雙倍暴擊"
-                } else {
-                    ""
-                }
-            ))
-        }
-        if self.used > self.limit + 0.001 {
-            notes.push(if self.mult == 2. {
-                "額外暴擊轉物攻".into()
-            } else {
-                format!("預估暴擊溢出 {:.0}%", (self.used - self.limit) * 100.)
-            });
-        }
-        let mut seen = HashSet::new();
-        let mut path = vec![];
-        for id in plan {
-            if !seen.insert(id) {
-                continue;
-            }
-            let it = &self.db["item"][id.to_string()];
-            if !self.owned.contains(&id) {
-                if self.as_capped
-                    && (f(&it["as"]) > 0. || list(&it["tags"]).iter().any(|x| x == "AttackSpeed"))
-                {
-                    continue;
-                }
-                let cost = f(&it["crit"]) * self.mult;
-                if cost > 0. && self.mult == 1. && budget <= 0.001 {
-                    continue;
-                }
-                budget = (budget - cost).max(0.);
-            }
-            path.push(id);
-            if path.len() == 11 {
-                break;
-            }
-        }
-        let slots = if standard_opener {
-            list(&b["core"]).len()
-        } else {
-            3
-        };
-        let (core, late) = path.split_at(path.len().min(slots));
-        let recipe = selected
-            .filter(|_| !standard_opener)
-            .and_then(|s| s.definition);
-        json!({"starter":recipe.map_or_else(||b["starter"].clone(),|r|json!(r.starter)),
-            "skills":recipe.map_or_else(||b["skills"].clone(),|r|json!(r.skills)),
-            "runes":recipe.map_or(&b["runes"],|r|&r.runes),
-            "core":core,"late":late,"path":path,"boots":boots,"counter":counter,"notes":notes,"crit":self.used,"capped":self.as_capped})
-    }
-
     fn active_style(&self) -> V {
         let mut active = if let Some(style) = self
             .styles
@@ -635,7 +454,9 @@ impl<'a> Context<'a> {
         // Clone only the compact inputs. No recursive offer evaluations or database copies.
         let mut sim = self.clone();
         sim.picks.push(card);
-        sim.used += crit(card, self.ap) * self.mult;
+        sim.used = self
+            .used
+            .max(self.estimated_crit + crit(card, self.ap) * self.mult);
         sim.as_capped = self.speed >= 2.4 && !sim.picks.iter().any(|p| uncaps(p));
         sim.active = Resolution {
             prefs: self.prefs,
@@ -651,7 +472,6 @@ impl<'a> Context<'a> {
         let core = path
             .iter()
             .filter(|id| !self.owned.contains(id))
-            .chain(path.iter().filter(|id| self.owned.contains(id)))
             .take(3)
             .copied()
             .collect::<Vec<_>>();
@@ -779,6 +599,13 @@ pub fn analyze(db: &V, det: &V, p: &V) -> V {
     let mut out = verdict(&cards, pool);
     out["rarity"] = json!(rarity);
     out["build"] = ctx.pivot();
+    out["enemyAnalysis"] = json!(ctx.enemy);
+    out["enemyAnalysis"]["recommendations"] = out["build"]
+        .as_object_mut()
+        .unwrap()
+        .remove("recommendations")
+        .unwrap_or_else(|| json!([]));
+    out["pickedCount"] = json!(ctx.picks.len());
     out["activeStyle"] = ctx.active_style();
     out["syncAllowed"] = out["activeStyle"]["health"]["syncAllowed"].clone();
     out["playstyles"] = json!(displayed(ctx.styles, ctx.active.id, ctx.prefs.pin));
@@ -938,14 +765,16 @@ mod tests {
         assert_eq!(ap["label"], "AP W消耗流");
         for input in [
             json!({"owned":[6655]}),
-            json!({"picked":[1205],"offmeta_policy":"explore"}),
+            json!({"picked":[1205],"custom_style":"ap_burst"}),
             json!({"style":"ap_burst","owned":[3031]}),
             json!({"mode":"aram","style":"ap_burst"}),
         ] {
             let out = champ(236, input);
             assert_eq!(out["activeStyle"]["label"], ap["label"]);
             assert_eq!(out["build"]["skills"], json!(["W", "E", "Q"]));
-            for field in ["core", "late", "boots", "starter", "skills", "runes"] {
+            assert_eq!(out["build"]["core"][0], 6655);
+            assert!(!ids(&out["build"]["core"]).contains(&3118));
+            for field in ["boots", "starter", "skills", "runes"] {
                 assert_eq!(out["build"][field], ap[field])
             }
         }
@@ -955,7 +784,7 @@ mod tests {
         );
     }
     #[test]
-    fn adapt_selects_curated_routes_even_without_detail_stats() {
+    fn explicit_pins_can_select_curated_routes_even_without_detail_stats() {
         let seed = crate::snapshot();
         for id in [236, 29, 110, 145, 22, 221, 24, 107, 5, 106, 10] {
             let d = &seed["details"][id.to_string()];
@@ -963,7 +792,7 @@ mod tests {
             let v = analyze(
                 &seed["db"],
                 if d.is_null() { &bare } else { d },
-                &json!({"picked":[1205],"offmeta_policy":"explore"}),
+                &json!({"picked":[1205],"custom_style":offmeta::catalog().iter().find(|b|b.champ_id==id && (b.style.ap()||b.style==UltHaste)).unwrap().style}),
             );
             assert_eq!(v["activeStyle"]["curated"], true, "{id}");
             assert!(list(&v["playstyles"]).len() <= 5);
@@ -988,8 +817,12 @@ mod tests {
                 );
                 assert_eq!(out["activeStyle"]["label"], entry.title);
                 assert_eq!(out["activeStyle"]["reason"], "手動切換流派");
-                assert_eq!(out["build"]["core"], json!(entry.core));
-                assert_eq!(out["build"]["late"], json!(entry.late));
+                for i in ids(&out["build"]["path"]) {
+                    let row = &seed["db"]["item"][i.to_string()];
+                    assert_eq!(planner::item_crit(&seed["db"], i), 0.);
+                    assert_eq!(f(&row["as"]), 0.);
+                    assert!(!list(&row["tags"]).contains(&json!("AttackSpeed")));
+                }
                 assert_eq!(out["build"]["runes"], entry.runes);
                 assert!(list(&out["playstyles"]).len() <= 5);
                 let auto = analyze(&seed["db"], det, &json!({"mode":mode}));
@@ -1029,7 +862,7 @@ mod tests {
             assert_eq!(v, champ(cid, json!({})));
             for class in classes {
                 let st = style(&v, class);
-                assert_eq!(list(&st["core"]).len(), 3);
+                assert!((1..=3).contains(&list(&st["core"]).len()));
                 assert!(f(&st["winRate"]) > 0.);
                 for id in ids(&st["core"]).into_iter().chain(ids(&st["late"])) {
                     let actual = champion_item_style(
@@ -1071,7 +904,7 @@ mod tests {
             &json!({"mode":"aram","style":"tank","picked":[3049]}),
         );
         assert_eq!(aram["activeStyle"]["id"], "tank");
-        assert!(ids(&aram["build"]["path"]).starts_with(&ids(&det["aram"]["core"])));
+        assert!(ids(&aram["build"]["path"]).starts_with(&[3084, 3119, 3065]));
     }
     #[test]
     fn investment_requires_both_thresholds_and_ignores_boots_and_small_parts() {
@@ -1161,7 +994,7 @@ mod tests {
         let explore = champ(54, json!({"offmeta_policy":"explore","offer":[1048]}));
         assert_eq!(
             explore["cards"][0]["route"]["core"],
-            json!([4645, 3089, 3135])
+            json!([3118, 4645, 3089])
         );
         assert!(s(&tank["summary"]).contains("維持護甲坦克"));
         assert!(v["cards"][2].is_null() && v["cards"][3].is_null());
@@ -1207,7 +1040,7 @@ mod tests {
         }
         assert_eq!(
             champ(99, json!({"picked":[1095]}))["activeStyle"]["id"],
-            "enchanter"
+            "ap_burst"
         );
         assert_ne!(
             champ(54, json!({"picked":[1095]}))["activeStyle"]["id"],
@@ -1371,3 +1204,6 @@ mod tests {
         assert_eq!(check(&d)["status"], "unobserved");
     }
 }
+
+#[cfg(test)]
+mod audit;

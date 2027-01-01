@@ -4,12 +4,12 @@
 >
 > 依版本表現推薦流派、按英雄與模式釘選個人預設、自動切換遊戲內商店分頁、81 套 Wiki 覆核冷門黑科技流派、412 組量化隊伍技能連招與時間軸、本機 WinRT OCR 海克斯選卡推演，以及針對 720p～4K 精調的零遮擋 Hextech 浮窗。
 
-[![Latest Release](https://img.shields.io/github/v/release/Kinfxhk/riftzero?label=Release&color=c8aa6e&style=flat-square)](https://github.com/Kinfxhk/riftzero/releases/tag/v2.5.1)
+[![Latest Release](https://img.shields.io/github/v/release/Kinfxhk/riftzero?label=Release&color=c8aa6e&style=flat-square)](https://github.com/Kinfxhk/riftzero/releases/tag/v2.6.0)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0ac8b9?style=flat-square)](#快速安裝指南)
 [![Modes](https://img.shields.io/badge/Modes-ARAM%20450%20%7C%20Mayhem%202400-1e282d?style=flat-square)](#核心特色)
 [![Stack](https://img.shields.io/badge/Stack-Tauri%202%20%C2%B7%20Rust%20%C2%B7%20React%2019-785a28?style=flat-square)](#從原始碼建置)
 
-**立即下載最新版本**：前往 [GitHub Releases (`v2.5.1`)](https://github.com/Kinfxhk/riftzero/releases/tag/v2.5.1) 取得 Windows 安裝檔或免安裝可攜版。
+**立即下載最新版本**：前往 [GitHub Releases (`v2.6.0`)](https://github.com/Kinfxhk/riftzero/releases/tag/v2.6.0) 取得 Windows 安裝檔或免安裝可攜版。
 
 ---
 
@@ -19,7 +19,9 @@
 - **選角即同步自訂裝備**：選角或換角後自動透過 LCU 寫入專屬 `[RiftZero]` 裝備配置（安全合併，絕不覆蓋個人既有裝備集；遇 HTTP 413 自動降級備援並回讀核實）。
 - **自動切換商店預設分頁**：支援自動寫入並儲存 `ItemShop.CurrentTab = 2`，開商店直接落入「自訂裝備」分頁，省去每次手動切換。
 - **一鍵／自動同步符文與召喚師技能**：依當前選定流派同步對應符文頁（不刪個人頁面）與召喚師技能（支援自訂閃現鍵位 `D` / `F`）。
-- **局內動態調整路線**：透過本機 Live Client (`127.0.0.1:2999`) 即時追蹤金幣、已購裝備、敵方 AP/AD 傷害比例與高回復威脅，提示重傷與防裝。
+- **按購裝次序調整**。主流與 81 套黑科技共用規劃。按已完成裝備安排首件、第二件及後期裝，支援 14 張升級與任務卡。水滴進化前後視作同一件，已有散件只抵扣一次。
+- **局內針對**。依敵方等級、戰績與裝備估算傷害比例。看到敵方海克斯後，可在對戰頁標記巨人、吸血、厚盾與雙防。浮窗會調整切坦、重傷、破盾及防裝次序。選卡後按 `Alt+1–4` 記錄，查看下一件建議。
+- **版本與更新**。預設啟動時檢查 GitHub 正式版，快取 24 小時，沒有遊戲資料上傳。可在設定停用或手動檢查。主視窗可稍後提醒或略過版本，局內只在死亡、商店展開且沒有選卡時顯示一行提示。
 
 ### 2. 81 套 Wiki 覆核冷門／黑科技流派（71 位英雄 · 7 大分類）
 - **雙模式全面支援（ARAM 450 + 海克斯大亂鬥 2400）**：於 **「英雄榜 → 黑科技總覽」** 可按七種分類或本版表現篩選。只會按需載入可見英雄的資料，點選即可預覽出裝、符文與主點順序。查看本場英雄時，按 **「套用至本場」** 才會切換對戰流派。
@@ -35,9 +37,9 @@
 | **輔助輸出／護盾** | 卡瑪 RQ、索娜巫妖、珍娜、娜米、銳空、埃爾文、睿娜妲、**李星護盾流**、**奧莉安娜護盾流** |
 | **穿甲消耗** | 凱特琳大招一槍、希維爾、吉茵珂絲 W+R 狙擊、剎雅、法洛士、克黎思妲、賽恩拆塔 |
 
-#### v2.5 版本表現與個人預設
+#### 版本表現與個人預設
 
-- **勝率優先的「自動」推薦**會先考慮樣本量與估算誤差，再以熱門度打破相近分數的平手。以 16.24.6 海克斯資料為例，艾希優先選暴擊射手，墨菲特優先選護甲坦克，薩科 AP 魔盒仍獲推薦。
+- **勝率優先的「自動」推薦**會排除佔比不足 8% 的流派，考慮樣本量與估算誤差，混合出裝也會參考 OP.GG 核心順序。以 16.24.6 海克斯資料為例，艾希優先選暴擊射手，墨菲特優先選護甲坦克，薩科 AP 魔盒仍獲推薦。
 - **分模式估算**。2400 按核心順序或選用率取最多兩件代表裝，使用較小的樣本數，向同來源基準收縮。450 獨立比較 OP.GG 核心組合與定位資料，不計海克斯。標記反映本版樣本，無法證明官方改動或個人勝率。
 - **本場手動選擇優先**，其次是你釘選的預設、已投入的裝備、關鍵海克斯、陣容及一般推薦。候選卡也使用相同規則。偏弱與未觀測仍可遊玩、同步，只有經最新裝備表確認核心失效時才會阻止同步。資料不足時會標示快照或舊版。
 - **「設定 → 冷門流派與自訂預設」** 可切換穩健推薦、自由探索或嚴謹上分，也能逐項移除或清空預設。點選流派旁的 **「設為預設」**，即可為該英雄與模式保留喜愛的玩法。
@@ -85,10 +87,10 @@
 - **遊戲視窗設定**：請在《英雄聯盟》局內設定 → 影像 → 視窗模式選用 **「無邊框視窗 (Borderless)」**（獨佔全螢幕無法顯示置頂透明浮窗及擷取畫面）
 
 ### 方式 A：安裝版（推薦）
-1. 前往 [Releases 最新版本](https://github.com/Kinfxhk/riftzero/releases/tag/v2.5.1) 下載 **`RiftZero_2.5.1_x64-setup.exe`**。
+1. 前往 [Releases 最新版本](https://github.com/Kinfxhk/riftzero/releases/tag/v2.6.0) 下載 **`RiftZero_2.6.0_x64-setup.exe`**。
 2. （建議）下載同頁的 `SHA256SUMS.txt`，於 PowerShell 核對雜湊值：
    ```powershell
-   Get-FileHash .\RiftZero_2.5.1_x64-setup.exe -Algorithm SHA256
+   Get-FileHash .\RiftZero_2.6.0_x64-setup.exe -Algorithm SHA256
    ```
 3. 執行安裝程式即可自動建立桌面與開始功能表捷徑（安裝於目前使用者目錄 `%LOCALAPPDATA%\RiftZero`，無需系統管理員權限）。
 
@@ -96,7 +98,7 @@
 > 目前發佈檔尚未購買商業程式碼簽署憑證。若 Windows Defender SmartScreen 顯示「Windows 已保護您的電腦」，確認檔案來自本倉庫 Releases 且 SHA-256 吻合後，點選 **「其他資訊」 → 「仍要執行」** 即可繼續安裝。
 
 ### 方式 B：可攜免安裝版（Portable ZIP）
-1. 前往 [Releases 最新版本](https://github.com/Kinfxhk/riftzero/releases/tag/v2.5.1) 下載 **`RiftZero-v2.5.1-Windows-x64.zip`**。
+1. 前往 [Releases 最新版本](https://github.com/Kinfxhk/riftzero/releases/tag/v2.6.0) 下載 **`RiftZero-v2.6.0-Windows-x64.zip`**。
 2. 解壓縮至任意資料夾（例如 `D:\Tools\RiftZero`），直接執行 `riftzero.exe`。
 
 ### 前置設定（首次使用只需做一次）

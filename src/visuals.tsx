@@ -31,7 +31,7 @@ import {
   tier,
   num,
   text,
-  threat,
+  visibleGuards,
   axes,
 } from "./domain";
 import resources from "./demo-assets.json";
@@ -665,6 +665,9 @@ export function Path({
   );
 }
 export type ShopData = {
+  updateVersion?: string;
+  hasOffer?: boolean;
+  pickedCount?: number;
   hudMeta?: HudMeta;
   collapsed: boolean;
   opening: boolean;
@@ -689,7 +692,7 @@ export function shopData(
   collapsed = false,
   keyHint = "Alt+B",
 ): ShopData {
-  const t = threat(db, frame.enemies ?? []);
+  const enemy = a.enemyAnalysis;
   return {
     name: db.champ[frame.id]?.name,
     style: a.activeStyle?.label ?? "自動",
@@ -700,9 +703,12 @@ export function shopData(
     gold: frame.gold ?? 0,
     steps: steps.slice(0, 6),
     notes: a.build.notes,
-    ap: t.ap,
-    healing: t.healing,
-    guard: t.items.map((id) => db.item[id]),
+    pickedCount: frame.mode === "mayhem" ? (a.pickedCount ?? 0) : undefined,
+    ap: enemy?.apPct ?? null,
+    healing: enemy?.healCount ?? 0,
+    guard: visibleGuards(frame.enemies ?? [])
+      .map((id) => db.item[id])
+      .filter(Boolean),
     speed: frame.speed,
     crit: a.build.crit,
   };
@@ -810,6 +816,21 @@ export function ShopHUD({ data: d }: { data: ShopData }) {
           <strong>{next?.item.name ?? "裝備路線"}</strong>
           <b className={next?.available ? "ok" : ""}>{status}</b>
         </div>
+      </div>
+      <div className="shop-context">
+        <div className="adapt-reason">
+          {[
+            d.pickedCount != null ? `已記 ${d.pickedCount}/4` : "",
+            d.notes[0] || "依建議順序購裝",
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </div>
+        {d.dead && !d.hasOffer && d.updateVersion && (
+          <div className="shop-update">
+            有新版 v{d.updateVersion} · 賽後查看
+          </div>
+        )}
       </div>
       <div className="shop-tactics">
         <div className="damage-split">

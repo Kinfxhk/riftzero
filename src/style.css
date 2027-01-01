@@ -2245,7 +2245,7 @@ main > .content {
 .tactical-drawer {
   --icon: 30;
   display: grid;
-  grid-template-rows: 27% 47% 26%;
+  grid-template-rows: 22% 39% 17% 22%;
   padding-inline: calc(13 * var(--u)) calc(10 * var(--u));
 }
 .overlay[data-anchor="bottom_hud"] .tactical-drawer {
@@ -2604,4 +2604,57 @@ button.style-pin[aria-pressed="true"] {
 }
 .tech-list .style-health {
   margin-top: 3px;
+}
+
+.update-banner {
+  flex: none;
+  border-block: 1px solid #c89b3c;
+  background: linear-gradient(100deg, #c89b3c28, var(--s2) 66%, #785a2836);
+  box-shadow: inset 0 1px #f0e6d222;
+}
+.update-banner .content {
+  padding-block: 9px;
+  gap: 14px;
+  white-space: nowrap;
+}
+.update-banner strong {
+  font-family: var(--title);
+  font-size: 17px;
+  color: var(--acc);
+}
+.update-banner span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--sec);
+}
+.enemy-panel {
+  display: grid;
+  gap: 8px;
+}
+.enemy-panel button {
+  padding: 5px 9px;
+  font-size: 12px;
+}
+.shop-context {
+  align-self: center;
+  min-width: 0;
+  line-height: 1.35;
+  font-size: calc(11.5 * var(--u));
+}
+.adapt-reason,
+.shop-update {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.adapt-reason {
+  color: #b9cddd;
+}
+.shop-update {
+  color: var(--gold);
+  border-left: 2px solid #c89b3c;
+  padding-inline: calc(5 * var(--u));
+}
+.overlay[data-anchor="bottom_hud"] .shop-context {
+  font-size: calc(10 * var(--u));
 }

@@ -3,6 +3,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import {
   type DB,
+  type EnemyThreats,
+  type UpdateStatus,
   type Detail,
   type Frame,
   type Mode,
@@ -73,6 +75,11 @@ function useHud(
 }
 
 export function useRift() {
+  const [appVersion, setAppVersion] = useState("");
+  const [release, setRelease] = useState<UpdateStatus>();
+  const [checking, setChecking] = useState(false);
+  const [snoozed, setSnoozed] = useState("");
+  const [enemyThreats, setThreats] = useState<EnemyThreats>({});
   const [config, setConfig] = useState<Config>(),
     [db, setDB] = useState<DB>(),
     [frame, setFrame] = useState<Frame>(idle),
@@ -103,6 +110,28 @@ export function useRift() {
     [logs, setLogs] = useState<string[]>([]),
     [toast, setToast] = useState(""),
     [preview, setPreview] = useState(false);
+  const updateAlert =
+    release?.available &&
+    release.latest &&
+    release.latest !== config?.dismissed_version &&
+    release.latest !== snoozed
+      ? release
+      : undefined;
+  async function checkUpdates() {
+    setChecking(true);
+    try {
+      setRelease(await invoke<UpdateStatus>("check_updates_now"));
+    } catch {
+      setRelease((old) => ({ available: false, ...old, error: true }));
+    } finally {
+      setChecking(false);
+    }
+  }
+  function toggleThreat(key: keyof EnemyThreats) {
+    setThreats((old) => ({ ...old, [key]: !old[key] }));
+  }
+  const [retry, setRetry] = useState(0);
+  const failedSync = useRef({ key: "", count: 0 });
   const previousHero = useRef(0),
     timer = useRef(0),
     lastAuto = useRef(""),
@@ -277,9 +306,16 @@ export function useRift() {
   }
   useEffect(() => {
     const subscriptions = [
+      listen<UpdateStatus>("update", (e) => setRelease(e.payload)),
       listen<Frame>("match", (e) => setFrame(e.payload)),
       listen<Receipt>("action", (e) => {
-        if (!store.current.demo) status(e.payload);
+        if (!store.current.demo) {
+          status(e.payload);
+          if (e.payload.error && e.payload.id === store.current.game.id) {
+            lastAuto.current = "failed";
+            setRetry((x) => x + 1);
+          }
+        }
       }),
       listen<string>("key", (e) => keyEvent(e.payload)),
       listen<Scan>("scan", (e) => scanEvent(e.payload)),
@@ -300,12 +336,17 @@ export function useRift() {
         try {
           const x = await invoke<{
             config: Config;
+            appVersion: string;
             frame: Frame;
             ocr: string;
             capture: boolean;
             warnings?: string[];
             offmetaIndex: OffmetaRow[];
           }>("bootstrap");
+          setAppVersion(x.appVersion);
+          void invoke<UpdateStatus>("update_status")
+            .then((cached) => setRelease((prev) => prev ?? cached))
+            .catch(() => {});
           setOffmetaIndex(x.offmetaIndex);
           setConfig(x.config);
           setFrame(x.frame);
@@ -330,6 +371,8 @@ export function useRift() {
   }, []);
   useEffect(() => {
     setPinned(false);
+    setThreats({});
+    failedSync.current = { key: "", count: 0 };
     if (demo) return;
     if (frame.phase === "live" && previousHero.current === frame.id) {
       setPage("work");
@@ -416,6 +459,8 @@ export function useRift() {
     picked: picks,
     offer: options,
     generation: game.generation,
+    enemies: live ? game.enemies : undefined,
+    enemyThreats: live && activeMode === "mayhem" ? enemyThreats : undefined,
     owned: live ? game.owned : [],
     ap: live ? game.ap : 0,
     crit: live ? game.crit : 0,
@@ -471,13 +516,24 @@ export function useRift() {
     game,
     pinned,
   );
-  const shopPayload =
+  const shopPayload: ReturnType<typeof shopData> | null =
     live && evaluated === signature && db && steps.length
-      ? shopData(db, game, steps, analysis, state === "pill", config?.hud_key)
+      ? {
+          ...shopData(
+            db,
+            game,
+            steps,
+            analysis,
+            state === "pill",
+            config?.hud_key,
+          ),
+          updateVersion: updateAlert?.latest,
+          hasOffer: offer.some(Boolean),
+        }
       : null;
   if (shopPayload) {
     lastShop.current = shopPayload;
-  } else if (game.phase !== "live") {
+  } else if (game.phase !== "live" || (live && evaluated === signature)) {
     lastShop.current = null;
   }
   const visible = game.phase === "live" && (!demo || preview);
@@ -495,6 +551,8 @@ export function useRift() {
     visible && shop && state !== "hidden" && cached
       ? {
           ...cached,
+          updateVersion: updateAlert?.latest,
+          hasOffer: offer.some(Boolean),
           collapsed: state === "pill",
           dead: !!game.dead,
           opening: (game.time ?? 0) < 45,
@@ -540,12 +598,25 @@ export function useRift() {
       lastAuto.current = syncKey;
       return;
     }
-    const t = setTimeout(() => {
-      lastAuto.current = syncKey;
-      void act(game.phase === "select" ? "shop" : "pivot");
-    }, 250);
+    const attempts =
+      failedSync.current.key === syncKey ? failedSync.current.count : 0;
+    const t = setTimeout(
+      () => {
+        void act(game.phase === "select" ? "shop" : "pivot").then((ok) => {
+          if (store.current.game.generation !== game.generation) return;
+          if (ok) {
+            lastAuto.current = syncKey;
+            failedSync.current = { key: "", count: 0 };
+          } else {
+            failedSync.current = { key: syncKey, count: attempts + 1 };
+            setRetry((x) => x + 1);
+          }
+        });
+      },
+      attempts ? Math.min(30000, 1000 * 2 ** Math.min(5, attempts - 1)) : 250,
+    );
     return () => clearTimeout(t);
-  }, [readyToSync, syncKey, signature]);
+  }, [readyToSync, syncKey, retry]);
   async function enter(
     type: "select" | "live" | "exit",
     count = 3,
@@ -614,9 +685,12 @@ export function useRift() {
           p: { ...params, id },
         });
         status(r);
+        return !r.error;
       }
+      return true;
     } catch (e) {
       log(String(e));
+      return false;
     } finally {
       setPending(false);
     }
@@ -646,6 +720,19 @@ export function useRift() {
   return {
     db,
     config,
+    appVersion,
+    release,
+    updateAlert,
+    checking,
+    checkUpdates,
+    snoozeUpdate: () => setSnoozed(release?.latest ?? ""),
+    openUpdate: () =>
+      release?.url &&
+      void invoke("open_release_url", { url: release.url }).catch((e) =>
+        log(String(e)),
+      ),
+    enemyThreats,
+    toggleThreat,
     ocr,
     frame,
     game,

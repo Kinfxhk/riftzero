@@ -160,7 +160,7 @@ fn mayhem_sample(det: &V, style: &Playstyle) -> Option<Sample> {
     let mut hits = reps.iter().filter_map(|id| {
         let row = list(&det["items"])
             .iter()
-            .find(|x| n(&x["id"]) == *id && n(&x["games"]) > 0)?;
+            .find(|x| buy_id(n(&x["id"])) == *id && n(&x["games"]) > 0)?;
         let wr = row["winRate"].as_f64()?;
         (0.0..=1.)
             .contains(&wr)
@@ -230,7 +230,7 @@ fn standard(aram: &V, style: &mut Playstyle) -> Option<Estimate> {
         };
         all.0 += wins as f64;
         all.1 += play;
-        if ids(&row["ids"])
+        if buy_ids(&row["ids"])
             .iter()
             .filter(|i| style.core.contains(i))
             .count()
@@ -346,6 +346,7 @@ pub(super) fn evaluate(db: &V, det: &V, champ: &V, mayhem: bool, styles: &mut [P
         observed
             .iter()
             .filter(|(s, _)| s.games >= 1000)
+            .filter(|(_, share)| *share >= 0.08)
             .map(|(s, _)| s.shrink(b))
             .max_by(|a, b| a.mu.total_cmp(&b.mu))
     });
@@ -361,6 +362,7 @@ pub(super) fn evaluate(db: &V, det: &V, champ: &V, mayhem: bool, styles: &mut [P
         } else {
             None
         };
+        st.health.auto_eligible &= st.share >= 0.08;
         st.recommendation_score =
             estimate.map(|e| 100. * (e.mu - e.sigma) + 0.75 * (st.share / max).sqrt());
     }

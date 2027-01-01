@@ -242,8 +242,8 @@ mod tests {
     #[test]
     fn parses_valid_lockfile() {
         let raw = "LeagueClient:12345:54321:abcDEF_123:https";
-        let creds = parse_lockfile_content(raw, PathBuf::from("C:\\Riot Games\\League of Legends"))
-            .expect("should parse");
+        let creds =
+            parse_lockfile_content(raw, PathBuf::from("League of Legends")).expect("should parse");
         assert_eq!(creds.pid, 12345);
         assert_eq!(creds.port, 54321);
         assert_eq!(creds.password, "abcDEF_123");

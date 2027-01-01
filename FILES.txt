@@ -1,31 +1,33 @@
-RiftZero 2.5.0　｜　交付與驗證清單
+RiftZero 2.6.0　｜　交付與驗證清單
 riftzero-v2
 
 2027-01-01　macOS Apple Silicon → Windows x86_64-pc-windows-msvc
-兩種模式各自評估版本表現與核心裝備合法性。預設穩健推薦，亦可選自由探索或嚴謹上分。
-個人預設依模式與英雄分開儲存。本場選擇、已買裝備、海克斯推演與商店同步共用流派判斷。
-黑科技總覽按需載入可見英雄，同時最多兩項背景請求。瀏覽與對戰選擇分開處理。
-保留 450 與 2400 的出裝、符文、技能連招、智慧浮窗與精簡列。
+兩種模式的主流出裝、81 套黑科技、選卡預覽及商店同步共用購裝規劃。
+依已持有的成裝安排首件、第二件與後期裝，支援 14 張升級及任務卡。已進化的水滴裝視同原裝，散件不重複抵扣。
+依敵方裝備、等級、戰績及四種手動海克斯標記調整重傷、破盾、切坦、鞋子與防裝。傷害比例是估算值。
+更新提示包含主視窗橫幅、死亡時的展開商店提示及設定頁。只查詢 GitHub 正式版，不自動下載或安裝。
+資料卡 1048 為寶石手套，1095 為風語者的祝福。AP 魔力路線相容兩種輸入，1095 不會額外計入暴擊。
+無魔力英雄的烏莉特任務先買沙漏，再買死帽，避免首件死帽。
 
 回歸驗證
 pnpm typecheck、pnpm build、cargo fmt --check、cargo clippy --all-targets -- -D warnings 通過。
-pnpm test -- --run 通過 50 項，cargo test 通過 91 項。前端互動測試使用模擬 DOM 與 Tauri 回應。
+pnpm test -- --run 通過 55 項，cargo test 通過 104 項。前端互動測試使用模擬 DOM 與 Tauri 回應。
 pnpm verify:offmeta 通過 DDragon 16.24.1 裝備與符文核對，涵蓋 71 位英雄及 81 套配置。
 League Wiki 81/81 份技能模板、93 項數值及機制比對通過，差異 0 項。
 pnpm verify:combos 即時核對 League Wiki 122/122 份技能模板，差異 0 項。
-離線快照 16.24.6 涵蓋 173 位英雄、244 張 KIWI 卡、16 份英雄詳情。
+內置快照有 173 位英雄、244 張 KIWI 卡、16 份英雄詳情。另附測試專用的 173 位英雄精簡出裝資料。
 
-實際資料抽查
-ARAMGG 16.24.6 英雄資料與 DDragon 16.24.1，以下為推薦分數，並非勝率。
-艾希 2400　暴擊射手 45.575，主R大招流 43.468，偏弱但可手動選擇與同步。
-墨菲特 2400　護甲坦克 50.620，AP 核彈撞擊 45.611，偏弱。
-圖奇 2400　暴擊射手 49.381，AP E毒爆 43.739，偏弱。
-薩科 2400　AP 魔盒 54.429，強勢。
-好運姐 2400　AP E灼燒 51.480，可用。
-路西恩 2400　暴擊射手 51.715，AP W消耗流未觀測。
-吉茵珂絲 2400　暴擊射手 48.205，可用。
-另以 OP.GG 16.24 的 450 核心組合與定位資料核對艾希，暴擊射手優先，主R大招流偏弱。
-使用當版 DDragon 逐一驗證 81 套核心裝備，全部可用。失效阻擋以移除核心裝備的測試資料驗證。
+出裝稽核　2.5.1 → 2.6.0
+兩版使用同一批 173 位英雄的 ARAMGG 16.24.6 與 OP.GG 資料及內置英雄、物品和卡片表。
+下列數字以英雄為單位，預設為海克斯模式、自動流派、無裝備及無選卡，另列 ADAPt 情境。
+有低於 8% 佔比流派符合自動推薦　51 → 0
+低於 8% 佔比的流派勝出　12 → 0
+卡爾瑟斯、星朵拉、阿卡莉、藍寶預設路線包含無盡　4 → 0
+無魔力英雄選擇 ADAPt 後推薦魔劍　29 → 0
+購裝路線包含水滴進化版 ID　49 → 0
+前三件包含多件失落之章裝備　1 → 0
+首件無盡、死亡之帽、死亡之舞　12、1、13 → 0、0、0
+另以 173 位英雄逐一模擬 244 張卡，共 42,212 次，檢查卡片預覽的散件、進化裝、首件死帽、無魔力魔劍與失落之章限制。
 
 版面驗證
 Rust 測試使用 12 組解析度及 DPI、三種縮放，檢查 36 組選卡範圍及 216 組商店範圍。精簡列面積均低於畫面 1%。
@@ -56,29 +58,30 @@ ZIP 通過完整性測試，主程式與獨立版相同，說明為 UTF-8 及 CR
 LCU 測試使用模擬回應，OCR 單元測試使用字框。未取得 Riot 認證。
 
 SHA-256
-015470e7b42b957c7b76fd2c508af8c29ff8eabf03f48f898902b04ca2589944  RiftZero_2.5.0_x64-setup.exe
-ea7021c1a9d8f07e0a0445e2723279e502741b37b8f117bc7d0fc6ce181784d4  RiftZero-v2.5.0-Windows-x64.zip
-9db50a290eb2b61d7ba9d7bb6aef3a4c136866f99c15687814ba15ea424b665f  riftzero.exe
+336d4ce1791cdca256158a23f804e1fd06e42a102d29c2a79576467091fd33b3  RiftZero_2.6.0_x64-setup.exe
+db8ffd23d56ffccc73902c454dcf1a48232b89d5bea902a1dd3552147fc00b5a  RiftZero-v2.6.0-Windows-x64.zip
+d0da2659ecfee406cf451ff7effca17b25ce2f05d28fca33c6f39621fc9a8812  riftzero.exe
 
 原始建置輸出（位元組及相對路徑）
-  19,595,264  src-tauri/target/x86_64-pc-windows-msvc/release/riftzero.exe
-   7,746,186  src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/RiftZero_2.5.0_x64-setup.exe
+  19,768,832  src-tauri/target/x86_64-pc-windows-msvc/release/riftzero.exe
+   7,788,222  src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/RiftZero_2.6.0_x64-setup.exe
 
-本版交付檔案（含本清單共 379 個）
+本版交付檔案（含本清單共 386 個）
 不列出其他版本、可重建的前端輸出、依賴、Rust 編譯快取及 Tauri 自動產生的結構描述。
           82  .gitignore
               FILES.txt
-      15,866  README.md
-       6,069  README_WINDOWS.txt
-   9,189,546  dist-windows/RiftZero-v2.5.0-Windows-x64.zip
-   7,746,186  dist-windows/RiftZero_2.5.0_x64-setup.exe
+      16,498  README.md
+       7,015  README_WINDOWS.txt
+   9,248,252  dist-windows/RiftZero-v2.6.0-Windows-x64.zip
+   7,788,222  dist-windows/RiftZero_2.6.0_x64-setup.exe
          272  dist-windows/SHA256SUMS.txt
-  19,595,264  dist-windows/riftzero.exe
+  19,768,832  dist-windows/riftzero.exe
       12,721  docs/RIFTZERO_V2_1_ENGINE_SPEC.md
       16,030  docs/RIFTZERO_V2_2_COMBO_ENGINE_SPEC.md
       20,501  docs/RIFTZERO_V2_3_OFFMETA_SPEC.md
       16,534  docs/RIFTZERO_V2_4_HUD_MULTIRES_SPEC.md
       18,379  docs/RIFTZERO_V2_5_VIABILITY_CUSTOM_SPEC.md
+      19,878  docs/RIFTZERO_V2_6_BUILD_PLANNER_SPEC.md
       29,904  docs/RIFTZERO_V2_SPEC.md
          399  index.html
          972  package.json
@@ -354,8 +357,8 @@ ea7021c1a9d8f07e0a0445e2723279e502741b37b8f117bc7d0fc6ce181784d4  RiftZero-v2.5.
        2,876  scripts/verify-combos.mjs
        5,542  scripts/verify-offmeta.mjs
           81  src-tauri/.cargo/config.toml
-     144,388  src-tauri/Cargo.lock
-       1,363  src-tauri/Cargo.toml
+     144,399  src-tauri/Cargo.lock
+       1,374  src-tauri/Cargo.toml
          589  src-tauri/app.manifest
          217  src-tauri/build.rs
        4,670  src-tauri/icons/128x128.png
@@ -412,36 +415,42 @@ ea7021c1a9d8f07e0a0445e2723279e502741b37b8f117bc7d0fc6ce181784d4  RiftZero-v2.5.
        5,930  src-tauri/icons/ios/AppIcon-83.5x83.5@2x.png
        1,493  src-tauri/riotgames.pem
      666,398  src-tauri/snapshot.json
-      54,813  src-tauri/src/advisor.rs
-      10,240  src-tauri/src/advisor/affinity.rs
-      12,288  src-tauri/src/advisor/health.rs
+      47,496  src-tauri/src/advisor.rs
+      11,194  src-tauri/src/advisor/affinity.rs
+      11,652  src-tauri/src/advisor/audit.rs
+       4,975  src-tauri/src/advisor/enemy.rs
+      12,402  src-tauri/src/advisor/health.rs
       63,432  src-tauri/src/advisor/offmeta.json
        2,832  src-tauri/src/advisor/offmeta.rs
-      17,823  src-tauri/src/advisor/styles.rs
+      23,816  src-tauri/src/advisor/planner.rs
+     102,976  src-tauri/src/advisor/roster.test.json
+      16,999  src-tauri/src/advisor/styles.rs
       22,717  src-tauri/src/combos.rs
       27,948  src-tauri/src/combos/catalog.rs
       15,118  src-tauri/src/combos/spells.json
-      29,213  src-tauri/src/data.rs
-      16,184  src-tauri/src/desktop.rs
-      23,500  src-tauri/src/engine.rs
-      25,872  src-tauri/src/lcu.rs
-       8,606  src-tauri/src/lockfile.rs
-      19,989  src-tauri/src/main.rs
+      29,608  src-tauri/src/data.rs
+      22,076  src-tauri/src/desktop.rs
+      24,218  src-tauri/src/engine.rs
+      25,944  src-tauri/src/lcu.rs
+       8,589  src-tauri/src/lockfile.rs
+      20,293  src-tauri/src/main.rs
        9,780  src-tauri/src/platform/matcher.rs
        1,629  src-tauri/src/platform/mod.rs
        9,565  src-tauri/src/platform/ocr_win.rs
-       7,124  src-tauri/src/store.rs
+       7,335  src-tauri/src/store.rs
+       7,423  src-tauri/src/updates.rs
        2,438  src-tauri/tauri.conf.json
       20,350  src/demo-assets.json
-       9,630  src/domain.test.ts
-      15,163  src/domain.ts
-      10,314  src/health.test.tsx
-       4,712  src/main.tsx
-      32,148  src/pages.tsx
-      46,527  src/style.css
-      19,590  src/useRift.ts
-      17,377  src/views.test.tsx
-      24,427  src/visuals.tsx
-      27,916  src/work.tsx
+      10,736  src/domain.test.ts
+      15,679  src/domain.ts
+      14,489  src/health.test.tsx
+       4,794  src/main.tsx
+      33,023  src/pages.tsx
+      48,499  src/style.css
+       2,552  src/updates.tsx
+      22,483  src/useRift.ts
+      19,046  src/views.test.tsx
+      25,183  src/visuals.tsx
+      29,952  src/work.tsx
          350  tsconfig.json
          295  vite.config.ts
