@@ -15,7 +15,7 @@ async function live(url) {
       const r = await fetch(url, {
         headers: {
           "User-Agent":
-            "RiftZero-OffMetaCheck/2.4",
+            "RiftZero-OffMetaCheck/2.5",
         },
         signal: AbortSignal.timeout(20000),
       });

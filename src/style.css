@@ -2486,3 +2486,92 @@ main > .content {
     font-size: 15px;
   }
 }
+
+.style-health {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 6px;
+  padding: 0 5px;
+  line-height: 1.55;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  border: 1px solid color-mix(in srgb, currentColor 38%, transparent);
+  color: var(--cyan);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.style-health::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  transform: rotate(45deg);
+  background: currentColor;
+}
+.style-health.strong {
+  color: var(--ok);
+}
+.style-health.weak,
+.style-risk {
+  color: var(--warn);
+}
+.style-health.unobserved {
+  color: var(--acc);
+}
+.style-health.invalid,
+.style-risk.invalid {
+  color: var(--neg);
+}
+.style-risk {
+  flex: 1 0 100%;
+  padding: 6px 10px;
+  font-size: 12px;
+  border-left: 2px solid currentColor;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+button.style-pin {
+  color: var(--acc);
+  min-height: 0;
+  padding: 4px 8px;
+  font-size: 12px;
+  border: 1px solid var(--brass);
+  border-radius: 0;
+}
+button.style-pin[aria-pressed="true"] {
+  background: var(--soft);
+  border-color: var(--acc);
+}
+.style-pin svg {
+  width: 13px;
+  height: 13px;
+}
+.style-pin[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+.policy-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.policy-choices button {
+  display: grid;
+  justify-items: start;
+  text-align: left;
+  border-radius: 0;
+  white-space: normal;
+  padding: 10px 12px;
+  gap: 4px;
+}
+.policy-choices button[aria-pressed="true"] {
+  border-color: var(--acc);
+  background: linear-gradient(110deg, var(--soft), transparent);
+  box-shadow: inset 2px 0 var(--acc);
+  color: var(--acc);
+}
+.policy-choices small {
+  color: var(--sec);
+}
+.tech-list .style-health {
+  margin-top: 3px;
+}

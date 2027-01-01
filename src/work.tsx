@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import {
   ArrowLeftRight,
@@ -10,6 +11,7 @@ import {
   Hexagon,
   Layers,
   MonitorPlay,
+  Pin,
   RefreshCw,
   ScanLine,
   ShieldCheck,
@@ -45,6 +47,7 @@ import {
   spellOrder,
   type Champ,
   type Mode,
+  type StyleHealth,
 } from "./domain";
 import { type Ready } from "./useRift";
 export function ModeToggle({
@@ -274,21 +277,41 @@ export function Hero({
         </div>
         <Balance c={c} />
         <div className="row actions">
-          <button
-            className="primary"
-            disabled={u.pending || !u.b?.core.length}
-            onClick={() => void u.act("shop")}
-          >
-            <RefreshCw />
-            立即同步至遊戲商店
-          </button>
-          {(!manual ||
-            (u.game.phase === "select" &&
-              u.game.id === c.id &&
-              u.game.mode === u.activeMode)) && (
+          {manual ? (
+            u.game.phase !== "idle" &&
+            u.game.id === c.id &&
+            u.game.mode === u.activeMode && (
+              <button
+                className="primary"
+                disabled={
+                  !u.evaluated || u.analysis.syncAllowed === false || u.pending
+                }
+                onClick={u.applyToMatch}
+              >
+                套用至本場
+              </button>
+            )
+          ) : (
             <>
               <button
-                disabled={u.pending || !u.b?.runes.selectedPerkIds.length}
+                className="primary"
+                disabled={
+                  u.pending ||
+                  !u.b?.core.length ||
+                  u.analysis.syncAllowed === false ||
+                  u.evaluated === false
+                }
+                onClick={() => void u.act("shop")}
+              >
+                <RefreshCw />
+                立即同步至遊戲商店
+              </button>
+              <button
+                disabled={
+                  u.pending ||
+                  !u.b?.runes.selectedPerkIds.length ||
+                  u.analysis.syncAllowed === false
+                }
                 onClick={() => void u.act("runes")}
               >
                 套用符文
@@ -391,18 +414,60 @@ export function SyncStatus({ u }: { u: Ready }) {
     </div>
   );
 }
+const healthText = {
+  strong: "強勢",
+  viable: "可用",
+  weak: "偏弱",
+  unobserved: "娛樂",
+  invalid: "失效",
+};
+export function HealthBadge({ health: h }: { health?: StyleHealth }) {
+  if (!h) return null;
+  const data = { live: "即時資料", snapshot: "離線快照", stale: "舊版資料" }[
+    h.freshness
+  ];
+  return (
+    <small
+      className={"style-health " + h.status}
+      title={[h.label, h.summary, h.patch, data].filter(Boolean).join(" · ")}
+    >
+      {healthText[h.status]}
+    </small>
+  );
+}
 export function PlaystyleSelector({ u }: { u: Ready }) {
+  const [expanded, setExpanded] = useState("");
   const { activeStyle: active, playstyles = [] } = u.analysis;
   if (!active) return null;
   const keys =
     u.activeMode === "mayhem"
       ? (active.keyAugments ?? []).filter((id) => u.db.aug[id]).slice(0, 4)
       : [];
-  const multiple = playstyles.length > 1;
   const selected = u.selectedStyle ?? "auto";
+  const key = u.activeMode + ":" + u.current;
+  const policy = u.config.offmeta_policy ?? "balanced";
+  const pin = u.config.custom_styles?.[key];
+  const pinned = pin === active.id;
+  function togglePin() {
+    if (!active) return;
+    const custom_styles = { ...u.config.custom_styles };
+    if (pinned) delete custom_styles[key];
+    else custom_styles[key] = active.id;
+    void u.update({ custom_styles });
+  }
+  const hidden = playstyles.filter(
+    (st) =>
+      (st.health?.status === "weak" || st.health?.status === "unobserved") &&
+      (active.conversion || st.id !== active.id) &&
+      !(policy === "balanced" && pin === st.id),
+  );
+  const showAll =
+    policy === "explore" || (policy === "balanced" && expanded === key);
+  const h = active.health;
+  const risk = h?.status === "weak" || h?.status === "unobserved";
   return (
     <div className="playstyle-strip" role="group" aria-label="出裝流派">
-      {multiple ? (
+      {playstyles.length > 1 ? (
         <div className="playstyle-options">
           <button
             aria-pressed={selected === "auto"}
@@ -410,29 +475,69 @@ export function PlaystyleSelector({ u }: { u: Ready }) {
           >
             {selected === "auto" ? "自動 · " + active.label : "自動"}
           </button>
-          {playstyles.map((style) => (
+          {playstyles
+            .filter((st) => showAll || !hidden.includes(st))
+            .map((style) => (
+              <button
+                key={style.id}
+                disabled={style.health?.syncAllowed === false}
+                aria-pressed={selected === style.id}
+                onClick={() => u.selectStyle(style.id)}
+              >
+                {style.label}
+                {style.offmeta && style.curated && (
+                  <span className="tech-tag">黑科技</span>
+                )}
+                <HealthBadge health={style.health} />
+              </button>
+            ))}
+          {policy === "balanced" && hidden.length > 0 && (
             <button
-              key={style.id}
-              aria-pressed={selected === style.id}
-              onClick={() => u.selectStyle(style.id)}
+              aria-expanded={showAll}
+              onClick={() => setExpanded(showAll ? "" : key)}
             >
-              {style.offmeta ? (
-                <>
-                  {style.label}
-                  <span className="tech-tag">
-                    {style.curated ? "黑科技" : "冷門"}
-                  </span>
-                </>
-              ) : (
-                style.label
-              )}
+              {showAll ? "收起玩法" : "更多玩法 (+" + hidden.length + ")"}
             </button>
-          ))}
+          )}
         </div>
       ) : (
-        <b className="playstyle-name">{active.label}</b>
+        <b className="playstyle-name">
+          {active.label}
+          <HealthBadge health={h} />
+        </b>
       )}
       <small className="playstyle-reason">{active.reason}</small>
+      {!active.conversion && (playstyles.length > 1 || h) && (
+        <button
+          className="style-pin"
+          aria-pressed={pinned}
+          title={pinned ? "已釘選預設 · 取消" : "設為本英雄預設"}
+          disabled={
+            u.evaluated === false || (!pinned && h?.syncAllowed === false)
+          }
+          onClick={togglePin}
+        >
+          <Pin />
+          {pinned ? "已設為預設" : "設為預設"}
+        </button>
+      )}
+      {h && h.freshness !== "live" && (
+        <small className="muted">
+          {h.patch} · {h.freshness === "snapshot" ? "快照" : "舊版資料"}
+        </small>
+      )}
+      {risk && (
+        <div className="style-risk">
+          {h.summary}
+          {h.status === "weak" && h.deltaBest != null && h.deltaBest < 0
+            ? "（較最佳流派約 " + h.deltaBest.toFixed(1) + " 個百分點）"
+            : ""}{" "}
+          · 仍可自由遊玩並同步商店
+        </div>
+      )}
+      {h?.status === "invalid" && (
+        <div className="style-risk invalid">{h.summary} · 無法同步</div>
+      )}
       {(active.scalingNote || keys.length > 0) && (
         <div className="style-note">
           <span>{active.scalingNote}</span>
@@ -527,7 +632,7 @@ export function BuildPanel({ u, full = false }: { u: Ready; full?: boolean }) {
               ))}
             </>
           )}
-          <SyncStatus u={u} />
+          {u.page !== "tiers" && <SyncStatus u={u} />}
         </>
       ) : (
         <p className="muted">正在整理出裝…</p>
@@ -737,7 +842,12 @@ function Live({ u }: { u: Ready }) {
               <small>按持有散件計算差額</small>
               {!u.config.auto_sync && (
                 <button
-                  disabled={u.pending || !u.b?.core.length}
+                  disabled={
+                    u.pending ||
+                    !u.b?.core.length ||
+                    u.analysis.syncAllowed === false ||
+                    u.evaluated === false
+                  }
                   onClick={() => void u.act("shop")}
                 >
                   <RefreshCw />

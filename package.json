@@ -1,7 +1,7 @@
 {
   "name": "riftzero",
   "private": true,
-  "version": "2.4.0",
+  "version": "2.5.0",
   "type": "module",
   "scripts": {
     "verify:offmeta": "node scripts/verify-offmeta.mjs",
@@ -28,6 +28,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^5",
+    "happy-dom": "^21.0.4",
     "prettier": "^3",
     "tailwindcss": "^4",
     "typescript": "^5.9",

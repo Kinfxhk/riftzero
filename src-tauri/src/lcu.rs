@@ -197,6 +197,10 @@ fn block(label: String, items: Vec<u64>) -> V {
     json!({"type":label,"items":a})
 }
 pub fn item_set(champ: &V, mode: &str, patch: &str, b: &V, advice: &V) -> Result<V> {
+    ensure!(
+        advice["activeStyle"]["health"]["syncAllowed"] != false,
+        "核心裝備已失效"
+    );
     let cid = n(&champ["id"]);
     ensure!(
         cid > 0

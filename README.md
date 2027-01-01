@@ -2,14 +2,14 @@
 
 > **《英雄聯盟》Windows x64 極地大亂鬥（ARAM 450）＆ 海克斯大亂鬥（ARAM: Mayhem 2400 / KIWI）實戰助手**
 >
-> 自動切換遊戲內商店分頁、81 套 Wiki 覆核冷門黑科技流派、412 組量化隊伍技能連招與時間軸、本機 WinRT OCR 海克斯選卡推演，以及針對 720p～4K 精調的零遮擋 Hextech 浮窗。
+> 依版本表現推薦流派、按英雄與模式釘選個人預設、自動切換遊戲內商店分頁、81 套 Wiki 覆核冷門黑科技流派、412 組量化隊伍技能連招與時間軸、本機 WinRT OCR 海克斯選卡推演，以及針對 720p～4K 精調的零遮擋 Hextech 浮窗。
 
-[![Latest Release](https://img.shields.io/github/v/release/Kinfxhk/riftzero?label=Release&color=c8aa6e&style=flat-square)](https://github.com/Kinfxhk/riftzero/releases/latest)
+[![Latest Release](https://img.shields.io/github/v/release/Kinfxhk/riftzero?label=Release&color=c8aa6e&style=flat-square)](https://github.com/Kinfxhk/riftzero/releases/tag/v2.5.0)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0ac8b9?style=flat-square)](#快速安裝指南)
 [![Modes](https://img.shields.io/badge/Modes-ARAM%20450%20%7C%20Mayhem%202400-1e282d?style=flat-square)](#核心特色)
 [![Stack](https://img.shields.io/badge/Stack-Tauri%202%20%C2%B7%20Rust%20%C2%B7%20React%2019-785a28?style=flat-square)](#從原始碼建置)
 
-**立即下載最新版本**：前往 [GitHub Releases (`v2.4.0`)](https://github.com/Kinfxhk/riftzero/releases/latest) 取得 Windows 安裝檔或免安裝可攜版。
+**立即下載最新版本**：前往 [GitHub Releases (`v2.5.0`)](https://github.com/Kinfxhk/riftzero/releases/tag/v2.5.0) 取得 Windows 安裝檔或免安裝可攜版。
 
 ---
 
@@ -22,7 +22,7 @@
 - **局內動態調整路線**：透過本機 Live Client (`127.0.0.1:2999`) 即時追蹤金幣、已購裝備、敵方 AP/AD 傷害比例與高回復威脅，提示重傷與防裝。
 
 ### 2. 81 套 Wiki 覆核冷門／黑科技流派（71 位英雄 · 7 大分類）
-- **雙模式全面支援（ARAM 450 + 海克斯大亂鬥 2400）**：於 **「英雄榜 → 黑科技總覽」** 可一鍵篩選 7 大異類玩法，點選即鎖定並同步 **商店裝備 + 對應符文頁 + 技能主點順序**。
+- **雙模式全面支援（ARAM 450 + 海克斯大亂鬥 2400）**：於 **「英雄榜 → 黑科技總覽」** 可按七種分類或本版表現篩選。只會按需載入可見英雄的資料，點選即可預覽出裝、符文與主點順序。查看本場英雄時，按 **「套用至本場」** 才會切換對戰流派。
 - **涵蓋全部經典跨定位 ARAM 玩法**：
 
 | 分類 | 代表流派舉例（全數經 DDragon `16.24` ＆ Riot Wiki 實時覆核） |
@@ -35,7 +35,18 @@
 | **輔助輸出／護盾** | 卡瑪 RQ、索娜巫妖、珍娜、娜米、銳空、埃爾文、睿娜妲、**李星護盾流**、**奧莉安娜護盾流** |
 | **穿甲消耗** | 凱特琳大招一槍、希維爾、吉茵珂絲 W+R 狙擊、剎雅、法洛士、克黎思妲、賽恩拆塔 |
 
-- **安全「自動」策略**：預設維持版本主流出裝，絕不亂切冷門流；當你手動點選、局內投入 `>= 2,400 G` 對應裝備，或於海克斯模式抽到 `靈活轉換 (ADAPt)` 等關鍵海克斯時，會自動無縫轉軌並更新出裝與評分（大招流遇到禁用大招的「基本功夫」會直接標紅 `避雷`）。
+#### v2.5 版本表現與個人預設
+
+- **勝率優先的「自動」推薦**會先考慮樣本量與估算誤差，再以熱門度打破相近分數的平手。以 16.24.6 海克斯資料為例，艾希優先選暴擊射手，墨菲特優先選護甲坦克，薩科 AP 魔盒仍獲推薦。
+- **分模式估算**。2400 按核心順序或選用率取最多兩件代表裝，使用較小的樣本數，向同來源基準收縮。450 獨立比較 OP.GG 核心組合與定位資料，不計海克斯。標記反映本版樣本，無法證明官方改動或個人勝率。
+- **本場手動選擇優先**，其次是你釘選的預設、已投入的裝備、關鍵海克斯、陣容及一般推薦。候選卡也使用相同規則。偏弱與未觀測仍可遊玩、同步，只有經最新裝備表確認核心失效時才會阻止同步。資料不足時會標示快照或舊版。
+- **「設定 → 冷門流派與自訂預設」** 可切換穩健推薦、自由探索或嚴謹上分，也能逐項移除或清空預設。點選流派旁的 **「設為預設」**，即可為該英雄與模式保留喜愛的玩法。
+
+| 推薦方式 | 對戰流派列 | 海克斯轉換 |
+| --- | --- | --- |
+| 穩健推薦（預設） | 顯示強勢、可用及已選流派，按「更多玩法」展開其餘選項 | 缺乏可靠流派時提供轉換裝備與風險提示 |
+| 自由探索 | 直接展開所有流派 | 可依海克斯或陣容轉入娛樂玩法 |
+| 嚴謹上分 | 收起偏弱、娛樂玩法，保留本場已選或已投入的路線 | 只自動推薦有足夠證據的流派 |
 
 ### 3. 412 組量化隊伍技能連招 ＆ 板凳換角最優解
 - **精確出招次序與時間差**：選角與對戰即時計算最多四步的團隊連招時間軸（以進場或命中為 `T+0.00s`，負值代表提前掛球／預埋陷阱），並以 **122/122 Riot Wiki 實時技能模板** 核對施法時間、彈道與控制秒數。
@@ -74,10 +85,10 @@
 - **遊戲視窗設定**：請在《英雄聯盟》局內設定 → 影像 → 視窗模式選用 **「無邊框視窗 (Borderless)」**（獨佔全螢幕無法顯示置頂透明浮窗及擷取畫面）
 
 ### 方式 A：安裝版（推薦）
-1. 前往 [Releases 最新版本](https://github.com/Kinfxhk/riftzero/releases/latest) 下載 **`RiftZero_2.4.0_x64-setup.exe`**。
+1. 前往 [Releases 最新版本](https://github.com/Kinfxhk/riftzero/releases/tag/v2.5.0) 下載 **`RiftZero_2.5.0_x64-setup.exe`**。
 2. （建議）下載同頁的 `SHA256SUMS.txt`，於 PowerShell 核對雜湊值：
    ```powershell
-   Get-FileHash .\RiftZero_2.4.0_x64-setup.exe -Algorithm SHA256
+   Get-FileHash .\RiftZero_2.5.0_x64-setup.exe -Algorithm SHA256
    ```
 3. 執行安裝程式即可自動建立桌面與開始功能表捷徑（安裝於目前使用者目錄 `%LOCALAPPDATA%\RiftZero`，無需系統管理員權限）。
 
@@ -85,7 +96,7 @@
 > 目前發佈檔尚未購買商業程式碼簽署憑證。若 Windows Defender SmartScreen 顯示「Windows 已保護您的電腦」，確認檔案來自本倉庫 Releases 且 SHA-256 吻合後，點選 **「其他資訊」 → 「仍要執行」** 即可繼續安裝。
 
 ### 方式 B：可攜免安裝版（Portable ZIP）
-1. 前往 [Releases 最新版本](https://github.com/Kinfxhk/riftzero/releases/latest) 下載 **`RiftZero-v2.4.0-Windows-x64.zip`**。
+1. 前往 [Releases 最新版本](https://github.com/Kinfxhk/riftzero/releases/tag/v2.5.0) 下載 **`RiftZero-v2.5.0-Windows-x64.zip`**。
 2. 解壓縮至任意資料夾（例如 `D:\Tools\RiftZero`），直接執行 `riftzero.exe`。
 
 ### 前置設定（首次使用只需做一次）
@@ -131,7 +142,7 @@
   - [OP.GG](https://lol-api-champion.op.gg/api/global/champions/aram)：隨機單中 450 出裝、符文、起手裝與技能。
   - [Data Dragon](https://ddragon.leagueoflegends.com/api/versions.json) ＆ [CommunityDragon](https://raw.communitydragon.org/latest/game/maps/modespecificdata/kiwi.bin.json)：官方裝備／符文／圖示與 KIWI 機制標籤、多語卡名。
   - [League Wiki](https://wiki.leagueoflegends.com/en-us/Module:ChampionData/data?action=raw)：ARAM 平衡修正與 200+ 技能模板數值覆核（[spells.json](src-tauri/src/combos/spells.json)、[offmeta.json](src-tauri/src/advisor/offmeta.json)）。
-- **離線快照**：內附完整 16.24.6 本機快照（173 位英雄、244 張 KIWI 卡、81 套黑科技圖示），無網路或首次開啟仍可正常運作。
+- **離線快照**：內附 16.24.6 本機快照（173 位英雄、244 張 KIWI 卡、16 份英雄詳情與 81 套黑科技配置），無網路或首次開啟仍可正常運作。
 - **零侵入安全原則**：
   - 僅使用本機 LCU REST / WebSocket（固定 `127.0.0.1` 並以公開 Riot 根憑證驗證 TLS）、Live Client (`127.0.0.1:2999`) 與本機 Windows WinRT OCR。
   - **絕不**讀取遊戲記憶體、**絕不**注入 DLL、**絕不**模擬鍵鼠巨集、**絕不**上傳或保存任何遊戲截圖。

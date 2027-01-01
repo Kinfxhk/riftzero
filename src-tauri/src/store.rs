@@ -13,6 +13,8 @@ use tokio::sync::Mutex;
 #[derive(Serialize, Deserialize, Clone)]
 #[serde(default)]
 pub struct Config {
+    pub offmeta_policy: String,
+    pub custom_styles: std::collections::BTreeMap<String, String>,
     pub folder: String,
     pub flash: String,
     pub auto_sync: bool,
@@ -36,6 +38,8 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Self {
+            offmeta_policy: "balanced".into(),
+            custom_styles: Default::default(),
             folder: String::new(),
             flash: "F".into(),
             auto_sync: true,
@@ -112,6 +116,13 @@ impl Cache {
             locks: Mutex::default(),
         })
     }
+    pub async fn stale(&self, file: &str) -> bool {
+        let lock = self.locks.lock().await.get(file).cloned();
+        if let Some(lock) = lock {
+            return lock.lock().await.is_some();
+        }
+        false
+    }
     pub async fn get(&self, file: &str, url: &str, ttl: u64, valid: fn(&Value) -> bool) -> Value {
         let lock = self
             .locks
@@ -178,6 +189,8 @@ mod tests {
     fn legacy_overlay_defaults() {
         let c: Config =
             serde_json::from_str(r#"{"flash":"D","shop_hud":false,"hud_key":"Alt+M"}"#).unwrap();
+        assert_eq!(c.offmeta_policy, "balanced");
+        assert!(c.custom_styles.is_empty());
         assert!(!c.shop_hud);
         assert_eq!(c.hud_key, "Alt+M");
         assert_eq!(c.overlay_mode, "smart");

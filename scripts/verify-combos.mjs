@@ -56,7 +56,7 @@ async function fetchRaw(page) {
       const response = await fetch(url, {
         headers: {
           "User-Agent":
-            "RiftZero-SpellCheck/2.4",
+            "RiftZero-SpellCheck/2.5",
         },
         signal: AbortSignal.timeout(15000),
       });

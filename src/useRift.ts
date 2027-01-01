@@ -91,6 +91,7 @@ export function useRift() {
     [offerSize, setSize] = useState(3);
   const [offmetaIndex, setOffmetaIndex] = useState<OffmetaRow[]>([]);
   const [choice, setChoice] = useState<{ scope: string; style: StyleChoice }>();
+  const [browseChoice, setBrowseChoice] = useState<typeof choice>();
   const [evaluated, setEvaluated] = useState("");
   const [analysis, setAnalysis] = useState<Analysis>(empty),
     [detail, setDetail] = useState<Detail>(),
@@ -377,18 +378,37 @@ export function useRift() {
     scope,
     style: selectedStyle,
     team,
-  } = styleParams(game, current, activeMode, choice);
+  } = styleParams(game, current, activeMode, browsing ? browseChoice : choice);
   useEffect(() => {
-    setChoice((old) => (old?.scope === scope ? old : undefined));
-  }, [scope]);
+    if (!browsing) setBrowseChoice(undefined);
+    if (!browsing && !lab)
+      setChoice((old) => (old?.scope === scope ? old : undefined));
+  }, [scope, browsing, lab]);
   function inspectBuild({ champId, style }: OffmetaRow) {
-    setChoice({ scope: styleParams(game, champId, mode).scope, style });
+    setBrowseChoice({ scope: styleParams(game, champId, mode).scope, style });
     setInspect(champId);
   }
   function selectStyle(style: StyleChoice) {
-    setChoice({ scope, style });
+    (browsing ? setBrowseChoice : setChoice)({ scope, style });
+  }
+  function applyToMatch() {
+    if (
+      !browsing ||
+      game.phase === "idle" ||
+      current !== game.id ||
+      activeMode !== game.mode ||
+      evaluated !== signature ||
+      analysis.syncAllowed === false
+    )
+      return;
+    setChoice({ scope, style: selectedStyle });
+    setInspect(0);
+    setPage("work");
+    if (!config?.auto_sync) void act("shop");
   }
   const params = {
+    offmeta_policy: config?.offmeta_policy ?? "balanced",
+    custom_style: config?.custom_styles?.[activeMode + ":" + current],
     style: selectedStyle,
     team,
     id: current,
@@ -401,7 +421,7 @@ export function useRift() {
     crit: live ? game.crit : 0,
     speed: live ? game.speed : 0,
   };
-  const signature = JSON.stringify(params);
+  const signature = JSON.stringify([params, browsing]);
   useEffect(() => {
     setDetail(undefined);
     setAnalysis(empty);
@@ -452,7 +472,7 @@ export function useRift() {
     pinned,
   );
   const shopPayload =
-    live && db && steps.length
+    live && evaluated === signature && db && steps.length
       ? shopData(db, game, steps, analysis, state === "pill", config?.hud_key)
       : null;
   if (shopPayload) {
@@ -504,6 +524,7 @@ export function useRift() {
     !demo &&
     config?.auto_sync &&
     frame.connected &&
+    analysis.syncAllowed !== false &&
     evaluated === signature &&
     analysis.build.path.length &&
     !pending
@@ -641,6 +662,8 @@ export function useRift() {
     teamPlan,
     inspect,
     inspectBuild,
+    applyToMatch,
+    evaluated: evaluated === signature,
     offmetaIndex,
     setInspect,
     current,

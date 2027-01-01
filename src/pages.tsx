@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import {
   ArrowLeft,
@@ -26,10 +26,20 @@ import {
   text,
   tier,
   type Config,
+  type StyleHealth,
+  type StyleId,
+  modeName,
   categories,
   type Champ,
 } from "./domain";
-import { BuildPanel, Hero, ModeToggle, Picks, PlaystyleSelector } from "./work";
+import {
+  HealthBadge,
+  BuildPanel,
+  Hero,
+  ModeToggle,
+  Picks,
+  PlaystyleSelector,
+} from "./work";
 import type { Ready } from "./useRift";
 function Trios({ u }: { u: Ready }) {
   return (
@@ -222,7 +232,12 @@ export function Lab({ u }: { u: Ready }) {
             <h2>動態出裝</h2>
             <button
               className="primary"
-              disabled={u.pending || !u.b?.core.length}
+              disabled={
+                u.pending ||
+                !u.b?.core.length ||
+                u.analysis.syncAllowed === false ||
+                u.evaluated === false
+              }
               onClick={() => void u.act("shop")}
             >
               <RefreshCw />
@@ -245,7 +260,16 @@ export function Lab({ u }: { u: Ready }) {
 }
 const filters = { all: "全部英雄", tech: "黑科技總覽", ...categories };
 type Filter = keyof typeof filters;
-export function Explorer({
+type Summary = Record<number, Partial<Record<StyleId, StyleHealth>>>;
+const byHealth = {
+  all: "全部",
+  recommended: "本版推薦",
+  weak: "偏弱慎選",
+  unobserved: "娛樂實驗",
+};
+type HealthFilter = keyof typeof byHealth;
+
+export function LazyExplorer({
   u,
   filter,
   champs,
@@ -254,11 +278,127 @@ export function Explorer({
   filter: Exclude<Filter, "all">;
   champs: Champ[];
 }) {
-  const allowed = new Set(champs.map((c) => c.id));
-  const builds = u.offmetaIndex.filter(
-    (b) =>
-      allowed.has(b.champId) && (filter === "tech" || b.category === filter),
+  const [health, setHealth] = useState<Summary>({});
+  const [selected, setSelected] = useState<HealthFilter>("all");
+  const container = useRef<HTMLDivElement>(null);
+  const ids = [
+    ...new Set(
+      u.offmetaIndex
+        .filter(
+          (b) =>
+            champs.some((c) => c.id === b.champId) &&
+            (filter === "tech" || filter === b.category),
+        )
+        .map((b) => b.champId),
+    ),
+  ].join(",");
+  useEffect(() => {
+    setHealth({});
+    if (!ids) return;
+    const session = crypto.randomUUID();
+    const call = (action: string, ids: number[]) =>
+      invoke<Summary>("health_cache", { mode: u.mode, session, action, ids });
+    let alive = true;
+    let running = 0;
+    const requested = new Set<number>();
+    const visible = new Set<Element>();
+    const pump = () => {
+      if (!alive) return;
+      for (const row of visible) {
+        if (running >= 2) return;
+        const id = Number(row.getAttribute("data-champ"));
+        if (!row.isConnected || requested.has(id)) continue;
+        requested.add(id);
+        running++;
+        void call("load", [id])
+          .then((result) => {
+            if (alive) setHealth((old) => ({ ...old, ...result }));
+          })
+          .catch(() => {
+            if (alive) setHealth((old) => ({ ...old, [id]: {} }));
+          })
+          .finally(() => {
+            running--;
+            pump();
+          });
+      }
+    };
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) visible.add(entry.target);
+        else visible.delete(entry.target);
+      }
+      pump();
+    });
+    // Read existing summaries without requesting details. Observe only uncached rows.
+    void call("cached", ids.split(",").map(Number))
+      .then((result) => {
+        if (!alive) return;
+        setHealth(result);
+        Object.keys(result).forEach((id) => requested.add(+id));
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (alive)
+          container.current
+            ?.querySelectorAll("[data-champ]")
+            .forEach((row) => observer.observe(row));
+      });
+    return () => {
+      alive = false;
+      observer.disconnect();
+      void call("cancel", []).catch(() => {});
+    };
+  }, [ids, u.db, u.mode, filter]);
+  return (
+    <>
+      <div className="playstyle-options" role="group" aria-label="版本表現">
+        {(Object.keys(byHealth) as HealthFilter[]).map((key) => (
+          <button
+            key={key}
+            aria-pressed={selected === key}
+            onClick={() => setSelected(key)}
+          >
+            {byHealth[key]}
+          </button>
+        ))}
+      </div>
+      <div ref={container}>
+        <Explorer
+          u={u}
+          filter={filter}
+          champs={champs}
+          health={health}
+          selected={selected}
+        />
+      </div>
+    </>
   );
+}
+export function Explorer({
+  u,
+  filter,
+  champs,
+  health = {},
+  selected = "all",
+}: {
+  health?: Summary;
+  selected?: HealthFilter;
+  u: Ready;
+  filter: Exclude<Filter, "all">;
+  champs: Champ[];
+}) {
+  const allowed = new Set(champs.map((c) => c.id));
+  const builds = u.offmetaIndex.filter((b) => {
+    if (!allowed.has(b.champId) || (filter !== "tech" && b.category !== filter))
+      return false;
+    const h = health[b.champId]?.[b.style];
+    return (
+      selected === "all" ||
+      !health[b.champId] ||
+      (selected === "recommended" ? h?.autoEligible : h?.status === selected)
+    );
+  });
   return (
     <div className="tech-list">
       {builds.length === 0 && <p className="muted">沒有符合篩選條件的流派</p>}
@@ -266,23 +406,39 @@ export function Explorer({
         const c = u.db.champ[b.champId];
         return (
           <button
+            data-champ={b.champId}
             key={b.champId + "/" + b.style}
+            disabled={selected !== "all" && !health[b.champId]}
             onClick={() => u.inspectBuild(b)}
           >
-            <span className="row">
-              <Icon data={c} size={40} />
-              {c.name}
-            </span>
-            <span>
-              <strong>{b.title}</strong>
-              <small className="tech-tag">{categories[b.category]}</small>
-            </span>
-            <span className="row">
-              {b.core.slice(0, 3).map((id) => (
-                <Icon key={id} data={u.db.item[id]} square size={24} />
-              ))}
-            </span>
-            <span className="tech-description">{b.scalingNote}</span>
+            {selected !== "all" && !health[b.champId] ? (
+              <span className="row">{c.name} · 待評估</span>
+            ) : (
+              <>
+                <span className="row">
+                  <Icon data={c} size={40} />
+                  {c.name}
+                </span>
+                <span>
+                  <strong>{b.title}</strong>
+                  <small className="tech-tag">{categories[b.category]}</small>
+                  {health[b.champId]?.[b.style] ? (
+                    <HealthBadge health={health[b.champId][b.style]} />
+                  ) : (
+                    <small className="muted">
+                      {" "}
+                      · {health[b.champId] ? "暫無資料" : "待評估"}
+                    </small>
+                  )}
+                </span>
+                <span className="row">
+                  {b.core.slice(0, 3).map((id) => (
+                    <Icon key={id} data={u.db.item[id]} square size={24} />
+                  ))}
+                </span>
+                <span className="tech-description">{b.scalingNote}</span>
+              </>
+            )}
           </button>
         );
       })}
@@ -465,7 +621,12 @@ export function Tiers({ u }: { u: Ready }) {
             ))}
           </div>
         ) : filter !== "all" ? (
-          <Explorer u={u} filter={filter} champs={champs} />
+          <LazyExplorer
+            key={mode + filter}
+            u={u}
+            filter={filter}
+            champs={champs}
+          />
         ) : (
           <div className="table ranking">
             <div className="thead">
@@ -679,6 +840,100 @@ function HudSettings({ u }: { u: Ready }) {
   );
 }
 
+const labels: Record<StyleId, string> = {
+  crit: "暴擊射手",
+  onhit: "攻速特效",
+  lethality: "穿甲消耗",
+  ap_burst: "AP 爆發",
+  ap_burn: "AP 灼燒",
+  tank: "護甲坦克",
+  bruiser: "鬥士續戰",
+  enchanter: "治療護盾",
+  ult_haste: "大招冷卻",
+};
+export function StyleSettings({ u }: { u: Ready }) {
+  const pins = Object.entries(u.config.custom_styles ?? {});
+  return (
+    <section className="stack">
+      <h2>
+        <Layers />
+        冷門流派與自訂預設
+      </h2>
+      <div
+        className="policy-choices"
+        role="group"
+        aria-label="冷門流派推薦方式"
+      >
+        {(
+          [
+            [
+              "balanced",
+              "穩健推薦（預設）",
+              "優先推薦本版可用流派，更多玩法可隨時展開。",
+            ],
+            [
+              "explore",
+              "自由探索",
+              "展開所有流派，允許海克斯與陣容解鎖娛樂玩法。",
+            ],
+            [
+              "strict",
+              "嚴謹上分",
+              "對戰中收起偏弱與娛樂玩法，保留已投入或釘選的路線。",
+            ],
+          ] as const
+        ).map(([policy, label, hint]) => (
+          <button
+            key={policy}
+            aria-pressed={(u.config.offmeta_policy ?? "balanced") === policy}
+            onClick={() => void u.update({ offmeta_policy: policy })}
+          >
+            {label}
+            <small>{hint}</small>
+          </button>
+        ))}
+      </div>
+      {pins.length ? (
+        <div>
+          <div className="row spread">
+            <strong>個人預設流派 · {pins.length}</strong>
+            <button onClick={() => void u.update({ custom_styles: {} })}>
+              全部清除
+            </button>
+          </div>
+          {pins.map(([key, style]) => {
+            const [mode, id] = key.split(":");
+            const name =
+              u.offmetaIndex?.find(
+                (row) => row.champId === +id && row.style === style,
+              )?.title ??
+              labels[style] ??
+              style;
+            return (
+              <div className="row spread setting" key={key}>
+                <span className="row">
+                  <small>{modeName(mode === "aram" ? "aram" : "mayhem")}</small>
+                  {u.db.champ[+id]?.name ?? id} · {name}
+                </span>
+                <button
+                  onClick={() => {
+                    const custom_styles = { ...u.config.custom_styles };
+                    delete custom_styles[key];
+                    void u.update({ custom_styles });
+                  }}
+                >
+                  移除
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <small>尚未設定個人預設流派</small>
+      )}
+    </section>
+  );
+}
 export function Settings({ u }: { u: Ready }) {
   const c = u.config;
   const [folder, setFolder] = useState(c.folder);
@@ -705,6 +960,7 @@ export function Settings({ u }: { u: Ready }) {
         <Settings2 />
         設定與診斷
       </h1>
+      <StyleSettings u={u} />
       <HudSettings u={u} />
       <div className="split settings">
         <section>

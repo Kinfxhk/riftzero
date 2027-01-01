@@ -355,6 +355,23 @@ fn effective_runes<'a>(advice: &'a V, b: &'a V) -> &'a V {
     }
 }
 
+fn checked_advice(db: &V, detail: &V, mut inputs: V, cfg: &crate::store::Config) -> Result<V> {
+    let mode = if inputs["mode"] == "aram" {
+        "aram"
+    } else {
+        "mayhem"
+    };
+    let key = format!("{mode}:{}", n(&detail["id"]));
+    inputs["offmeta_policy"] = json!(cfg.offmeta_policy);
+    inputs["custom_style"] = json!(cfg.custom_styles.get(&key));
+    let advice = advisor::analyze(db, detail, &inputs);
+    ensure!(
+        advice["syncAllowed"] == true && advice["activeStyle"]["health"]["syncAllowed"] == true,
+        "核心裝備已失效，無法同步此流派"
+    );
+    Ok(advice)
+}
+
 pub async fn perform(st: &Shared, cmd: &str, p: V) -> Result<V> {
     let id = n(&p["id"]);
     let mode = if p["mode"] == "aram" {
@@ -426,7 +443,15 @@ pub async fn perform(st: &Shared, cmd: &str, p: V) -> Result<V> {
     if !inputs["team"].is_array() && id == n(&frame["id"]) {
         inputs["team"] = frame["team"].clone();
     }
-    let advice = advisor::analyze(&db, &detail, &inputs);
+    if id == n(&frame["id"]) && matches!(s(&frame["phase"]), "select" | "live") {
+        ensure!(frame["mode"] == mode, "對戰模式已更新");
+        if frame["phase"] == "live" {
+            for k in ["owned", "ap", "speed", "crit"] {
+                inputs[k] = frame[k].clone()
+            }
+        }
+    }
+    let advice = checked_advice(&db, &detail, inputs, &cfg)?;
     // A delayed champ-select auto request must never undo a newer manual shop choice.
     if matches!(cmd, "pivot" | "shop")
         || auto && cfg.auto_sync && writes.shop != p["generation"].as_u64()
@@ -555,5 +580,44 @@ mod tests {
         assert_eq!(v["id"], 222);
         assert_eq!(v["bench"], json!([99]));
         assert_eq!(v["team"], json!([54]))
+    }
+
+    #[test]
+    fn backend_uses_saved_preferences_and_blocks_removed_cores() {
+        let seed = crate::snapshot();
+        let mut db = seed["db"].clone();
+        db["catalogLive"] = json!(true);
+        let d = &seed["details"]["22"];
+        let mut cfg = crate::store::Config::default();
+        cfg.custom_styles
+            .insert("mayhem:22".into(), "ult_haste".into());
+        let pinned = checked_advice(&db, d, json!({"custom_style":"crit"}), &cfg).unwrap();
+        assert_eq!(pinned["activeStyle"]["id"], "ult_haste");
+        assert_ne!(
+            checked_advice(&db, d, json!({"mode":"aram"}), &cfg).unwrap()["activeStyle"]["id"],
+            "ult_haste"
+        );
+        cfg.custom_styles.clear();
+        assert_eq!(
+            checked_advice(&db, d, json!({}), &cfg).unwrap()["activeStyle"]["id"],
+            "crit"
+        );
+        let p = json!({"style":"ult_haste"});
+        db["item"].as_object_mut().unwrap().remove("6696");
+        let a = checked_advice(&db, d, p.clone(), &cfg).unwrap();
+        assert!(!ids(&a["build"]["late"]).contains(&6696));
+        db["item"].as_object_mut().unwrap().remove("4005");
+        let invalid = advisor::analyze(&db, d, &p);
+        assert_eq!(invalid["activeStyle"]["health"]["status"], "invalid");
+        assert_eq!(invalid["syncAllowed"], false);
+        assert!(checked_advice(&db, d, p.clone(), &cfg).is_err());
+        cfg.custom_styles
+            .insert("mayhem:22".into(), "ult_haste".into());
+        assert_ne!(
+            checked_advice(&db, d, json!({}), &cfg).unwrap()["activeStyle"]["id"],
+            "ult_haste"
+        );
+        db["catalogLive"] = json!(false);
+        assert!(checked_advice(&db, d, p, &cfg).is_ok());
     }
 }

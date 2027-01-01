@@ -227,6 +227,12 @@ pub async fn load(c: &Cache) -> (V, V) {
         &a, &b, &d, &e, &versions, &champ, &items, &runes, &spells, &op, &w, &kiwi, &cherry,
     ]);
     aliases(&mut result, &cn, &en);
+    result["gamePatch"] = man["gamePatch"].clone();
+    result["mayhemStale"] = json!(c.stale("config").await);
+    if c.stale("versions").await {
+        result["catalogLive"] = json!(false);
+        result["catalogStale"] = json!(true);
+    }
     (man, result)
 }
 fn aliases(db: &mut V, cn: &V, en: &V) {
@@ -259,7 +265,9 @@ fn item_row(key: &str, dd: &V, gg: &V, cdn: &str) -> V {
         "icon":gg["iconUrl"].as_str().unwrap_or(&url),
         "fallback":url,
         "price":gg["priceTotal"].as_u64().or(dd["gold"]["total"].as_u64()),
-        "from":ids(if gg["from"].is_array() {&gg["from"]} else {&dd["from"]}),
+        "from":ids(if dd.is_object() {&dd["from"]} else {&gg["from"]}),
+        "ha":dd["maps"]["12"]!=false,"purchasable":dd["gold"]["purchasable"]!=false,
+        "inStore":dd["inStore"]!=false,"special":dd["specialRecipe"].as_u64(),
         "tags":tags,
         "crit":dd["stats"]["FlatCritChanceMod"]
     });
@@ -298,6 +306,8 @@ fn catalog(
     let cdn = format!("{DD}/cdn/{ver}/img");
     let mut out = json!({"patch":a["dataVersion"],"dd":ver,"champ":{},"aug":{},"item":{},"spell":{},"rune":{}});
     let dd_champs = &champ["data"];
+    let live = object(&items["data"]);
+    out["catalogLive"] = json!(live);
     for x in list(&a["data"]) {
         let id = n(&x["id"]).to_string();
         let key = s(&x["alias"]);
@@ -351,14 +361,14 @@ fn catalog(
     }
     if let Some(rows) = items["data"].as_object() {
         for (key, x) in rows {
-            if x["maps"]["12"] != true {
-                continue;
-            }
             out["item"][key] = item_row(key, x, &V::Null, &cdn);
         }
     }
     for x in list(&d["data"]) {
         let key = n(&x["id"]).to_string();
+        if live && !items["data"][&key].is_object() {
+            continue;
+        }
         out["item"][&key] = item_row(&key, &items["data"][&key], x, &cdn);
     }
     if let Some(rows) = spells["data"].as_object() {
@@ -541,18 +551,28 @@ pub fn detail(gg: &V, op: &V, champ: &V) -> V {
         stats[n(&a["id"]).to_string()] = json!({"winRate":st["winRate"],"games":st["games"],"rank":st["rank"],"total":st["total"],"tier":st["tier"],"pickRate":st["pickRate"]})
     }
     let trios=list(&gg["augmentTrios"]).iter().filter(|r|ids(&r["augmentIds"]).len()==3).map(|r|json!({"ids":r["augmentIds"],"games":r["stats"]["games"],"wr":r["stats"]["winRate"]})).collect::<Vec<_>>();
-    json!({"id":champ["id"],"stats":stats,"items":items,"trios":trios,"aram":build(gg,op,false,champ),"mayhem":build(gg,op,true,champ),"patch":gg["dataVersion"]})
+    let mut aram = build(gg, op, false, champ);
+    aram["coreSets"]=V::Array(list(&op["data"]["core_items"]).iter().map(|x|{
+        json!({"ids":ids(&x["ids"]),"play":x["play"],"win":x["win"],"pick_rate":x["pick_rate"]})
+    }).collect());
+    aram["roles"] = op["data"]["summary"]["roles"].clone();
+    aram["opPatch"] = op["meta"]["version"].clone();
+    json!({"id":champ["id"],"stats":stats,"items":items,"trios":trios,"aram":aram,"mayhem":build(gg,op,true,champ),"patch":gg["dataVersion"]})
 }
-pub async fn fetch_detail(cache: &Cache, man: &V, champ: &V) -> V {
+pub async fn fetch_detail(cache: &Cache, man: &V, champ: &V, background: bool) -> V {
     let id = n(&champ["id"]);
     let path = format!("champions/{id}");
     let opid = format!("op-{id}");
     let url = format!("{OP}/{id}/none");
-    let (gg, op) = tokio::join!(
-        asset(cache, man, &path),
-        cache.get(&opid, &url, 21600, |x| object(&x["data"]["summary"]))
-    );
-    detail(
+    let gg = asset(cache, man, &path);
+    let op = cache.get(&opid, &url, 21600, |x| object(&x["data"]["summary"]));
+    // One HTTP operation per background worker. Foreground requests retain parallel I/O.
+    let (gg, op) = if background {
+        (gg.await, op.await)
+    } else {
+        tokio::join!(gg, op)
+    };
+    let mut value = detail(
         if n(&gg["championId"]) == id {
             &gg
         } else {
@@ -564,7 +584,9 @@ pub async fn fetch_detail(cache: &Cache, man: &V, champ: &V) -> V {
             &V::Null
         },
         champ,
-    )
+    );
+    value["aram"]["stale"] = json!(cache.stale(&opid).await);
+    value
 }
 #[cfg(test)]
 mod tests {
@@ -690,10 +712,76 @@ mod tests {
         ] {
             details[id] = detail(&json(id), &json(&format!("op{id}")), &db["champ"][id])
         }
+        db["catalogLive"] = json!(false);
         crate::store::atomic(
             std::path::Path::new("snapshot.json"),
             &serde_json::to_vec(&json!({"db":db,"details":details})).unwrap(),
         )
         .unwrap();
+    }
+    #[test]
+    fn check_patch_fixtures() {
+        let op = json!({"meta":{"version":"16.24"},"data":{"summary":{"roles":[{"name":"MAGE","stats":{"play":1500,"win_rate":0.51}}]},"core_items":[{"ids":[1,2,3],"play":400,"win":200,"pick_rate":0.2},{"ids":[3,4,5],"play":300,"win":120,"pick_rate":0.1}]}});
+        let d = detail(&V::Null, &op, &json!({"id":22}));
+        assert_eq!(d["aram"]["coreSets"], op["data"]["core_items"]);
+        assert_eq!(d["aram"]["roles"], op["data"]["summary"]["roles"]);
+        assert_eq!(d["aram"]["opPatch"], op["meta"]["version"]);
+        let Ok(dir) = std::env::var("RZ_HEALTH_FIXTURES") else {
+            return;
+        };
+        let read = |file: &str| {
+            serde_json::from_slice::<V>(&std::fs::read(format!("{dir}/{file}.json")).unwrap())
+                .unwrap()
+        };
+        let mut db = crate::snapshot()["db"].clone();
+        db["catalogLive"] = json!(true);
+        db["item"] = json!({});
+        for (key, row) in read("dd")["data"].as_object().unwrap() {
+            db["item"][key] = item_row(key, row, &V::Null, "");
+        }
+        for build in list(&crate::advisor::offmeta::index()) {
+            let d = json!({"id":build["champId"]});
+            let a = crate::advisor::analyze(&db, &d, &json!({"style":build["style"]}));
+            assert_eq!(a["syncAllowed"], true, "{build}");
+        }
+        let op = read("op22");
+        for id in ["22", "54", "29", "35", "236", "21", "222"] {
+            let gg = read(id);
+            let det = detail(
+                &gg,
+                if id == "22" { &op } else { &V::Null },
+                &db["champ"][id],
+            );
+            for mode in if id == "22" {
+                vec!["mayhem", "aram"]
+            } else {
+                vec!["mayhem"]
+            } {
+                let a = crate::advisor::analyze(&db, &det, &json!({"mode":mode}));
+                assert_eq!(a["activeStyle"]["health"]["freshness"], "live");
+                if gg["dataVersion"] == "16.24.6" {
+                    let expected = match id {
+                        "54" => "tank",
+                        "21" | "35" => "ap_burn",
+                        _ => "crit",
+                    };
+                    assert_eq!(a["activeStyle"]["id"], expected);
+                }
+                println!(
+                    "{id} {mode} {:?} {}",
+                    a["activeStyle"]["label"],
+                    list(&a["playstyles"])
+                        .iter()
+                        .map(|r| format!(
+                            "{} {} {:.3}",
+                            s(&r["label"]),
+                            s(&r["health"]["status"]),
+                            f(&r["recommendationScore"])
+                        ))
+                        .collect::<Vec<_>>()
+                        .join(" / ")
+                );
+            }
+        }
     }
 }

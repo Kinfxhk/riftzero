@@ -108,7 +108,24 @@ export type OffmetaRow = {
   scalingNote: string;
 };
 export type StyleChoice = StyleId | "auto";
+export type StyleHealth = {
+  status: "strong" | "viable" | "weak" | "unobserved" | "invalid";
+  label: string;
+  summary: string;
+  freshness: "live" | "snapshot" | "stale";
+  patch: string;
+  queue: 450 | 2400;
+  autoEligible: boolean;
+  syncAllowed: boolean;
+  deltaBest: number | null;
+  deltaBaseline: number | null;
+  estimatedWr: number | null;
+  effectiveGames: number;
+};
 export type Playstyle = {
+  health?: StyleHealth;
+  recommendationScore?: number | null;
+  conversion?: boolean;
   id: StyleId;
   label: string;
   category?: OffmetaRow["category"];
@@ -146,6 +163,7 @@ export type Card = {
   total?: number;
 };
 export type Analysis = {
+  syncAllowed?: boolean;
   playstyles?: Playstyle[];
   activeStyle?: Pick<Playstyle, "id" | "label"> &
     Partial<Playstyle> & {
@@ -253,6 +271,8 @@ export function comboMetric(c: Combo) {
 export const signed = (n: number) => (n > 0 ? "+" : "") + n.toFixed(2);
 
 export type Config = {
+  offmeta_policy: "balanced" | "explore" | "strict";
+  custom_styles: Record<string, StyleId>;
   folder: string;
   flash: string;
   auto_sync: boolean;

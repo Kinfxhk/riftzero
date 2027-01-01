@@ -30,6 +30,27 @@ use tauri_plugin_global_shortcut::GlobalShortcutExt;
 use tokio::sync::{Mutex, RwLock};
 type App = tauri::AppHandle;
 type Details = HashMap<u64, (Instant, Arc<V>)>;
+#[derive(Hash, Eq, PartialEq)]
+struct HealthKey {
+    queue: u32,
+    patch: String,
+    version: String,
+    id: u64,
+    catalog: String,
+    algorithm: u8,
+}
+impl HealthKey {
+    fn new(db: &V, id: u64, mayhem: bool) -> Self {
+        Self {
+            queue: if mayhem { 2400 } else { 450 },
+            patch: s(&db["gamePatch"]).into(),
+            version: s(&db["patch"]).into(),
+            id,
+            catalog: format!("{}-{}", s(&db["dd"]), db["catalogLive"]),
+            algorithm: 1,
+        }
+    }
+}
 struct Shared {
     dir: PathBuf,
     cache: Cache,
@@ -38,6 +59,10 @@ struct Shared {
     db: RwLock<Arc<V>>,
     manifest: RwLock<Arc<V>>,
     details: RwLock<Details>,
+    health: RwLock<HashMap<HealthKey, (Instant, V)>>,
+    loading: Mutex<HashMap<u64, Arc<Mutex<()>>>>,
+    explorer: tokio::sync::watch::Sender<String>,
+    workers: tokio::sync::Semaphore,
     frame: RwLock<V>,
     // Serialize writes and retain manual overrides until the selection changes.
     writes: Mutex<engine::ManualWrites>,
@@ -57,11 +82,19 @@ fn snapshot() -> &'static serde_json::Value {
 }
 impl Shared {
     async fn detail(&self, id: u64) -> Arc<V> {
+        self.load_detail(id, false).await
+    }
+    async fn load_detail(&self, id: u64, background: bool) -> Arc<V> {
+        let lock = self.loading.lock().await.entry(id).or_default().clone();
+        let _loading = lock.lock().await;
         if self.demo.load(Ordering::Acquire) && snapshot()["details"][id.to_string()].is_object() {
-            return Arc::new(snapshot()["details"][id.to_string()].clone());
+            let mut d = snapshot()["details"][id.to_string()].clone();
+            d["mayhemOffline"] = json!(true);
+            d["aram"]["offline"] = json!(true);
+            return Arc::new(d);
         }
         if let Some((t, d)) = self.details.read().await.get(&id)
-            && t.elapsed().as_secs() < if object_stats(d) { 1800 } else { 90 }
+            && *t > Instant::now()
         {
             return d.clone();
         }
@@ -70,25 +103,49 @@ impl Shared {
         if man.is_null() {
             man = Arc::new(data::manifest(&self.cache).await)
         }
-        let mut v = data::fetch_detail(&self.cache, &man, &db["champ"][id.to_string()]).await;
+        let mut v =
+            data::fetch_detail(&self.cache, &man, &db["champ"][id.to_string()], background).await;
         let bundled = &snapshot()["details"][id.to_string()];
         if bundled.is_object() {
-            if !object_stats(&v) {
+            if !object_stats(&v) && list(&v["items"]).is_empty() {
                 for k in ["stats", "trios", "items", "mayhem", "patch"] {
                     v[k] = bundled[k].clone()
                 }
+                v["mayhemOffline"] = json!(true);
                 v["offline"] = json!(true)
             }
             if list(&v["aram"]["core"]).is_empty() {
+                let data = v["aram"].take();
                 v["aram"] = bundled["aram"].clone();
+                for key in ["roles", "coreSets", "opPatch", "stale"] {
+                    if !data[key].is_null() {
+                        v["aram"][key] = data[key].clone()
+                    }
+                }
+                v["aram"]["offline"] = json!(true);
                 v["offline"] = json!(true)
             }
         }
+        let current = self.db.read().await;
+        if !Arc::ptr_eq(&db, &*current) {
+            return Arc::new(v);
+        }
+        let ttl =
+            if object_stats(&v) && v["offline"] != true && !list(&v["aram"]["core"]).is_empty() {
+                1800
+            } else {
+                90
+            };
+        let expires = Instant::now() + std::time::Duration::from_secs(ttl);
+        for mayhem in [true, false] {
+            let summary = advisor::health_summary(&db, &v, mayhem);
+            self.health
+                .write()
+                .await
+                .insert(HealthKey::new(&db, id, mayhem), (expires, summary));
+        }
         let d = Arc::new(v);
-        self.details
-            .write()
-            .await
-            .insert(id, (Instant::now(), d.clone()));
+        self.details.write().await.insert(id, (expires, d.clone()));
         d
     }
 }
@@ -106,7 +163,11 @@ async fn refresh(app: App) {
             fallback.push(k)
         }
     }
+    let live_items = db["catalogLive"] == true || db["catalogStale"] == true;
     for k in ["champ", "aug", "item", "rune", "spell"] {
+        if k == "item" && live_items {
+            continue;
+        }
         if let Some(rows) = db[k].as_object_mut() {
             for (id, row) in rows {
                 let original = &seed[k][id];
@@ -127,8 +188,12 @@ async fn refresh(app: App) {
     }
     db["fallback"] = json!(fallback);
     *st.manifest.write().await = Arc::new(m);
-    *st.db.write().await = Arc::new(db);
-    st.details.write().await.clear();
+    {
+        let mut current = st.db.write().await;
+        *current = Arc::new(db);
+        st.details.write().await.clear();
+        st.health.write().await.clear();
+    }
     let _ = app.emit_to("main", "refresh", ());
 }
 #[tauri::command]
@@ -151,6 +216,62 @@ async fn catalog(state: State<'_, Shared>) -> Result<Arc<V>, String> {
 #[tauri::command]
 async fn detail(state: State<'_, Shared>, id: u64) -> Result<Arc<V>, String> {
     Ok(state.detail(id).await)
+}
+#[tauri::command]
+async fn health_cache(
+    state: State<'_, Shared>,
+    mode: String,
+    session: String,
+    ids: Vec<u64>,
+    action: String,
+) -> Result<V, String> {
+    // A browse session owns only its own cancellation signal. Dropping a worker
+    // drops its pending request, without interrupting any foreground evaluation.
+    if action == "cancel" {
+        state.explorer.send_if_modified(|current| {
+            if *current == session {
+                current.clear();
+                true
+            } else {
+                false
+            }
+        });
+        return Ok(V::Null);
+    }
+    let mayhem = mode == "mayhem";
+    let db = state.db.read().await.clone();
+    let mut result = json!({});
+    if action == "cached" {
+        state.explorer.send_replace(session);
+        let cache = state.health.read().await;
+        for id in ids {
+            if let Some((until, summary)) = cache.get(&HealthKey::new(&db, id, mayhem))
+                && *until > Instant::now()
+            {
+                result[id.to_string()] = summary.clone();
+            }
+        }
+        return Ok(result);
+    }
+    let mut cancel = state.explorer.subscribe();
+    if *cancel.borrow() != session {
+        return Ok(result);
+    }
+    let id = *ids.first().ok_or("缺少英雄")?;
+    if !db["champ"][id.to_string()].is_object() {
+        return Err("找不到英雄".into());
+    }
+    tokio::select! {
+        biased;
+        _=cancel.changed()=>{},
+        summary=async {
+            let _permit=state.workers.acquire().await.expect("explorer semaphore");
+            let d=state.load_detail(id,true).await;
+            let cache=state.health.read().await;
+            cache.get(&HealthKey::new(&db,id,mayhem)).map(|(_,v)|v.clone()).unwrap_or_else(||advisor::health_summary(&db,&d,mayhem))
+        }=>result[id.to_string()]=summary,
+    }
+    Ok(result)
 }
 #[tauri::command]
 async fn evaluate(state: State<'_, Shared>, p: V) -> Result<V, String> {
@@ -254,6 +375,7 @@ fn main() {
     let config = Config::read(&dir);
     let mut db = snapshot()["db"].clone();
     db["fallback"] = json!(["snapshot"]);
+    db["catalogLive"] = json!(false);
     let cache = Cache::new(dir.join("cache")).expect("cache directory");
     let local = lcu::local_http().expect("local TLS client");
     let shared = Shared {
@@ -263,6 +385,10 @@ fn main() {
         db: RwLock::new(Arc::new(db)),
         manifest: Default::default(),
         details: Default::default(),
+        health: Default::default(),
+        loading: Default::default(),
+        explorer: tokio::sync::watch::channel(String::new()).0,
+        workers: tokio::sync::Semaphore::new(2),
         local,
         frame: RwLock::new(json!({"phase":"idle","id":0,"mode":"mayhem"})),
         demo: AtomicBool::new(false),
@@ -398,8 +524,21 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            ui_error, bootstrap, catalog, detail, evaluate, team_plan, action, save, demo,
-            export_log, scan, hud, read_hud, key
+            ui_error,
+            bootstrap,
+            catalog,
+            detail,
+            health_cache,
+            evaluate,
+            team_plan,
+            action,
+            save,
+            demo,
+            export_log,
+            scan,
+            hud,
+            read_hud,
+            key
         ])
         .run(tauri::generate_context!())
         .expect("RiftZero startup");

@@ -3,6 +3,7 @@ use crate::data::*;
 use serde_json::json;
 use std::collections::HashSet;
 mod affinity;
+mod health;
 pub(crate) mod offmeta;
 mod styles;
 use StyleId::*;
@@ -141,6 +142,7 @@ struct Context<'a> {
     mayhem: bool,
     speed: f64,
     manual: Option<StyleId>,
+    prefs: Preferences,
 }
 impl<'a> Context<'a> {
     fn new(db: &'a V, det: &'a V, p: &V) -> Self {
@@ -171,7 +173,12 @@ impl<'a> Context<'a> {
         let styles = derive_playstyles(db, det, champ, mayhem);
         let commitment = commitment(db, &owned, &styles);
         let manual = StyleId::parse(s(&p["style"]));
+        let prefs = Preferences {
+            pin: StyleId::parse(s(&p["custom_style"])),
+            explore: p["offmeta_policy"] == "explore",
+        };
         let active = Resolution {
+            prefs,
             champ,
             styles: &styles,
             owned: commitment,
@@ -213,6 +220,7 @@ impl<'a> Context<'a> {
             commitment,
             mayhem,
             manual,
+            prefs,
             speed: f(&p["speed"]),
         }
     }
@@ -353,7 +361,10 @@ impl<'a> Context<'a> {
             conflict = Some("轉換方向互斥");
             score -= 40.
         }
-        let route = self.styles.iter().find(|s| s.id == style);
+        let route = self
+            .styles
+            .iter()
+            .find(|s| !self.active.conversion && s.id == style);
         if route.is_some_and(|s| s.key_augments.contains(&id)) {
             score += 6.;
             notes.push("流派核心海克斯".into());
@@ -385,13 +396,25 @@ impl<'a> Context<'a> {
         json!({"id":id,"score":score.clamp(0.,100.),"tier":tier,"synergy":synergy,"notes":notes,"conflict":conflict,"trio":trio.map(|t|&t["ids"]),"games":st["games"],"rank":st["rank"],"total":st["total"]})
     }
     fn pivot(&self) -> V {
+        let mut build = self.raw_build();
+        for key in ["starter", "core", "late", "path", "boots", "counter"] {
+            if let Some(items) = build[key].as_array_mut() {
+                items.retain(|id| health::legal(self.db, n(id)));
+            }
+        }
+        build
+    }
+    fn raw_build(&self) -> V {
         let b = &self.det[if self.mayhem { "mayhem" } else { "aram" }];
         let mut plan = vec![];
         let mut notes = Vec::new();
         let keys = self.picks.iter().map(|x| key(x)).collect::<Vec<_>>();
         let has = |name: &str| keys.iter().any(|k| k == name);
         let style = self.active.id;
-        let selected = self.styles.iter().find(|x| x.id == style);
+        let selected = self
+            .styles
+            .iter()
+            .find(|x| !self.active.conversion && x.id == style);
         let mut boots = ids(&b["boots"]);
         let counter = match style {
             Tank => vec![3075, 3110, 3065, 4401],
@@ -404,21 +427,29 @@ impl<'a> Context<'a> {
         };
         // Keep situational purchase order for mainstream AP auto builds.
         // Explicit choices, conversions and hybrid recipes always keep their exact order.
+        let standard_opener = !self.mayhem
+            && selected.is_some_and(|s| s.mainstream)
+            && !list(&b["core"]).is_empty()
+            && (!selected.is_some_and(|s| s.curated)
+                || !self.active.manual && !self.active.committed);
         let situational = self.mayhem
+            && !self.active.pinned
             && !self.active.manual
             && style.ap()
             && !has("adapt")
             && selected.is_some_and(|s| !s.offmeta && s.share > 0.)
             && (has("apexinventor") || has("jeweledgauntlet"));
-        if let Some(recipe) = selected.and_then(|route| route.definition)
+        if let Some(route) = selected
+            && let Some(recipe) = route.definition
             && !situational
+            && !standard_opener
         {
-            let path = recipe.core.iter().chain(&recipe.late).collect::<Vec<_>>();
-            return json!({"starter":recipe.starter,"core":recipe.core,"late":recipe.late,"path":path,
-                "boots":recipe.boots,"skills":recipe.skills,"runes":recipe.runes,"counter":counter,
+            let path = route.core.iter().chain(&route.late).collect::<Vec<_>>();
+            return json!({"starter":recipe.starter,"core":route.core,"late":route.late,"path":path,
+                "boots":route.boots,"skills":recipe.skills,"runes":recipe.runes,"counter":counter,
                 "notes":[],"crit":self.used,"capped":self.as_capped});
         }
-        if !self.mayhem && style == self.styles[0].id && !list(&b["core"]).is_empty() {
+        if standard_opener {
             // Preserve the observed standard opener (sometimes Tear + three completed
             // items), then use only extensions and boots matching the selected style.
             plan.extend(ids(&b["core"]));
@@ -505,7 +536,7 @@ impl<'a> Context<'a> {
             }
             if !plan.is_empty()
                 || !list(&b["core"]).is_empty()
-                || !list(&self.det["items"]).is_empty()
+                || self.mayhem && !list(&self.det["items"]).is_empty()
             {
                 if selected.is_none() || plan.len() < 5 || self.as_capped {
                     plan.extend_from_slice(style.anchors());
@@ -564,33 +595,58 @@ impl<'a> Context<'a> {
                 break;
             }
         }
-        let (core, late) = path.split_at(path.len().min(3));
-        let recipe = selected.and_then(|s| s.definition);
+        let slots = if standard_opener {
+            list(&b["core"]).len()
+        } else {
+            3
+        };
+        let (core, late) = path.split_at(path.len().min(slots));
+        let recipe = selected
+            .filter(|_| !standard_opener)
+            .and_then(|s| s.definition);
         json!({"starter":recipe.map_or_else(||b["starter"].clone(),|r|json!(r.starter)),
             "skills":recipe.map_or_else(||b["skills"].clone(),|r|json!(r.skills)),
             "runes":recipe.map_or(&b["runes"],|r|&r.runes),
             "core":core,"late":late,"path":path,"boots":boots,"counter":counter,"notes":notes,"crit":self.used,"capped":self.as_capped})
     }
 
+    fn active_style(&self) -> V {
+        let mut active = if let Some(style) = self
+            .styles
+            .iter()
+            .find(|s| !self.active.conversion && s.id == self.active.id)
+        {
+            json!(style)
+        } else {
+            let label = if self.active.conversion {
+                "轉換出裝"
+            } else {
+                self.active.id.label()
+            };
+            json!({"id":self.active.id,"label":label,"conversion":self.active.conversion,
+                "curated":false,"offmeta":false,"share":0.,"winRate":null,
+                "health":health::StyleHealth::new(self.db,self.det,self.mayhem)})
+        };
+        active["mode"] = json!(if self.active.manual { "manual" } else { "auto" });
+        active["reason"] = json!(self.active.reason);
+        active
+    }
     fn route(&self, card: &'a V) -> V {
         // Clone only the compact inputs. No recursive offer evaluations or database copies.
         let mut sim = self.clone();
         sim.picks.push(card);
         sim.used += crit(card, self.ap) * self.mult;
         sim.as_capped = self.speed >= 2.4 && !sim.picks.iter().any(|p| uncaps(p));
-        let manual = if matches!(key(card).as_str(), "adapt" | "escapade") {
-            None
-        } else {
-            self.manual
-        };
         sim.active = Resolution {
+            prefs: self.prefs,
             champ: self.champ,
             styles: &self.styles,
             owned: self.commitment,
             team: &self.team,
         }
-        .resolve(&sim.picks, manual);
-        let switched = sim.active.id != self.active.id;
+        .resolve(&sim.picks, self.manual);
+        let switched =
+            sim.active.id != self.active.id || sim.active.conversion != self.active.conversion;
         let path = ids(&sim.pivot()["path"]);
         let core = path
             .iter()
@@ -605,11 +661,8 @@ impl<'a> Context<'a> {
             .map(|id| s(&self.db["item"][id.to_string()]["name"]))
             .filter(|v| !v.is_empty())
             .collect::<Vec<_>>();
-        let label = sim
-            .styles
-            .iter()
-            .find(|s| s.id == sim.active.id)
-            .map_or(sim.active.id.label(), |s| s.label);
+        let preview = sim.active_style();
+        let label = s(&preview["label"]);
         let mut summary = format!("{}{}", if switched { "轉" } else { "維持" }, label);
         if !names.is_empty() {
             summary.push_str(&format!(" · 優先{}", names.join("／")))
@@ -647,7 +700,7 @@ impl<'a> Context<'a> {
                 }
             }
         }
-        json!({"styleId":sim.active.id,"styleLabel":label,"switched":switched,
+        json!({"styleId":sim.active.id,"styleLabel":label,"health":preview["health"],"reason":sim.active.reason,"switched":switched,
             "core":core,"summary":summary,"nextTargets":targets})
     }
 }
@@ -676,6 +729,17 @@ fn verdict(cards: &[V], mut pool: Vec<f64>) -> V {
             .is_some_and(|w| w["conflict"].is_null() && f(&v["score"]) - f(&w["score"]) <= 1.5)
     });
     json!({"cards":cards,"best":best.map(|c|&c["id"]),"tie":tie,"reroll":reroll,"threshold":threshold})
+}
+pub(crate) fn health_summary(db: &V, det: &V, mayhem: bool) -> V {
+    let mut out = json!({});
+    let champ = &db["champ"][n(&det["id"]).to_string()];
+    for style in derive_playstyles(db, det, champ, mayhem)
+        .into_iter()
+        .filter(|s| s.curated)
+    {
+        out[s(&json!(style.id))] = json!(style.health);
+    }
+    out
 }
 pub fn analyze(db: &V, det: &V, p: &V) -> V {
     let ctx = Context::new(db, det, p);
@@ -715,12 +779,9 @@ pub fn analyze(db: &V, det: &V, p: &V) -> V {
     let mut out = verdict(&cards, pool);
     out["rarity"] = json!(rarity);
     out["build"] = ctx.pivot();
-    out["playstyles"] = json!(ctx.styles);
-    let mut active=ctx.styles.iter().find(|s|s.id==ctx.active.id)
-        .map_or_else(||json!({"id":ctx.active.id,"label":ctx.active.id.label(),"curated":false,"offmeta":false,"share":0.,"winRate":null}),|s|json!(s));
-    active["mode"] = json!(if ctx.active.manual { "manual" } else { "auto" });
-    active["reason"] = json!(ctx.active.reason);
-    out["activeStyle"] = active;
+    out["activeStyle"] = ctx.active_style();
+    out["syncAllowed"] = out["activeStyle"]["health"]["syncAllowed"].clone();
+    out["playstyles"] = json!(displayed(ctx.styles, ctx.active.id, ctx.prefs.pin));
     out
 }
 #[cfg(test)]
@@ -841,7 +902,7 @@ mod tests {
 
     #[test]
     fn hybrid_ultimate_is_observed_and_scores_keys_and_conflicts() {
-        let open = champ(22, json!({"offer":[1004]}));
+        let open = champ(22, json!({"style":"ult_haste","offer":[1004]}));
         let ult = style(&open, "ult_haste");
         assert_eq!(ult["label"], "主R大招流");
         assert!(f(&ult["share"]) > 0. && ult["winRate"].is_number());
@@ -855,7 +916,7 @@ mod tests {
         let core = n(&ult["keyAugments"][0]);
         let owned = champ(22, json!({"owned":[3118,4005],"offer":[core]}));
         assert_eq!(owned["activeStyle"]["id"], "ult_haste");
-        assert_eq!(owned["activeStyle"]["reason"], "依已買裝備鎖定");
+        assert_eq!(owned["activeStyle"]["reason"], "依已買裝備延續");
         assert!(ids(&owned["build"]["path"]).starts_with(&[3118, 4005, 4628, 6696]));
         assert!(list(&owned["cards"][0]["notes"]).contains(&json!("流派核心海克斯")));
         assert!(aug_styles(&json!({"mech":{"tags":1024}})).contains(&UltHaste));
@@ -877,7 +938,7 @@ mod tests {
         assert_eq!(ap["label"], "AP W消耗流");
         for input in [
             json!({"owned":[6655]}),
-            json!({"picked":[1205]}),
+            json!({"picked":[1205],"offmeta_policy":"explore"}),
             json!({"style":"ap_burst","owned":[3031]}),
             json!({"mode":"aram","style":"ap_burst"}),
         ] {
@@ -902,7 +963,7 @@ mod tests {
             let v = analyze(
                 &seed["db"],
                 if d.is_null() { &bare } else { d },
-                &json!({"picked":[1205]}),
+                &json!({"picked":[1205],"offmeta_policy":"explore"}),
             );
             assert_eq!(v["activeStyle"]["curated"], true, "{id}");
             assert!(list(&v["playstyles"]).len() <= 5);
@@ -1029,7 +1090,7 @@ mod tests {
         let open = champ(54, json!({"offer":[3049,1097]}));
         let tank = champ(54, json!({"owned":[3084,3047],"offer":[3049,1097]}));
         assert_eq!(open["activeStyle"]["reason"], "版本主流");
-        assert_eq!(tank["activeStyle"]["reason"], "依已買裝備鎖定");
+        assert_eq!(tank["activeStyle"]["reason"], "依已買裝備延續");
         assert_eq!(tank["cards"][0]["notes"][0], "契合護甲坦克");
         assert_eq!(tank["cards"][1]["notes"][0], "與目前出裝不合");
         assert!(f(&tank["cards"][0]["score"]) > f(&open["cards"][0]["score"]));
@@ -1041,11 +1102,13 @@ mod tests {
         let ap = champ(21, json!({"team":[22,51,222,81]}));
         assert_eq!(ap["activeStyle"]["reason"], "補隊伍法傷");
         let voted = champ(54, json!({"team":[22,51,222,21],"picked":[1097]}));
-        assert_eq!(voted["activeStyle"]["id"], "ap_burst");
+        assert_eq!(voted["activeStyle"]["id"], "tank");
         let owned = champ(54, json!({"picked":[1097],"owned":[3084]}));
         assert_eq!(owned["activeStyle"]["id"], "tank");
         for id in [3049, 1041, 1353, 1152] {
-            let v = champ(54, json!({"picked":[id],"owned":[3118]}));
+            let invested = champ(54, json!({"picked":[id],"owned":[3118]}));
+            assert_eq!(invested["activeStyle"]["id"], "ap_burst");
+            let v = champ(54, json!({"picked":[id]}));
             assert_eq!(v["activeStyle"]["id"], "tank");
             assert!(
                 s(&v["activeStyle"]["reason"])
@@ -1087,15 +1150,20 @@ mod tests {
     #[test]
     fn simulations_are_independent_and_only_suggest_real_unpicked_partners() {
         let v = champ(54, json!({"offer":[3049,1048,3049,99999]}));
-        assert_eq!(v["activeStyle"]["id"], "ap_burst");
+        assert_eq!(v["activeStyle"]["id"], "tank");
         let tank = &v["cards"][0]["route"];
         let ap = &v["cards"][1]["route"];
-        assert_eq!(tank["switched"], true);
+        assert_eq!(tank["switched"], false);
         assert_eq!(tank["styleId"], "tank");
         assert_eq!(tank["core"], json!([3084, 2502, 3075]));
         assert_eq!(ap["switched"], false);
-        assert_eq!(ap["core"], json!([4645, 3089, 3135]));
-        assert!(s(&tank["summary"]).contains("轉護甲坦克"));
+        assert_eq!(ap["core"], json!([3084, 2502, 3075]));
+        let explore = champ(54, json!({"offmeta_policy":"explore","offer":[1048]}));
+        assert_eq!(
+            explore["cards"][0]["route"]["core"],
+            json!([4645, 3089, 3135])
+        );
+        assert!(s(&tank["summary"]).contains("維持護甲坦克"));
         assert!(v["cards"][2].is_null() && v["cards"][3].is_null());
         assert_eq!(tank["nextTargets"], json!([3263, 3265]));
         let follow = champ(54, json!({"owned":[3084],"picked":[3263],"offer":[3049]}));
@@ -1105,7 +1173,7 @@ mod tests {
         assert!(!ids(&r["nextTargets"]).contains(&3263));
         let manual = champ(54, json!({"style":"tank","offer":[1048,1205]}));
         assert_eq!(manual["cards"][0]["route"]["styleId"], "tank");
-        assert_eq!(manual["cards"][1]["route"]["styleId"], "ap_burst");
+        assert_eq!(manual["cards"][1]["route"]["styleId"], "tank");
     }
     #[test]
     fn family_caps_and_real_trios_remain_distinct() {
@@ -1161,7 +1229,7 @@ mod tests {
         );
         assert_eq!(
             champ(54, json!({"picked":[1002]}))["build"]["path"][0],
-            3157
+            3084
         );
         assert_eq!(run(json!({"picked":[1206]}))["build"]["path"][0], 3115);
     }
@@ -1191,5 +1259,115 @@ mod tests {
             println!("Mean four-card analyze: {mean:?}");
             assert!(mean < std::time::Duration::from_millis(5));
         }
+    }
+
+    #[test]
+    fn win_first_and_pin_priority() {
+        for (id, winner) in [
+            (22, "crit"),
+            (54, "tank"),
+            (29, "crit"),
+            (222, "crit"),
+            (236, "crit"),
+            (21, "ap_burn"),
+        ] {
+            let a = champ(id, json!({}));
+            assert_eq!(a["activeStyle"]["id"], winner, "{id}");
+            assert_eq!(a["activeStyle"]["health"]["autoEligible"], true);
+            assert_eq!(a["activeStyle"]["health"]["freshness"], "snapshot");
+        }
+        let ashe = champ(22, json!({}));
+        assert_eq!(style(&ashe, "ult_haste")["health"]["status"], "weak");
+        assert_eq!(style(&ashe, "ult_haste")["health"]["effectiveGames"], 20000);
+        let custom = champ(
+            22,
+            json!({"custom_style":"ult_haste","owned":[3031],"offer":[1205]}),
+        );
+        assert_eq!(custom["activeStyle"]["reason"], "你的自訂預設");
+        assert_eq!(custom["activeStyle"]["health"]["status"], "weak");
+        assert_eq!(custom["syncAllowed"], true);
+        assert_eq!(custom["cards"][0]["route"]["styleId"], "ult_haste");
+        assert_eq!(
+            champ(22, json!({"style":"crit","custom_style":"ult_haste"}))["activeStyle"]["id"],
+            "crit"
+        );
+        assert_eq!(
+            style(&champ(236, json!({})), "ap_burst")["health"]["status"],
+            "unobserved"
+        );
+    }
+    #[test]
+    fn adapt_matches_preview_in_all_policies() {
+        for policy in ["balanced", "strict", "explore"] {
+            let a = champ(29, json!({"offmeta_policy":policy,"offer":[1205]}));
+            let b = champ(29, json!({"offmeta_policy":policy,"picked":[1205]}));
+            let route = &a["cards"][0]["route"];
+            assert_eq!(route["core"], b["build"]["core"]);
+            assert_eq!(route["styleLabel"], b["activeStyle"]["label"]);
+            assert_eq!(route["health"], b["activeStyle"]["health"]);
+            if policy == "explore" {
+                assert_eq!(route["health"]["status"], "weak");
+                assert_eq!(route["core"][0], 3115);
+            } else {
+                assert_eq!(route["core"][0], 3004);
+                assert_ne!(route["styleLabel"], "AP E毒爆");
+            }
+        }
+    }
+    #[test]
+    fn standard_core_and_roles_are_isolated() {
+        let seed = crate::snapshot();
+        let mut d = seed["details"]["22"].clone();
+        let p = json!({"mode":"aram","picked":[1205],"offer":[1048]});
+        let bare = analyze(&seed["db"], &d, &p);
+        assert_eq!(bare["build"]["core"], d["aram"]["core"]);
+        assert_eq!(bare["activeStyle"]["health"]["status"], "unobserved");
+        d["aram"]["coreSets"] = json!([{"ids":[3032,3085,3153],"win":300,"play":500},{"ids":[3118,4005,4628],"win":190,"play":500}]);
+        let a = analyze(&seed["db"], &d, &p);
+        assert_eq!(style(&a, "ult_haste")["health"]["status"], "weak");
+        assert_eq!(a["activeStyle"]["health"]["queue"], 450);
+        d["aram"]["coreSets"] = json!([]);
+        d["aram"]["roles"] = json!([{"name":"MARKSMAN","stats":{"play":137384,"win_rate":0.546}},{"name":"MAGE","stats":{"play":34615,"win_rate":0.429}}]);
+        let a = analyze(&seed["db"], &d, &p);
+        assert_eq!(style(&a, "ult_haste")["health"]["status"], "weak");
+        assert_eq!(style(&a, "ult_haste")["keyAugments"], json!([]));
+        d["items"] = json!([]);
+        assert_eq!(a, analyze(&seed["db"], &d, &json!({"mode":"aram"})));
+    }
+    #[test]
+    fn strong_ap_and_patch_freshness() {
+        let mut db = crate::snapshot()["db"].clone();
+        db["catalogLive"] = json!(true);
+        let mut d = json!({"id":35,"patch":db["patch"],"items":[
+            {"id":6676,"pickRate":0.63,"winRate":0.433,"games":40000},
+            {"id":3031,"pickRate":0.62,"winRate":0.444,"games":34000},
+            {"id":3085,"pickRate":0.58,"winRate":0.448,"games":25000},
+            {"id":2503,"pickRate":0.4,"winRate":0.551,"games":19000},
+            {"id":6653,"pickRate":0.3,"winRate":0.538,"games":7000},
+            {"id":3118,"pickRate":0.2,"winRate":0.9,"games":12000}
+        ]});
+        let a = analyze(&db, &d, &json!({}));
+        let h = &a["activeStyle"]["health"];
+        assert_eq!(h["status"], "strong");
+        assert_eq!(h["effectiveGames"], 7000);
+        assert!(f(&h["estimatedWr"]) < 0.545);
+        d["patch"] = json!("15.2.1");
+        let a = analyze(&db, &d, &json!({}));
+        assert_eq!(a["activeStyle"]["health"]["freshness"], "stale");
+        assert_eq!(a["activeStyle"]["health"]["status"], "viable");
+    }
+    #[test]
+    fn one_anchor_only_supplies_negative_evidence() {
+        let db = &crate::snapshot()["db"];
+        let mut d = json!({"id":105,"items":[
+            {"id":3118,"winRate":0.54,"games":8000,"pickRate":0.6},
+            {"id":4645,"winRate":0.53,"games":6000,"pickRate":0.4},
+            {"id":3084,"winRate":0.39,"games":1500,"pickRate":0.15}
+        ]});
+        let check = |d: &V| health_summary(db, d, true)["tank"].clone();
+        assert_eq!(check(&d)["effectiveGames"], 750);
+        assert_eq!(check(&d)["status"], "weak");
+        d["items"][2]["winRate"] = json!(0.75);
+        assert_eq!(check(&d)["status"], "unobserved");
     }
 }

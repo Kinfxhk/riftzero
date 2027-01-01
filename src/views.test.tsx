@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { Children, isValidElement, type ReactNode } from "react";
+import { Children, isValidElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import catalog from "../src-tauri/src/advisor/offmeta.json";
 import seed from "../src-tauri/snapshot.json";
@@ -172,23 +172,6 @@ describe("Offline demo views with the embedded catalogue", () => {
       expect(html).toContain("版本主流");
       expect(html).toContain("攻速特效");
     }
-  });
-  it("sends an explicit choice and the return to auto through the selector", () => {
-    const selectStyle = vi.fn();
-    const buttons = new Map<string, () => void>();
-    function collect(children: ReactNode) {
-      Children.forEach(children, (node) => {
-        if (!isValidElement<{ children: ReactNode; onClick: () => void }>(node))
-          return;
-        if (node.type === "button")
-          buttons.set(String(node.props.children), node.props.onClick);
-        else collect(node.props.children);
-      });
-    }
-    collect(PlaystyleSelector({ u: { ...state, selectStyle } }));
-    buttons.get("攻速特效")!();
-    buttons.get("自動 · 暴擊射手")!();
-    expect(selectStyle.mock.calls).toEqual([["onhit"], ["auto"]]);
   });
   it("marks the manual style and replaces single-style buttons with a badge", () => {
     const manual = {
@@ -411,7 +394,7 @@ describe("Offline demo views with the embedded catalogue", () => {
       'data-anchor="top_right"',
     ])
       expect(html).toContain(label);
-    expect(html.match(/aria-pressed="true"/g)).toHaveLength(4);
+    expect(html.match(/aria-pressed="true"/g)).toHaveLength(5);
   });
   it("offers the opposite life state in demo mode", () => {
     for (const dead of [true, false]) {

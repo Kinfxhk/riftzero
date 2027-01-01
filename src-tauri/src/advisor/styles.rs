@@ -1,4 +1,5 @@
 //! Item distribution and champion-specific routes. Each item contributes to one cluster only.
+use super::health::{self, StyleHealth};
 use super::offmeta::{self, Build};
 use crate::data::*;
 use StyleId::*;
@@ -94,6 +95,12 @@ pub(super) struct Playstyle {
     pub boots: Vec<u64>,
     pub share: f64,
     win_rate: Option<f64>,
+    pub health: StyleHealth,
+    pub recommendation_score: Option<f64>,
+    #[serde(skip)]
+    pub representatives: Vec<u64>,
+    #[serde(skip)]
+    pub mainstream: bool,
 }
 
 pub(super) fn role(champ: &V, name: &str) -> bool {
@@ -156,8 +163,7 @@ pub(super) fn item_style(id: u64, it: &V) -> Option<StyleId> {
 struct Group {
     ids: Vec<u64>,
     weight: f64,
-    wins: f64,
-    games: f64,
+    observed: usize,
 }
 pub(super) fn derive_playstyles(db: &V, det: &V, champ: &V, mayhem: bool) -> Vec<Playstyle> {
     let b = &det[if mayhem { "mayhem" } else { "aram" }];
@@ -165,6 +171,7 @@ pub(super) fn derive_playstyles(db: &V, det: &V, champ: &V, mayhem: bool) -> Vec
         .iter()
         .filter(|b| b.champ_id == n(&det["id"]))
         .collect::<Vec<_>>();
+    let health = StyleHealth::new(db, det, mayhem);
     let marksman = pure_marksman(champ);
     let mut boots = ids(&b["boots"]);
     let mut groups: [Group; ALL.len()] = Default::default();
@@ -200,6 +207,13 @@ pub(super) fn derive_playstyles(db: &V, det: &V, champ: &V, mayhem: bool) -> Vec
                 .map(|(i, id)| (id, 1. / (i + 1) as f64, &V::Null)),
         );
     }
+    if !mayhem {
+        for row in list(&b["coreSets"]) {
+            for id in ids(&row["ids"]) {
+                items.push((id, f(&row["pick_rate"]), &V::Null));
+            }
+        }
+    }
     // Shared AP finishers follow the leading AP anchors. A deathcap on a burn build
     // alone is not evidence for another burst playstyle.
     let burn_first = items
@@ -217,7 +231,12 @@ pub(super) fn derive_playstyles(db: &V, det: &V, champ: &V, mayhem: bool) -> Vec
     });
     let mut seen = std::collections::HashSet::new();
     for (id, weight, row) in items {
-        if boots.contains(&id) || !seen.insert(id) {
+        if boots.contains(&id)
+            || db["item"][id.to_string()]["price"]
+                .as_u64()
+                .is_some_and(|p| p < 1000)
+            || !seen.insert(id)
+        {
             continue;
         }
         let Some(mut style) = champion_item_style(id, &db["item"][id.to_string()], marksman) else {
@@ -234,9 +253,8 @@ pub(super) fn derive_playstyles(db: &V, det: &V, champ: &V, mayhem: bool) -> Vec
         if group.ids.len() <= 3 {
             group.weight += weight
         }
-        if let Some(rate) = row["winRate"].as_f64() {
-            group.wins += rate * f(&row["games"]);
-            group.games += f(&row["games"]);
+        if n(&row["games"]) >= 400 && row["winRate"].is_number() {
+            group.observed += 1
         }
     }
     if marksman
@@ -257,7 +275,10 @@ pub(super) fn derive_playstyles(db: &V, det: &V, champ: &V, mayhem: bool) -> Vec
     let mut styles = vec![];
     for id in ranked {
         let g = &groups[id as usize];
-        if g.ids.is_empty() || (!styles.is_empty() && (g.ids.len() < 2 || g.weight < top * 0.04)) {
+        if g.ids.is_empty()
+            || (!styles.is_empty()
+                && (g.ids.len() < 2 || g.weight < top * 0.04 && g.observed < 2 && mayhem))
+        {
             continue;
         }
         let mut path = g.ids.clone();
@@ -298,11 +319,39 @@ pub(super) fn derive_playstyles(db: &V, det: &V, champ: &V, mayhem: bool) -> Vec
             late: late.into_iter().take(8).collect(),
             boots: shoes,
             share: g.weight,
-            win_rate: if g.games > 0. {
-                Some(g.wins / g.games)
-            } else {
-                None
-            },
+            health: health.clone(),
+            recommendation_score: None,
+            mainstream: styles.is_empty(),
+            // Shared finishers (including Collector, used in both crit and penetration)
+            // are poor identifiers of a build even when popular in a later slot.
+            representatives: g
+                .ids
+                .iter()
+                .copied()
+                .filter(|i| {
+                    !matches!(
+                        i,
+                        3089 | 3135
+                            | 3137
+                            | 3157
+                            | 3102
+                            | 3036
+                            | 3033
+                            | 3072
+                            | 2517
+                            | 3026
+                            | 3165
+                            | 6676
+                            | 6694
+                            | 6695
+                            | 3814
+                            | 6696
+                            | 3156
+                    )
+                })
+                .take(3)
+                .collect(),
+            win_rate: None,
         });
     }
     if styles.is_empty() {
@@ -333,6 +382,10 @@ pub(super) fn derive_playstyles(db: &V, det: &V, champ: &V, mayhem: bool) -> Vec
             late: ids(&b["late"]),
             boots,
             share: 0.,
+            health: health.clone(),
+            recommendation_score: None,
+            mainstream: true,
+            representatives: vec![],
             win_rate: None,
         });
     }
@@ -344,12 +397,20 @@ pub(super) fn derive_playstyles(db: &V, det: &V, champ: &V, mayhem: bool) -> Vec
             definition: Some(build),
             curated: true,
             offmeta: existing != Some(0),
-            key_augments: build.augment_ids(db),
+            health: health.clone(),
+            recommendation_score: None,
+            mainstream: existing == Some(0),
+            representatives: build.core.clone(),
+            key_augments: if mayhem {
+                build.augment_ids(db)
+            } else {
+                vec![]
+            },
             core: build.core.clone(),
             late: build.late.clone(),
             boots: build.boots.clone(),
             share: existing.map_or(0., |i| styles[i].share),
-            win_rate: existing.and_then(|i| styles[i].win_rate),
+            win_rate: None,
         };
         if let Some(i) = existing {
             styles[i] = route
@@ -357,21 +418,62 @@ pub(super) fn derive_playstyles(db: &V, det: &V, champ: &V, mayhem: bool) -> Vec
             styles.push(route)
         }
     }
-    // Reserve slots for every curated choice while preserving popularity order.
-    while styles.len() > 5 {
-        let i = styles
+    if !mayhem {
+        // A late alternative must not change the identity of OP.GG's first core.
+        let opener = ids(&b["core"]);
+        let overlap = |st: &Playstyle| st.core.iter().filter(|id| opener.contains(id)).count();
+        if let Some((index, _)) = styles
             .iter()
-            .rposition(|s| !s.curated)
-            .expect("at most four curated alternatives");
+            .enumerate()
+            .max_by_key(|(_, st)| (overlap(st), st.mainstream))
+        {
+            for (i, st) in styles.iter_mut().enumerate() {
+                st.mainstream = i == index;
+            }
+        }
+    }
+    normalize(&mut styles);
+    health::evaluate(db, det, champ, mayhem, &mut styles);
+    for st in &mut styles {
+        st.win_rate = st.health.estimated_wr
+    }
+    styles
+}
+
+// Limit presentation only after resolving the full field, including low-share winners.
+pub(super) fn displayed(
+    mut styles: Vec<Playstyle>,
+    active: StyleId,
+    pin: Option<StyleId>,
+) -> Vec<Playstyle> {
+    let best = styles
+        .iter()
+        .filter(|s| s.health.auto_eligible)
+        .max_by(|a, b| {
+            a.recommendation_score
+                .unwrap_or_default()
+                .total_cmp(&b.recommendation_score.unwrap_or_default())
+        })
+        .map(|s| s.id);
+    while styles.len() > 5 {
+        let Some(i) = styles
+            .iter()
+            .rposition(|s| !s.curated && s.id != active && Some(s.id) != best && Some(s.id) != pin)
+        else {
+            break;
+        };
         styles.remove(i);
     }
+    normalize(&mut styles);
+    styles
+}
+fn normalize(styles: &mut [Playstyle]) {
     let total = styles.iter().map(|s| s.share).sum::<f64>();
     if total > 0. {
-        for style in &mut styles {
+        for style in styles {
             style.share /= total;
         }
     }
-    styles
 }
 
 pub(super) fn commitment(db: &V, owned: &[u64], styles: &[Playstyle]) -> Option<StyleId> {

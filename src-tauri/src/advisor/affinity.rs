@@ -162,112 +162,132 @@ pub(super) struct Active {
     pub reason: String,
     pub manual: bool,
     pub committed: bool,
+    pub conversion: bool,
+    pub pinned: bool,
 }
 
+#[derive(Clone, Copy)]
+pub(super) struct Preferences {
+    pub pin: Option<StyleId>,
+    pub explore: bool,
+}
 pub(super) struct Resolution<'a> {
     pub champ: &'a V,
     pub styles: &'a [Playstyle],
     pub owned: Option<StyleId>,
     pub team: &'a [&'a V],
+    pub prefs: Preferences,
 }
-
 impl Resolution<'_> {
-    fn viable(&self, id: StyleId) -> bool {
-        self.styles.iter().any(|s| s.id == id)
-    }
-    fn preferred(&self, options: &[StyleId]) -> StyleId {
+    fn allowed(&self, id: StyleId) -> bool {
         self.styles
             .iter()
+            .any(|s| s.id == id && s.health.sync_allowed)
+    }
+    fn eligible(&self, st: &Playstyle) -> bool {
+        st.health.auto_eligible || self.prefs.explore && st.health.sync_allowed
+    }
+    fn best(&self, filter: impl Fn(&Playstyle) -> bool) -> Option<StyleId> {
+        self.styles
+            .iter()
+            .filter(|s| filter(s))
+            .max_by(|a, b| {
+                a.recommendation_score
+                    .unwrap_or_default()
+                    .total_cmp(&b.recommendation_score.unwrap_or_default())
+                    .then(a.share.total_cmp(&b.share))
+            })
             .map(|s| s.id)
-            .find(|id| options.contains(id))
-            .unwrap_or(options[0])
     }
     fn hard(&self, k: &str) -> Option<StyleId> {
-        let c = self.champ;
-        match k {
-            "adapt" => Some(
-                self.styles
-                    .iter()
-                    .find(|s| {
-                        s.curated && (s.id.ap() || s.id == UltHaste && s.core.contains(&3118))
-                    })
-                    .map_or_else(|| self.preferred(&[ApBurst, ApBurn]), |s| s.id),
-            ),
-            "escapade" => Some(self.preferred(&[Crit, Lethality, Bruiser])),
-            _ if tank_anchor(k)
-                && (self.viable(Tank)
-                    || role(c, "tank")
-                    || role(c, "fighter")
-                    || (1..=250).contains(&n(&c["range"]))) =>
-            {
-                Some(Tank)
-            }
-            "jeweledgauntlet"
-                if magic(c) || self.owned.is_some_and(StyleId::ap) || self.styles[0].id.ap() =>
-            {
-                Some(ApBurst)
-            }
-            "dualwield" | "phantomweapon" | "bouncingbees"
-                if role(c, "marksman") || self.viable(Onhit) =>
-            {
-                Some(Onhit)
-            }
-            _ => None,
+        let compatible = |s: &Playstyle| match k {
+            "adapt" => s.id.ap() || s.id == UltHaste && s.core.contains(&3118),
+            "escapade" => s.id.physical(),
+            _ if tank_anchor(k) => s.id == Tank,
+            "jeweledgauntlet" => s.id.ap() && (magic(self.champ) || s.mainstream),
+            "dualwield" | "phantomweapon" | "bouncingbees" => s.id == Onhit,
+            _ => false,
+        };
+        if k == "adapt"
+            && self.prefs.explore
+            && let Some(id) = self.best(|s| s.curated && self.eligible(s) && compatible(s))
+        {
+            return Some(id);
         }
+        self.best(|s| self.eligible(s) && compatible(s))
     }
     pub fn resolve(&self, picks: &[&V], manual: Option<StyleId>) -> Active {
         let choose = |id, reason: &str, committed| Active {
             id,
             reason: reason.into(),
             committed,
-            manual: manual.is_some(),
+            manual: false,
+            pinned: false,
+            conversion: false,
         };
-        if let Some(id) = manual {
-            return choose(
-                id,
-                "手動切換流派",
-                self.owned == Some(id) || picks.iter().any(|a| self.hard(&key(a)) == Some(id)),
-            );
+        // A forced invalid choice remains visible with syncAllowed=false. Never
+        // substitute an unrelated shop page for an explicit request.
+        if let Some(id) = manual.filter(|id| self.styles.iter().any(|s| s.id == *id)) {
+            let reason = if self.allowed(id) {
+                "手動切換流派"
+            } else {
+                "裝備已失效，無法同步"
+            };
+            return Active {
+                manual: true,
+                ..choose(
+                    id,
+                    reason,
+                    self.owned == Some(id) || picks.iter().any(|a| self.hard(&key(a)) == Some(id)),
+                )
+            };
+        }
+        if let Some(id) = self.prefs.pin.filter(|id| self.allowed(*id)) {
+            return Active {
+                pinned: true,
+                ..choose(id, "你的自訂預設", true)
+            };
+        }
+        if let Some(id) = self.owned.filter(|id| {
+            self.styles
+                .iter()
+                .all(|s| s.id != *id || s.health.sync_allowed)
+        }) {
+            return choose(id, "依已買裝備延續", true);
         }
         for a in picks.iter().rev() {
-            if let Some(id) = self.hard(&key(a)) {
+            let k = key(a);
+            if let Some(id) = self.hard(&k) {
                 return choose(id, &format!("依已選海克斯鎖定：{}", s(&a["name"])), true);
             }
-        }
-        if let Some(id) = self.owned {
-            return choose(id, "依已買裝備鎖定", true);
+            if matches!(k.as_str(), "adapt" | "escapade") {
+                return Active {
+                    conversion: true,
+                    ..choose(
+                        if k == "adapt" { ApBurst } else { Crit },
+                        "轉換裝備 · 對應流派偏弱或樣本不足",
+                        true,
+                    )
+                };
+            }
         }
         let mut votes = [0; ALL.len()];
         for a in picks {
             let affinities = aug_styles(a);
-            for id in affinities.iter().copied() {
-                votes[id as usize] += if affinities.len() == 1 { 2 } else { 1 };
+            for id in &affinities {
+                votes[*id as usize] += if affinities.len() == 1 { 2 } else { 1 }
             }
         }
-        // A role-specific card can unlock a specialist build below the observed
-        // cap. Ties still favor a more popular observed cluster.
-        let mut consensus = None;
-        let mut high = 0;
-        let candidates = self
+        let high = self
             .styles
             .iter()
-            .map(|s| s.id)
-            .chain(role(self.champ, "support").then_some(Enchanter))
-            .chain(role(self.champ, "marksman").then_some(Onhit))
-            .filter(|id| {
-                !self
-                    .styles
-                    .iter()
-                    .any(|s| s.id == *id && s.curated && s.share == 0.)
-            });
-        for id in candidates {
-            let score = votes[id as usize];
-            if score > high {
-                consensus = Some(id);
-                high = score;
-            }
-        }
-        if let Some(id) = consensus {
+            .filter(|s| self.eligible(s))
+            .map(|s| votes[s.id as usize])
+            .max()
+            .unwrap_or_default();
+        if high > 0
+            && let Some(id) = self.best(|s| self.eligible(s) && votes[s.id as usize] == high)
+        {
             return choose(id, "已選海克斯契合", false);
         }
         if self.styles.len() >= 2 && !self.team.is_empty() {
@@ -277,15 +297,30 @@ impl Resolution<'_> {
                         .iter()
                         .any(|tag| s(&c["tags"]).contains(tag))
             });
-            if !frontline && self.styles.iter().any(|s| s.id == Tank && s.share >= 0.12) {
+            if !frontline
+                && self
+                    .styles
+                    .iter()
+                    .any(|s| s.id == Tank && self.eligible(s) && s.share >= 0.12)
+            {
                 return choose(Tank, "隊伍缺前排", false);
             }
             if self.team.iter().filter(|c| !magic(c)).count() >= 4
-                && let Some(ap) = self.styles.iter().find(|s| s.id.ap() && s.share >= 0.12)
+                && let Some(ap) = self.best(|s| s.id.ap() && self.eligible(s) && s.share >= 0.12)
             {
-                return choose(ap.id, "補隊伍法傷", false);
+                return choose(ap, "補隊伍法傷", false);
             }
         }
-        choose(self.styles[0].id, "版本主流", false)
+        let id = self
+            .best(|s| s.health.auto_eligible)
+            .or_else(|| {
+                self.styles
+                    .iter()
+                    .find(|s| s.mainstream && s.health.sync_allowed)
+                    .map(|s| s.id)
+            })
+            .or_else(|| self.best(|s| s.health.sync_allowed))
+            .unwrap_or(self.styles[0].id);
+        choose(id, "版本主流", false)
     }
 }
