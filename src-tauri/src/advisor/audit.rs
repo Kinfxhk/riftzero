@@ -69,7 +69,7 @@ fn roster_audit() {
         let low = share < 0.08 && share > 0.;
         let traps = [30, 134, 84, 68].contains(&n(&champ["id"])) && path.contains(&3031);
         let adapt = ids(&Context::new(db, &det, &json!({"picked":[1205]})).pivot()["path"]);
-        let bad = champ["mana"] != "魔力" && adapt.contains(&3004);
+        let bad = !uses_mana(champ) && adapt.contains(&3004);
         let first = path.first().copied().unwrap_or_default();
         let evolved = path.iter().any(|i| matches!(i, 3040 | 3042 | 3121));
         let doubles = path
@@ -111,7 +111,7 @@ fn roster_audit() {
                     .iter()
                     .any(|i| matches!(i, 3070 | 3134 | 3040 | 3042 | 3121))
             );
-            assert!(champ["mana"] == "魔力" || !preview.contains(&3004));
+            assert!(uses_mana(champ) || !preview.contains(&3004));
             if !matches!(n(&a["id"]), 1311 | 1056) {
                 assert!(
                     preview
@@ -753,4 +753,73 @@ fn capped_tickle_monster_preserves_on_hit_effects_only() {
     assert_eq!(b["path"], json!([3153, 3091, 3124, 3115]));
     assert!(!ids(&b["boots"]).contains(&3006));
     assert!(b["notes"].to_string().contains("僅取裝備命中效果"));
+}
+
+#[test]
+fn five_locales_preserve_roster_scores_and_builds() {
+    use crate::i18n::Locale;
+    let mut expected = None;
+    for locale in Locale::ALL {
+        let mut db = crate::snapshot()["db"].clone();
+        localize(&mut db, locale);
+        let mut results = std::collections::BTreeMap::new();
+        for (id, champ) in db["champ"].as_object().unwrap() {
+            let detail = fixture(n(&champ["id"]));
+            let analysis = analyze(
+                &db,
+                &detail,
+                &json!({
+                    "id":champ["id"],"mode":"mayhem","locale":locale.tag(),
+                    "picked":[1205],"offer":[1134,1041,1095,1115]
+                }),
+            );
+            let cards = list(&analysis["cards"]);
+            assert_eq!(cards.len(), 4);
+            assert!(
+                cards
+                    .iter()
+                    .all(|c| c["score"].is_number() && c["route"]["core"].is_array())
+            );
+            let build = &analysis["build"];
+            assert!(!list(&build["path"]).is_empty());
+            if matches!(locale, Locale::EnUs | Locale::KoKr) {
+                assert!(
+                    !analysis
+                        .to_string()
+                        .chars()
+                        .any(|c| ('\u{4e00}'..='\u{9fff}').contains(&c)),
+                    "{locale:?} {id}: {analysis}"
+                );
+            }
+            let scores = cards
+                .iter()
+                .map(|c| json!([c["score"], c["route"]["core"]]))
+                .collect::<Vec<_>>();
+            results.insert(
+                id.clone(),
+                json!([
+                    uses_mana(champ),
+                    analysis["best"],
+                    analysis["threshold"],
+                    scores,
+                    build["core"],
+                    build["late"],
+                    build["path"],
+                    analysis["activeStyle"]["id"]
+                ]),
+            );
+        }
+        assert_eq!(results.len(), 173);
+        if let Some(ref base) = expected {
+            for (id, actual) in &results {
+                assert_eq!(
+                    std::collections::BTreeMap::get(base, id),
+                    Some(actual),
+                    "{locale:?} {id}"
+                );
+            }
+        } else {
+            expected = Some(results);
+        }
+    }
 }

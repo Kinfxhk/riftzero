@@ -1,3 +1,4 @@
+import { t as translate, locale, setLocale } from "./i18n";
 import { useEffect, useRef, useState, useMemo } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -167,7 +168,11 @@ export function useRift() {
         if (valid) setPlanned({ key: roster, result, db });
       })
       .catch((e) => {
-        if (valid) log("無法計算隊伍聯動 · " + String(e), false);
+        if (valid)
+          log(
+            translate(locale, "teamCalculationFailed") + " " + String(e),
+            false,
+          );
       });
     return () => {
       valid = false;
@@ -204,7 +209,7 @@ export function useRift() {
   function log(message: string, pop = true) {
     setLogs((l) =>
       [
-        new Date().toLocaleTimeString("zh-TW", { hour12: false }) +
+        new Date().toLocaleTimeString(locale, { hour12: false }) +
           "　" +
           message,
         ...l,
@@ -228,12 +233,12 @@ export function useRift() {
       problems.length
         ? problems.join(" · ")
         : r.swap
-          ? "已送出交換要求"
+          ? translate(locale, "swapRequested")
           : r.method
             ? r.method === "DEMO"
-              ? "已模擬商店同步"
-              : "裝備配置已回讀核實 · " + r.method
-            : "已套用設定",
+              ? translate(locale, "shopSyncSimulated")
+              : translate(locale, "itemSetVerified") + " " + r.method
+            : translate(locale, "settingsApplied"),
     );
   }
   function dismiss() {
@@ -286,7 +291,8 @@ export function useRift() {
       !ids.filter(Boolean).length ||
       (auto && ids.filter(Boolean).length < 2)
     ) {
-      if (!auto) log(result?.error ?? "未辨識到卡片，請檢查語言包及視窗模式");
+      if (!auto)
+        log(result?.error ?? translate(locale, "noCardsDetectedCheckTheOcr"));
       if (++misses.current >= 2) {
         setOffer([]);
         setInteractive(false);
@@ -321,9 +327,12 @@ export function useRift() {
     ];
     async function load() {
       const c = await invoke<DB>("catalog");
+      if (c.locale && c.locale !== locale) return;
       setDB(c);
       log(
-        c.fallback?.length ? "已使用本機資料快照" : "資料就緒 · " + c.patch,
+        c.fallback?.length
+          ? translate(locale, "usingLocalSnapshot")
+          : translate(locale, "dataReady") + " " + c.patch,
         false,
       );
     }
@@ -345,12 +354,15 @@ export function useRift() {
             .then((cached) => setRelease((prev) => prev ?? cached))
             .catch(() => {});
           setOffmetaIndex(x.offmetaIndex);
+          setLocale(x.config.locale);
           setConfig(x.config);
           setFrame(x.frame);
           setShop(x.config.shop_hud);
           setOcr(x.ocr);
           if (x.warnings?.length) {
-            log("部分快捷鍵註冊失敗：" + x.warnings.join(" · "));
+            log(
+              translate(locale, "hotkeysUnavailable") + x.warnings.join(" · "),
+            );
           }
           await load();
           return;
@@ -392,7 +404,12 @@ export function useRift() {
       setLab(frame.id);
       setPage("work");
       setShop(store.current.config?.shop_hud ?? true);
-      log(frame.phase === "live" ? "對戰開始" : "選角已更新", false);
+      log(
+        frame.phase === "live"
+          ? translate(locale, "matchStarted")
+          : translate(locale, "draftUpdated"),
+        false,
+      );
     }
   }, [frame.generation, !!demo]);
   useEffect(() => {
@@ -455,6 +472,7 @@ export function useRift() {
     if (!config?.auto_sync) void act("shop");
   }
   const params = {
+    locale: config?.locale,
     offmeta_policy: config?.offmeta_policy ?? "balanced",
     custom_style: config?.custom_styles?.[activeMode + ":" + current],
     style: selectedStyle,
@@ -581,7 +599,7 @@ export function useRift() {
     config?.minimap_timers &&
     timers &&
     [...timers.inhibs, ...timers.relics].some((t) => t.remaining > 0)
-      ? timers
+      ? { ...timers, locale: config?.locale ?? locale }
       : null;
   useHud("overlay-minimap", hudMap, config, false, log);
   // The backend owns initial champ-select sync. Resync the build only after the
@@ -667,7 +685,12 @@ export function useRift() {
     setPicked(type === "live" ? [1071] : []);
     setOffer(type === "live" ? [1047, 1081, 1225, 1002].slice(0, count) : []);
     setReceipt(type === "select" ? mockReceipt(222) : undefined);
-    log(type === "exit" ? "已返回即時模式" : "模擬模式 · 不會寫入遊戲", false);
+    log(
+      type === "exit"
+        ? translate(locale, "backToLiveMode")
+        : translate(locale, "demoNoChangesToYourGameLabel"),
+      false,
+    );
   }
   function toggleDemoLife() {
     if (demo?.phase !== "live") return;
@@ -725,11 +748,31 @@ export function useRift() {
     const next = { ...config, ...changes };
     try {
       await invoke("save", { config: next });
+      if (changes.locale && changes.locale !== config.locale) {
+        const [catalog, info] = await Promise.all([
+          invoke<DB>("catalog"),
+          invoke<{ config: Config; ocr: string; offmetaIndex: OffmetaRow[] }>(
+            "bootstrap",
+          ),
+        ]);
+        if (info.config.locale !== changes.locale) return;
+        setLocale(changes.locale);
+        lastShop.current = null;
+        setAnalysis(empty);
+        setEvaluated("");
+        setPlanned(undefined);
+        setLogs([]);
+        setToast("");
+        setReceipt(undefined);
+        setOcr(info.ocr);
+        setDB(catalog);
+        setOffmetaIndex(info.offmetaIndex);
+      }
       setConfig(next);
       if (changes.overlay_mode !== undefined || changes.shop_hud !== undefined)
         setPinned(false);
       if (changes.shop_hud !== undefined) setShop(changes.shop_hud);
-      log("設定已儲存", false);
+      log(translate(locale, "settingsSaved"), false);
     } catch (e) {
       log(String(e));
     }

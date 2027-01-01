@@ -139,7 +139,7 @@ pub fn cluster(words: &[Word], db: &V) -> V {
     let mut names = vec![];
     if let Some(rows) = db["aug"].as_object() {
         for a in rows.values() {
-            for field in ["name", "cn", "en"] {
+            for field in ["name", "tw", "cn", "en", "ko", "ja"] {
                 if let Some(label) = a[field].as_str() {
                     names.push((n(&a["id"]), norm(label)))
                 }
@@ -284,5 +284,29 @@ mod tests {
                 assert_eq!(titles, ["巨人", "虹吸", "靈魂虹吸", "死亡之舞"][..n]);
             }
         }
+    }
+}
+
+#[test]
+fn five_official_ocr_languages() {
+    use crate::i18n::Locale;
+    let mut db = crate::snapshot()["db"].clone();
+    localize(&mut db, Locale::JaJp);
+    for locale in Locale::ALL {
+        let words = [1205, 1041, 1095]
+            .into_iter()
+            .enumerate()
+            .map(|(i, id)| Word {
+                x: 0.22 + i as f32 * 0.28,
+                y: 0.25,
+                h: 0.06,
+                text: s(&db["aug"][id.to_string()][locale.alias()]).into(),
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(
+            ids(&cluster(&words, &db)["offer"]),
+            [1205, 1041, 1095],
+            "{locale:?}"
+        );
     }
 }

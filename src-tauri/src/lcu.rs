@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use crate::{data::*, lockfile::LcuCredentials, store};
 use anyhow::{Context, Result, bail, ensure};
 use futures_util::{SinkExt, StreamExt};
@@ -199,7 +200,7 @@ fn block(label: String, items: Vec<u64>) -> V {
 pub fn item_set(champ: &V, mode: &str, patch: &str, b: &V, advice: &V) -> Result<V> {
     ensure!(
         advice["activeStyle"]["health"]["syncAllowed"] != false,
-        "核心裝備已失效"
+        tr("核心裝備已失效")
     );
     let cid = n(&champ["id"]);
     ensure!(
@@ -207,7 +208,7 @@ pub fn item_set(champ: &V, mode: &str, patch: &str, b: &V, advice: &V) -> Result
             && (!list(&b["core"]).is_empty()
                 || advice["activeStyle"]["curated"] == true
                     && !list(&advice["build"]["core"]).is_empty()),
-        "暫無可靠出裝，未寫入商店"
+        tr("暫無可靠出裝，未寫入商店")
     );
     let name = s(&champ["name"]);
     let path = ids(&advice["build"]["path"]);
@@ -215,9 +216,9 @@ pub fn item_set(champ: &V, mode: &str, patch: &str, b: &V, advice: &V) -> Result
     let label = if !s(&active["label"]).is_empty() {
         s(&active["label"])
     } else if mode == "mayhem" {
-        "海克斯大亂鬥"
+        tr("海克斯大亂鬥")
     } else {
-        "隨機單中"
+        tr("隨機單中")
     };
     let projected = |field: &str| {
         let v = &advice["build"][field];
@@ -243,31 +244,45 @@ pub fn item_set(champ: &V, mode: &str, patch: &str, b: &V, advice: &V) -> Result
         .map(|x| format!(" ({:.1}%)", x * 100.))
         .unwrap_or_default();
     let stat = if adapted {
-        " · 動態調整".into()
+        tr(" · 動態調整").into()
     } else if let Some(w) = b["coreWr"].as_f64() {
-        format!(
-            " ({}勝率 {:.1}% · {}場)",
-            if b["single"] == true {
-                "熱門裝備參考 · "
-            } else {
-                ""
-            },
-            w * 100.,
-            n(&b["games"])
+        crate::i18n::render(
+            " ({0}勝率 {1}% · {2}場)",
+            &[
+                format_args!(
+                    "{}",
+                    if b["single"] == true {
+                        tr("熱門裝備參考 · ")
+                    } else {
+                        ""
+                    }
+                ),
+                format_args!("{:.1}", w * 100.),
+                format_args!("{}", n(&b["games"])),
+            ],
         )
     } else {
         String::new()
     };
     let blocks = vec![
         block(
-            format!("① 起手裝備 (1400G) · 技能主點 {skills}"),
+            crate::i18n::render(
+                "① 起手裝備 (1400G) · 技能主點 {0}",
+                &[format_args!("{}", skills)],
+            ),
             ids(projected("starter")),
         ),
-        block(format!("② 推薦鞋子{boot}"), boots),
-        block(format!("③ 建議出裝順序 Core Build{stat}"), core),
-        block("④ 後期成型與延伸裝備".into(), late),
         block(
-            "⑤ 局勢針對裝（重傷 / 穿透 / 保命）".into(),
+            crate::i18n::render("② 推薦鞋子{0}", &[format_args!("{}", boot)]),
+            boots,
+        ),
+        block(
+            crate::i18n::render("③ 建議出裝順序 Core Build{0}", &[format_args!("{}", stat)]),
+            core,
+        ),
+        block(tr("④ 後期成型與延伸裝備").into(), late),
+        block(
+            tr("⑤ 局勢針對裝（重傷 / 穿透 / 保命）").into(),
             ids(projected("counter")),
         ),
     ];
@@ -282,7 +297,7 @@ fn merge(mut old: V, set: &V) -> Result<V> {
     let sets = old
         .get_mut("itemSets")
         .and_then(V::as_array_mut)
-        .context("無法確認原有配置，已停止寫入")?;
+        .context(tr("無法確認原有配置，已停止寫入"))?;
     sets.retain(|i| !managed(i));
     sets.insert(0, set.clone());
     old["timestamp"] = json!(chrono::Utc::now().timestamp_millis());
@@ -317,12 +332,12 @@ fn matches_written(x: &V, set: &V) -> bool {
         && block_shape(x) == block_shape(set)
 }
 pub async fn sync(api: &(impl Api + Sync), sid: u64, mut set: V) -> Result<&'static str> {
-    ensure!(sid > 0, "尚未登入");
+    ensure!(sid > 0, tr("尚未登入"));
     let url = format!("/lol-item-sets/v1/item-sets/{sid}/sets");
     let old = api
         .ok("GET", &url, V::Null)
         .await
-        .context("讀取裝備配置失敗，已中止同步")?;
+        .context(tr("讀取裝備配置失敗，已中止同步"))?;
     let existing_sets = list(&old["itemSets"]).to_vec();
     // Read-back must also account for personal sets, including large libraries using POST.
     let personal = existing_sets
@@ -347,12 +362,17 @@ pub async fn sync(api: &(impl Api + Sync), sid: u64, mut set: V) -> Result<&'sta
                 .iter()
                 .any(|x| managed(x) && ids(&x["associatedChampions"]).contains(&cid))
             {
-                bail!("雲端裝備庫過大且已有舊版 RiftZero 配置，請先於客戶端刪除部分舊裝備頁");
+                bail!(tr(
+                    "雲端裝備庫過大且已有舊版 RiftZero 配置，請先於客戶端刪除部分舊裝備頁"
+                ));
             }
             api.ok("POST", &url, set.clone()).await?;
             "POST"
         }
-        _ => bail!("裝備同步失敗 · HTTP {code}"),
+        _ => bail!(
+            "{}",
+            crate::i18n::render("裝備同步失敗 · HTTP {0}", &[format_args!("{}", code)])
+        ),
     };
     let fresh = api.ok("GET", &url, V::Null).await?;
     let mut remaining = list(&fresh["itemSets"])
@@ -369,14 +389,14 @@ pub async fn sync(api: &(impl Api + Sync), sid: u64, mut set: V) -> Result<&'sta
                     x["uid"] == uid
                 }
             })
-            .context("回讀時缺少原有個人配置，請檢查客戶端")?;
+            .context(tr("回讀時缺少原有個人配置，請檢查客戶端"))?;
         remaining.swap_remove(i);
     }
     ensure!(
         list(&fresh["itemSets"])
             .iter()
             .any(|x| matches_written(x, &set)),
-        "無法回讀核實配置，請手動檢查商店"
+        tr("無法回讀核實配置，請手動檢查商店")
     );
     Ok(method)
 }
@@ -443,22 +463,22 @@ fn patch_persisted_settings(path: &Path) -> Result<bool> {
     }
     ensure!(
         !std::fs::metadata(path)?.permissions().readonly(),
-        "PersistedSettings.json 為唯讀，無法自動切換商店分頁"
+        tr("PersistedSettings.json 為唯讀，無法自動切換商店分頁")
     );
-    let raw = std::fs::read_to_string(path).context("無法讀取 PersistedSettings.json")?;
-    let mut doc: V = serde_json::from_str(&raw).context("PersistedSettings.json 格式異常")?;
+    let raw = std::fs::read_to_string(path).context(tr("無法讀取 PersistedSettings.json"))?;
+    let mut doc: V = serde_json::from_str(&raw).context(tr("PersistedSettings.json 格式異常"))?;
     let files = doc
         .get_mut("files")
         .and_then(V::as_array_mut)
-        .context("PersistedSettings.json 缺少 files 欄位")?;
+        .context(tr("PersistedSettings.json 缺少 files 欄位"))?;
     let game_cfg = files
         .iter_mut()
         .find(|f| s(&f["name"]).eq_ignore_ascii_case("Game.cfg"))
-        .context("PersistedSettings.json 缺少 Game.cfg 區塊")?;
+        .context(tr("PersistedSettings.json 缺少 Game.cfg 區塊"))?;
     let sections = game_cfg
         .get_mut("sections")
         .and_then(V::as_array_mut)
-        .context("PersistedSettings.json 缺少 sections 欄位")?;
+        .context(tr("PersistedSettings.json 缺少 sections 欄位"))?;
     let shop = if let Some(sec) = sections
         .iter_mut()
         .find(|sec| s(&sec["name"]) == "ItemShop")
@@ -471,7 +491,7 @@ fn patch_persisted_settings(path: &Path) -> Result<bool> {
     let settings = shop
         .get_mut("settings")
         .and_then(V::as_array_mut)
-        .context("ItemShop 缺少 settings 欄位")?;
+        .context(tr("ItemShop 缺少 settings 欄位"))?;
     let mut changed = false;
     if let Some(entry) = settings
         .iter_mut()
@@ -487,7 +507,7 @@ fn patch_persisted_settings(path: &Path) -> Result<bool> {
     }
     if changed {
         let out = serde_json::to_string_pretty(&doc)?;
-        store::atomic(path, out.as_bytes()).context("寫入 PersistedSettings.json 失敗")?;
+        store::atomic(path, out.as_bytes()).context(tr("寫入 PersistedSettings.json 失敗"))?;
         let verify: V = serde_json::from_str(&std::fs::read_to_string(path)?)?;
         let ok = list(&verify["files"])
             .iter()
@@ -503,7 +523,7 @@ fn patch_persisted_settings(path: &Path) -> Result<bool> {
                     .find(|st| s(&st["name"]) == "CurrentTab")
             })
             .is_some_and(|st| s(&st["value"]) == "2");
-        ensure!(ok, "PersistedSettings.json 回讀驗證失敗");
+        ensure!(ok, tr("PersistedSettings.json 回讀驗證失敗"));
     }
     Ok(true)
 }
@@ -513,9 +533,9 @@ fn patch_game_cfg(path: &Path) -> Result<bool> {
     }
     ensure!(
         !std::fs::metadata(path)?.permissions().readonly(),
-        "game.cfg 為唯讀，無法自動切換商店分頁"
+        tr("game.cfg 為唯讀，無法自動切換商店分頁")
     );
-    let raw = std::fs::read_to_string(path).context("無法讀取 game.cfg")?;
+    let raw = std::fs::read_to_string(path).context(tr("無法讀取 game.cfg"))?;
     let eol = if raw.contains("\r\n") { "\r\n" } else { "\n" };
     let mut lines: Vec<String> = raw.lines().map(str::to_owned).collect();
     let mut in_shop = false;
@@ -564,7 +584,7 @@ fn patch_game_cfg(path: &Path) -> Result<bool> {
         if raw.ends_with('\n') || !out.is_empty() {
             out.push_str(eol);
         }
-        store::atomic(path, out.as_bytes()).context("寫入 game.cfg 失敗")?;
+        store::atomic(path, out.as_bytes()).context(tr("寫入 game.cfg 失敗"))?;
         let verify = std::fs::read_to_string(path)?;
         let mut in_s = false;
         let ok = verify.lines().any(|l| {
@@ -578,7 +598,7 @@ fn patch_game_cfg(path: &Path) -> Result<bool> {
                 })
             }
         });
-        ensure!(ok, "game.cfg 回讀驗證失敗");
+        ensure!(ok, tr("game.cfg 回讀驗證失敗"));
     }
     Ok(true)
 }
@@ -594,17 +614,20 @@ pub async fn tab(api: &(impl Api + Sync), install_dir: Option<&Path>) -> Result<
                 .await?;
             let saved = api.ok("GET", url, V::Null).await?;
             let verified = parse_tab(&saved["ItemShop"]["CurrentTab"]).map(|(n, _)| n);
-            ensure!(verified == Some(2), "客戶端未保留自訂裝備分頁，請手動切換");
+            ensure!(
+                verified == Some(2),
+                tr("客戶端未保留自訂裝備分頁，請手動切換")
+            );
         }
         return Ok("ok");
     }
-    let dir = install_dir.context("客戶端未公開 CurrentTab，請手動切到自訂裝備")?;
+    let dir = install_dir.context(tr("客戶端未公開 CurrentTab，請手動切到自訂裝備"))?;
     let cfg_dir = dir.join("Config");
     let persisted = patch_persisted_settings(&cfg_dir.join("PersistedSettings.json"))?;
     let game_cfg = patch_game_cfg(&cfg_dir.join("game.cfg"))?;
     ensure!(
         persisted || game_cfg,
-        "客戶端未公開 CurrentTab 且找不到本機設定檔，請手動切到自訂裝備"
+        tr("客戶端未公開 CurrentTab 且找不到本機設定檔，請手動切到自訂裝備")
     );
     Ok("local")
 }
@@ -616,10 +639,10 @@ pub fn valid_runes(rune: &V) -> bool {
         && rune["primaryStyleId"] != rune["subStyleId"]
 }
 pub async fn runes(api: &(impl Api + Sync), rune: &V, name: &str) -> Result<()> {
-    ensure!(valid_runes(rune), "符文資料不完整");
+    ensure!(valid_runes(rune), tr("符文資料不完整"));
     let url = "/lol-perks/v1/pages";
     let pages = api.ok("GET", url, V::Null).await?;
-    let arr = pages.as_array().context("無法讀取符文頁")?;
+    let arr = pages.as_array().context(tr("無法讀取符文頁"))?;
     let mut page = rune.clone();
     page["name"] = json!(format!("[RiftZero] {name}"));
     page["current"] = json!(true);
@@ -635,10 +658,10 @@ pub async fn runes(api: &(impl Api + Sync), rune: &V, name: &str) -> Result<()> 
         ensure!(
             n(&inv["ownedPageCount"])
                 > arr.iter().filter(|p| p["isEditable"] == true).count() as u64,
-            "符文頁已滿或容量未知，請預留一頁或命名為 [RiftZero]"
+            tr("符文頁已滿或容量未知，請預留一頁或命名為 [RiftZero]")
         );
         let new = api.ok("POST", url, page).await?;
-        new["id"].as_u64().context("未回傳新增符文頁編號")?
+        new["id"].as_u64().context(tr("未回傳新增符文頁編號"))?
     };
     api.ok("PUT", "/lol-perks/v1/currentpage", json!(id))
         .await?;

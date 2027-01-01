@@ -1,3 +1,4 @@
+import { t as translate, locale, type Locale, numberLabel } from "./i18n";
 export type Mode = "aram" | "mayhem";
 export type Page = "work" | "lab" | "tiers" | "settings";
 export type IconData = {
@@ -17,6 +18,7 @@ export type Stats = {
 export type Champ = IconData & {
   id: number;
   alias: string;
+  usesMana?: boolean;
   roles: string[];
   title: string;
   tags: string;
@@ -34,6 +36,9 @@ export type Aug = IconData & {
   rarity: number;
   en?: string;
   cn?: string;
+  tw?: string;
+  ko?: string;
+  ja?: string;
   mech?: { dv: Record<string, number> };
 };
 export type Item = IconData & {
@@ -43,6 +48,7 @@ export type Item = IconData & {
   tags: string[];
 };
 export type DB = {
+  locale?: Locale;
   champ: Record<number, Champ>;
   aug: Record<number, Aug>;
   item: Record<number, Item>;
@@ -91,13 +97,27 @@ export type StyleId =
   | "enchanter"
   | "ult_haste";
 export const categories = {
-  ad_to_ap: "AD轉AP",
-  ult_cdr: "大招冷卻",
-  tank_to_ap: "坦轉AP",
-  heartsteel_tank: "心之鋼坦",
-  ap_to_ad: "AP轉AD",
-  support_offmeta: "輔助輸出/盾",
-  lethality_offmeta: "穿甲消耗",
+  get ad_to_ap() {
+    return translate(locale, "adAp");
+  },
+  get ult_cdr() {
+    return translate(locale, "ultHaste");
+  },
+  get tank_to_ap() {
+    return translate(locale, "tankAp");
+  },
+  get heartsteel_tank() {
+    return translate(locale, "heartsteel");
+  },
+  get ap_to_ad() {
+    return translate(locale, "apAd");
+  },
+  get support_offmeta() {
+    return translate(locale, "supportDpsShield");
+  },
+  get lethality_offmeta() {
+    return translate(locale, "lethality");
+  },
 } as const;
 export type OffmetaRow = {
   champId: number;
@@ -345,7 +365,7 @@ export type DecisionOption = {
   key: string;
   champId: number | null;
   label: string;
-  grade: "S+" | "S" | "A" | "B" | "避雷";
+  grade: string;
   score: number;
   recommended: boolean;
   avoid: boolean;
@@ -410,10 +430,15 @@ export function teamRequest(game: Frame, mode: Mode) {
   });
 }
 export function comboMetric(c: Combo) {
-  if (c.coveragePct != null) return "覆蓋 " + Math.round(c.coveragePct) + "%";
+  if (c.coveragePct != null)
+    return (
+      translate(locale, "coverage") + " " + Math.round(c.coveragePct) + "%"
+    );
   if (!c.totalCcS) return "";
   return (
-    (c.gainS > 0 ? "連控 " : "控制 ") +
+    (c.gainS > 0
+      ? translate(locale, "chainCc") + " "
+      : translate(locale, "cc") + " ") +
     c.totalCcS.toFixed(2) +
     "s" +
     (c.gainS > 0 ? " (+" + c.gainS.toFixed(2) + "s)" : "")
@@ -422,6 +447,7 @@ export function comboMetric(c: Combo) {
 export const signed = (n: number) => (n > 0 ? "+" : "") + n.toFixed(2);
 
 export type Config = {
+  locale?: Locale;
   check_updates: boolean;
   dismissed_version: string;
   offmeta_policy: "balanced" | "explore" | "strict";
@@ -472,42 +498,73 @@ export type Receipt = {
   swap?: boolean;
 };
 export const modeName = (mode: Mode) =>
-  mode === "mayhem" ? "海克斯大亂鬥" : "隨機單中";
+  mode === "mayhem"
+    ? translate(locale, "aramMayhem")
+    : translate(locale, "aram");
 export const modes: Mode[] = ["mayhem", "aram"];
 export const roleNames: Record<string, string> = {
-  marksman: "射手",
-  tank: "坦克",
-  mage: "法師",
-  assassin: "刺客",
-  fighter: "鬥士",
-  support: "輔助",
+  get marksman() {
+    return translate(locale, "marksman");
+  },
+  get tank() {
+    return translate(locale, "tank");
+  },
+  get mage() {
+    return translate(locale, "mage");
+  },
+  get assassin() {
+    return translate(locale, "assassin");
+  },
+  get fighter() {
+    return translate(locale, "fighter");
+  },
+  get support() {
+    return translate(locale, "support");
+  },
 };
 export const pct = (v?: number) =>
   v == null || !Number.isFinite(v) ? "—" : (100 * v).toFixed(1) + "%";
-export const num = (v?: number) =>
-  v == null ? "—" : Math.round(v).toLocaleString("en-US");
+export const num = (v?: number) => (v == null ? "—" : numberLabel(v));
 export const tier = (v?: number) =>
   ["—", "S+", "S", "A", "B", "C"][v ?? 0] ?? "—";
 export const text = (a: Aug) =>
   (a.text || "")
     .replace(/<br\s*\/?>/gi, " ")
     .replace(/<[^>]+>/g, "")
-    .replace(/@[^@]*@/g, "（依局內狀態）")
+    .replace(/@[^@]*@/g, translate(locale, "variesInGame"))
     .trim();
 export const queue = (m: Mode) => (m === "mayhem" ? 2400 : 450);
-export const languageCommand =
-  'Add-WindowsCapability -Online -Name "Language.OCR~~~zh-TW~0.0.1.0"';
 const keys: Record<string, string> = {
-  dmg_dealt: "造成傷害",
-  dmg_taken: "承受傷害",
-  ability_haste: "技能加速",
-  healing: "治療",
-  shielding: "護盾",
-  tenacity: "韌性",
-  energyregen_mod: "能量回復",
-  energy_regen: "能量回復",
-  as_scaling: "攻速成長",
-  total_as: "攻速",
+  get dmg_dealt() {
+    return translate(locale, "damageDealt");
+  },
+  get dmg_taken() {
+    return translate(locale, "damageTaken");
+  },
+  get ability_haste() {
+    return translate(locale, "abilityHaste");
+  },
+  get healing() {
+    return translate(locale, "healing");
+  },
+  get shielding() {
+    return translate(locale, "shielding");
+  },
+  get tenacity() {
+    return translate(locale, "tenacity");
+  },
+  get energyregen_mod() {
+    return translate(locale, "energyRegen");
+  },
+  get energy_regen() {
+    return translate(locale, "energyRegen");
+  },
+  get as_scaling() {
+    return translate(locale, "asGrowth");
+  },
+  get total_as() {
+    return translate(locale, "as");
+  },
 };
 export function modifiers(c: Champ) {
   return Object.entries(c.balance ?? {})
@@ -521,7 +578,14 @@ export function modifiers(c: Champ) {
     })
     .filter((x) => x.change !== 0);
 }
-export const axes = ["法傷", "物傷", "前排", "開戰", "消耗", "回復"];
+export const axes = () => [
+  translate(locale, "magic"),
+  translate(locale, "physical"),
+  translate(locale, "front"),
+  translate(locale, "engage"),
+  translate(locale, "poke"),
+  translate(locale, "sustain"),
+];
 export function traits(c: Champ) {
   const tags = c.tags || "";
   const ap = c.damage === "Magic" || (!c.damage && c.roles[0] === "mage");
@@ -537,7 +601,7 @@ export function traits(c: Champ) {
   ];
 }
 export function composition(team: Champ[]) {
-  return axes.map((_, i) => team.filter((c) => traits(c)[i]).length);
+  return axes().map((_, i) => team.filter((c) => traits(c)[i]).length);
 }
 export function rankBench(db: DB, game: Frame, plan?: TeamPlan) {
   if (plan)
@@ -560,12 +624,12 @@ export function rankBench(db: DB, game: Frame, plan?: TeamPlan) {
         reasons: string[] = [];
       let score =
         50 + ((st?.winRate ?? 0.5) - 0.5) * 150 + (3 - (st?.tier ?? 3)) * 3;
-      if (st?.tier === 1) reasons.push("版本 T1");
+      if (st?.tier === 1) reasons.push(translate(locale, "tier"));
       for (const { change } of modifiers(c)) score += change * 0.15;
       traits(c).forEach((has, i) => {
         if (has && !team[i]) {
           score += [9, 9, 12, 6, 4, 5][i];
-          reasons.push("補" + axes[i]);
+          reasons.push(translate(locale, "adds", [axes()[i]]));
         }
       });
       return { c, score: Math.round(score), reasons, ranking: undefined };

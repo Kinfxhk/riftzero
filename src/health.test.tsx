@@ -5,7 +5,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { invoke } from "@tauri-apps/api/core";
 import { TimerStrip, PlaystyleSelector, Hero, Work } from "./work";
 import { MinimapHUD } from "./visuals";
-import { Settings, LazyExplorer, StyleSettings } from "./pages";
+import { type Locale, LOCALES, setLocale } from "./i18n";
+import { Settings, LanguageSelect, LazyExplorer, StyleSettings } from "./pages";
 import { useRift, type Ready } from "./useRift";
 import {
   selectDemo,
@@ -680,4 +681,52 @@ it("routes live timers to a click-through overlay, then hides it independently o
   await act(async () => u.update({ minimap_timers: false }));
   expect(sent()).toMatchObject({ interactive: false, payload: null });
   expect(node.textContent).toContain("就緒");
+});
+
+it("reloads the selected catalog and diagnostics from either language selector", async () => {
+  let saved: Locale = "zh-TW";
+  let app!: Ready;
+  vi.mocked(invoke).mockImplementation(async (cmd, args) => {
+    if (cmd === "save")
+      saved = (args as { config: { locale: Locale } }).config.locale;
+    if (cmd === "bootstrap")
+      return {
+        config: { locale: saved },
+        ocr: "OCR-" + saved,
+        frame: { ...selectDemo, id: 0, phase: "idle" },
+        offmetaIndex: [],
+      };
+    if (cmd === "catalog") return { ...seed.db, locale: saved };
+    return {};
+  });
+  function View() {
+    app = useRift() as Ready;
+    if (!app.config || !app.db) return null;
+    return (
+      <>
+        <LanguageSelect compact u={app} />
+        <LanguageSelect u={app} />
+      </>
+    );
+  }
+  try {
+    await render(<View />);
+    for (const [i, { tag }] of [...LOCALES.slice(1), LOCALES[0]].entries()) {
+      const selector = node.querySelectorAll("select")[i % 2];
+      await act(async () => {
+        selector.value = tag;
+        selector.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      expect(saved).toBe(tag);
+      expect(app.db.locale).toBe(tag);
+      expect(app.ocr).toBe("OCR-" + tag);
+      expect(document.documentElement.lang).toBe(tag);
+      expect(document.documentElement.dataset.locale).toBe(tag);
+      expect(
+        Array.from(node.querySelectorAll("select"), (x) => x.value),
+      ).toEqual([tag, tag]);
+    }
+  } finally {
+    setLocale();
+  }
 });

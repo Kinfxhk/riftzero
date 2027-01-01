@@ -1,5 +1,6 @@
 //! Plan in completed-item slots. Purchases, card simulations and the LCU all use this order.
 use super::*;
+use crate::i18n::tr;
 
 #[derive(PartialEq, Eq)]
 enum SlotRole {
@@ -76,7 +77,7 @@ impl Queue {
             .push(json!({"kind":kind,"label":label,"items":items,"reason":reason}));
     }
     fn upgrades(&mut self, c: &Context, style: StyleId, base: &[u64], completed: usize) {
-        let mana = c.champ["mana"] == "魔力";
+        let mana = uses_mana(c.champ);
         let owned = |id| c.owned.contains(&id);
         for a in &c.picks {
             let (slot, items, note) = match key(a).as_str() {
@@ -84,7 +85,7 @@ impl Queue {
                     if c.used >= 0.5
                         || completed > 0 && c.owned.iter().any(|id| item_crit(c.db, *id) > 0.)
                     {
-                        (1, vec![3031], "升級無盡 · 立即補無盡之刃")
+                        (1, vec![3031], tr("升級無盡 · 立即補無盡之刃"))
                     } else {
                         let opener = if c.picks.iter().any(|p| key(p) == "upgrade_collector") {
                             6676
@@ -98,25 +99,29 @@ impl Queue {
                                 })
                                 .unwrap_or(6676)
                         };
-                        (1, vec![opener, 3031], "升級無盡 · 首件暴擊後第2件鎖定無盡")
+                        (
+                            1,
+                            vec![opener, 3031],
+                            tr("升級無盡 · 首件暴擊後第2件鎖定無盡"),
+                        )
                     }
                 }
-                "upgrade_collector" => (1, vec![6676], "升級蒐集者 · 優先累積金幣"),
+                "upgrade_collector" => (1, vec![6676], tr("升級蒐集者 · 優先累積金幣")),
                 "quest_steelyourheart" if !c.has_any(&[3063, 1325]) => (
                     1,
                     vec![3084],
                     if completed >= 3 || c.picks.len() >= 4 {
-                        "心鋼任務 · 後期疊層時間短"
+                        tr("心鋼任務 · 後期疊層時間短")
                     } else {
-                        "心鋼任務 · 提早累積生命"
+                        tr("心鋼任務 · 提早累積生命")
                     },
                 ),
                 // Deathcap never opens. Manaless users can immediately buy the other quest piece.
                 "quest_woogletswitchcap" if !mana => {
-                    (1, vec![3157, 3089], "烏莉特的法帽 · 沙漏後補死帽")
+                    (1, vec![3157, 3089], tr("烏莉特的法帽 · 沙漏後補死帽"))
                 }
-                "quest_woogletswitchcap" => (2, vec![3089, 3157], "烏莉特的法帽 · 死帽與沙漏"),
-                "upgrade_zh" => (2, vec![3157], "升級中婭 · 第2件沙漏"),
+                "quest_woogletswitchcap" => (2, vec![3089, 3157], tr("烏莉特的法帽 · 死帽與沙漏")),
+                "upgrade_zh" => (2, vec![3157], tr("升級中婭 · 第2件沙漏")),
                 "upgrade_immolate" if !owned(3068) && !owned(6664) => (
                     1,
                     vec![if c.enemy.ap_pct >= Some(60) {
@@ -124,16 +129,18 @@ impl Queue {
                     } else {
                         3068
                     }],
-                    "升級獻祭 · 提早累積金幣",
+                    tr("升級獻祭 · 提早累積金幣"),
                 ),
-                "quest_voidimmolation" => (1, vec![3068, 6664], "伊卡西亞殞落 · 日炎與虛偽光彩"),
+                "quest_voidimmolation" => {
+                    (1, vec![3068, 6664], tr("伊卡西亞殞落 · 日炎與虛偽光彩"))
+                }
                 "upgrade_swordofblossom"
                     if complete(c.db, 124011)
                         && c.db["item"]["124011"]["ha"] != false
                         && c.db["item"]["124011"]["purchasable"] != false
                         && health::legal(c.db, 124011) =>
                 {
-                    (1, vec![124011], "升級破曉綻放之劍")
+                    (1, vec![124011], tr("升級破曉綻放之劍"))
                 }
                 "upgrade_sheen" => (
                     1,
@@ -142,13 +149,17 @@ impl Queue {
                         ApBurn | ApBurst | Enchanter => 3100,
                         _ => 3078,
                     }],
-                    "升級閃耀劍 · 依流派配搭",
+                    tr("升級閃耀劍 · 依流派配搭"),
                 ),
-                "upgrade_ravenous" => (1, vec![3074], "升級狂怒九頭蛇"),
-                "quest_ultrahydra" => (1, vec![3074, 6698, 3748], "究極九頭蛇 · 狂怒、瀆神與泰坦"),
-                "upgrade_sunderedsky" => (1, vec![6610], "升級突破天際"),
-                "upgrade_deathdance" => (2, vec![6333], "升級死亡之舞 · 第2件死舞"),
-                "upgrade_stormsurge" => (if mana { 2 } else { 1 }, vec![4646], "升級雷霆風暴"),
+                "upgrade_ravenous" => (1, vec![3074], tr("升級狂怒九頭蛇")),
+                "quest_ultrahydra" => (
+                    1,
+                    vec![3074, 6698, 3748],
+                    tr("究極九頭蛇 · 狂怒、瀆神與泰坦"),
+                ),
+                "upgrade_sunderedsky" => (1, vec![6610], tr("升級突破天際")),
+                "upgrade_deathdance" => (2, vec![6333], tr("升級死亡之舞 · 第2件死舞")),
+                "upgrade_stormsurge" => (if mana { 2 } else { 1 }, vec![4646], tr("升級雷霆風暴")),
                 _ => continue,
             };
             let unowned = items.into_iter().filter(|i| !owned(*i)).collect::<Vec<_>>();
@@ -182,9 +193,9 @@ impl Queue {
                 self.schedule(3, 1, &[id]);
                 self.counter(
                     "tank",
-                    "切坦",
+                    tr("切坦"),
                     &[id],
-                    "針對敵方多坦、疊血或雙防 · 第3件提前切坦",
+                    tr("針對敵方多坦、疊血或雙防 · 第3件提前切坦"),
                 );
             }
         }
@@ -192,12 +203,12 @@ impl Queue {
             self.schedule(3, 1, &[grievous]);
             self.counter(
                 "heal",
-                "重傷",
+                tr("重傷"),
                 &[grievous],
                 if style == Crit {
-                    "敵方高回復 · 以致死宣告取代多明尼克"
+                    tr("敵方高回復 · 以致死宣告取代多明尼克")
                 } else {
-                    "敵方高回復 · 提早補重傷"
+                    tr("敵方高回復 · 提早補重傷")
                 },
             );
         }
@@ -206,12 +217,12 @@ impl Queue {
             self.schedule(if ap { 2 } else { 3 }, 1, &[id]);
             self.counter(
                 "shield",
-                "厚盾",
+                tr("厚盾"),
                 &[id],
                 if ap {
-                    "敵方厚盾 · 黯影之炎強化爆發"
+                    tr("敵方厚盾 · 黯影之炎強化爆發")
                 } else {
-                    "敵方厚盾 · 推薦巨蛇鋒牙破盾"
+                    tr("敵方厚盾 · 推薦巨蛇鋒牙破盾")
                 },
             );
         }
@@ -222,26 +233,32 @@ impl Queue {
                 (
                     3111,
                     if style == Tank { 2504 } else { 3156 },
-                    format!("敵方高魔傷 ({pct}%) · 優先水星靴與魔防"),
+                    crate::i18n::render(
+                        "敵方高魔傷 ({0}%) · 優先水星靴與魔防",
+                        &[format_args!("{}", pct)],
+                    ),
                 )
             } else {
                 (
                     3047,
                     if style == Tank { 3143 } else { 6333 },
-                    format!("敵方高物傷 ({}%) · 優先鋼蓋與物防", 100 - pct),
+                    crate::i18n::render(
+                        "敵方高物傷 ({0}%) · 優先鋼蓋與物防",
+                        &[format_args!("{}", 100 - pct)],
+                    ),
                 )
             };
             boots.retain(|i| *i != boot);
             boots.insert(0, boot);
             self.schedule(3, 1, &[def]);
-            self.counter("defense", "抗性", &[boot, def], &reason);
+            self.counter("defense", tr("抗性"), &[boot, def], &reason);
         }
         if e.fragile() && !matches!(style, Tank | Enchanter) && !e.healing() {
             self.counter(
                 "burst",
-                "延後穿透",
+                tr("延後穿透"),
                 &[],
-                "敵方無坦／無疊血 · 延後百分比穿透，優先爆發",
+                tr("敵方無坦／無疊血 · 延後百分比穿透，優先爆發"),
             );
         }
     }
@@ -266,7 +283,7 @@ impl Queue {
                     2503
                 };
                 self.schedule(1, 2, &[opener, 4628]);
-                if c.champ["mana"] != "魔力" {
+                if !uses_mana(c.champ) {
                     self.schedule(1, 2, &[4628]);
                 }
                 self.schedule(4, 2, &[if opener == 3118 { 2503 } else { 3118 }]);
@@ -275,7 +292,7 @@ impl Queue {
                 self.schedule(1, 2, &[3161, 3071, 6696]);
             }
             self.notes
-                .insert(0, "一片歌手 · 每10加速+7.5%傷，極致堆技能加速".into());
+                .insert(0, tr("一片歌手 · 每10加速+7.5%傷，極致堆技能加速").into());
         } else if damage_over_haste(c) {
             prefer(if style.ap() {
                 3020
@@ -293,12 +310,12 @@ impl Queue {
                 self.schedule(2, 2, &[3031]);
             }
             self.notes
-                .insert(0, "海克斯已提供高技能加速 · 裝備改堆直傷與穿透".into());
+                .insert(0, tr("海克斯已提供高技能加速 · 裝備改堆直傷與穿透").into());
         }
         if picked(3058) {
             self.schedule(1, 1, ON_HIT_ONLY);
             self.notes
-                .push("搔癢怪獸 · 每點額外物攻轉 1.75% 攻速，改堆命中效果".into());
+                .push(tr("搔癢怪獸 · 每點額外物攻轉 1.75% 攻速，改堆命中效果").into());
         }
         if picked(3018) {
             if !picked(3060) {
@@ -307,7 +324,7 @@ impl Queue {
             self.schedule(1, 2, &[3032, 3031, 6676, 3094]);
             self.schedule(1, 3, &[6676]);
             self.notes
-                .push("狂暴一擊 · 75% 攻速轉暴傷，每 1% 攻速換 0.67% 暴傷".into());
+                .push(tr("狂暴一擊 · 75% 攻速轉暴傷，每 1% 攻速換 0.67% 暴傷").into());
         }
         if picked(1079) && matches!(style, Crit | Onhit | Bruiser) {
             self.schedule(
@@ -319,11 +336,11 @@ impl Queue {
                     &[3153, 3124, 3032]
                 },
             );
-            self.notes.push("戰爭交響曲 · 攻速上限提高至 10".into());
+            self.notes.push(tr("戰爭交響曲 · 攻速上限提高至 10").into());
         }
         if picked(2018) && (caster || hybrid) {
             self.schedule(2, 2, &[3115]);
-            self.notes.push("純粹法師 · 攻速全轉技能加速".into());
+            self.notes.push(tr("純粹法師 · 攻速全轉技能加速").into());
         }
         if picked(3016) || picked(1058) {
             if style == Crit && matches!(cid, 157 | 777) && picked(1058) {
@@ -336,7 +353,7 @@ impl Queue {
             }
             if picked(3016) && picked(1134) {
                 self.notes
-                    .push("拔劍近戰化 · 三度傷害由 3% 翻倍至 6% 最大生命真傷".into());
+                    .push(tr("拔劍近戰化 · 三度傷害由 3% 翻倍至 6% 最大生命真傷").into());
             }
         }
         if c.has_any(&[1225, 1087, 2010])
@@ -346,7 +363,7 @@ impl Queue {
         }
         if picked(1081) {
             self.notes
-                .push("輕舞飛揚 · 普攻疊跑速，跑速再轉攻速".into());
+                .push(tr("輕舞飛揚 · 普攻疊跑速，跑速再轉攻速").into());
         }
         if picked(1029) {
             let items = if style == Tank {
@@ -358,7 +375,7 @@ impl Queue {
             };
             self.schedule(1, 2, &items);
             self.notes
-                .push("幻影武器 · 技能觸發命中效果，每個目標冷卻 1 秒".into());
+                .push(tr("幻影武器 · 技能觸發命中效果，每個目標冷卻 1 秒").into());
         }
         if picked(1129) && (caster || hybrid) {
             self.schedule(1, 2, &[3115, 3100, 3089]);
@@ -373,12 +390,13 @@ impl Queue {
                 &[3003, if style == ApBurn { 2503 } else { 6655 }, 6657, 3089],
             );
             self.notes
-                .push("沒有魔力也沒問題 · 每 10 道具魔力轉 1 AP，再提高 15% 總魔攻".into());
+                .push(tr("沒有魔力也沒問題 · 每 10 道具魔力轉 1 AP，再提高 15% 總魔攻").into());
         }
         if picked(3063) && (style == Lethality || role(c.champ, "assassin")) {
-            self.notes.push("額外生命轉物理致命 · 可搭夜色緣界".into());
+            self.notes
+                .push(tr("額外生命轉物理致命 · 可搭夜色緣界").into());
         }
-        if picked(3051) && c.champ["mana"] == "魔力" {
+        if picked(3051) && uses_mana(c.champ) {
             let tear = match style {
                 Tank | Bruiser => 3119,
                 Crit | Onhit | Lethality => 3004,
@@ -404,7 +422,8 @@ impl Queue {
             }
         }
         if picked(2127) {
-            self.notes.push("大師鑄造 · +45% 道具與海克斯傷害".into());
+            self.notes
+                .push(tr("大師鑄造 · +45% 道具與海克斯傷害").into());
         }
         if picked(3123) {
             if style.ap() {
@@ -415,20 +434,20 @@ impl Queue {
                 self.schedule(2, 2, &[3031]);
             }
             self.notes
-                .push("寶石手鍊 · 大絕可暴擊，黯影之炎與無盡放大爆發".into());
+                .push(tr("寶石手鍊 · 大絕可暴擊，黯影之炎與無盡放大爆發").into());
         }
         if picked(1332) {
             self.schedule(1, 2, &[4633, 3003, 3065]);
         }
         if c.has_any(&[1084, 1028]) {
             self.notes
-                .push("海克斯已含百分比穿透／削防 · 可延後穿透裝".into());
+                .push(tr("海克斯已含百分比穿透／削防 · 可延後穿透裝").into());
         }
     }
     fn synergies(&mut self, c: &Context, style: StyleId, base: &[u64]) {
         let keys = c.picks.iter().map(|a| key(a)).collect::<Vec<_>>();
         let has = |v: &str| keys.iter().any(|k| k == v);
-        let mana = c.champ["mana"] == "魔力";
+        let mana = uses_mana(c.champ);
         if has("drawyoursword") {
             let melee: &[u64] = match n(&c.champ["id"]) {
                 6 | 81 | 104 => &[6333, 6610, 3748, 3053],
@@ -443,7 +462,7 @@ impl Queue {
             self.schedule(2, 2, melee);
             self.notes.insert(
                 0,
-                "拔劍吧（近戰化）· 啟用近戰 30% 死舞／9% 殞落，移除颶風箭".into(),
+                tr("拔劍吧（近戰化）· 啟用近戰 30% 死舞／9% 殞落，移除颶風箭").into(),
             );
         }
         if mana && (has("overflow") || has("mindtomatter")) {
@@ -457,7 +476,7 @@ impl Queue {
                     _ => &[3003, 6657],
                 },
             );
-            self.notes.push("最大魔力連動 · 提早補魔力裝".into());
+            self.notes.push(tr("最大魔力連動 · 提早補魔力裝").into());
         }
         // The current KIWI catalogue calls 1048 Jeweled Gauntlet and 1095
         // Windspeaker. Keep the legacy AP order without granting 1095 crit.
@@ -468,16 +487,16 @@ impl Queue {
                 // adds +31.5% spell crit and raises spell crit 145% -> 175% (beating Deathcap at 200-650 AP).
                 self.schedule(2, 2, &[3031, 3089]);
                 self.notes
-                    .push("物攻→魔攻＋寶石手套 · 無盡直轉 144 AP 且技暴 175%".into());
+                    .push(tr("物攻→魔攻＋寶石手套 · 無盡直轉 144 AP 且技暴 175%").into());
             } else {
                 self.schedule(2, 2, &[4645, 3089]);
                 if has("jeweledgauntlet") {
                     // Late slot 4-5 capstone once prior AP > ~550 (IE's +25% crit & 175% mult turn positive).
                     self.schedule(4, 3, &[3031]);
                     self.notes
-                        .push("寶石手套 · 先黯影與死帽，第4–5件補無盡技暴 175%".into());
+                        .push(tr("寶石手套 · 先黯影與死帽，第4–5件補無盡技暴 175%").into());
                 } else {
-                    self.notes.push("魔力裝後補黯影與死帽".into());
+                    self.notes.push(tr("魔力裝後補黯影與死帽").into());
                 }
             }
         }
@@ -492,7 +511,7 @@ impl Queue {
                 _ => (2, &[3157]),
             };
             self.schedule(start, 2, items);
-            self.notes.push("頂尖發明家 · 裝備冷卻".into());
+            self.notes.push(tr("頂尖發明家 · 裝備冷卻").into());
         }
         if style.ap() && has("adapt") {
             if mana && c.active.conversion && !role(c.champ, "mage") {
@@ -500,7 +519,7 @@ impl Queue {
             } else if !has("jeweledgauntlet") {
                 self.schedule(3, 2, &[3089, 3161])
             }
-            self.notes.push("靈活轉換（物攻→魔攻 · AD轉AP）".into());
+            self.notes.push(tr("靈活轉換（物攻→魔攻 · AD轉AP）").into());
         }
         if style.physical() && has("escapade") {
             if style == Onhit
@@ -511,7 +530,7 @@ impl Queue {
             }
             self.schedule(3, 2, &[3157]);
             self.notes
-                .push("轉換惡作劇（魔攻→物攻 · AP清零轉AD）".into());
+                .push(tr("轉換惡作劇（魔攻→物攻 · AP清零轉AD）").into());
         }
         if style == Crit && c.used >= 0.5 && base.contains(&3031) {
             self.schedule(1, 2, &[3031]);
@@ -532,7 +551,7 @@ impl Queue {
             if mana && base.contains(&3118) && !has("onehitwonder") {
                 self.schedule(1, 2, &[6655])
             }
-            self.notes.push("基本功夫 · 移除大招裝備".into());
+            self.notes.push(tr("基本功夫 · 移除大招裝備").into());
         }
     }
 }
@@ -647,7 +666,7 @@ pub(super) fn build_plan(c: &Context) -> V {
             base.extend([6676, 3031, 3153]);
         }
     }
-    let mana = c.champ["mana"] == "魔力";
+    let mana = uses_mana(c.champ);
     let mage = mana && style.ap() && role(c.champ, "mage");
     if mage && !base.iter().any(|i| timing(*i) == OpenerMana) {
         // A curated damage core may leave mana to a different cluster. Recover
@@ -717,9 +736,9 @@ pub(super) fn build_plan(c: &Context) -> V {
     }
     if c.as_capped {
         q.notes.push(if on_hit_only {
-            "攻速接近 2.5 上限 · 僅取裝備命中效果".into()
+            tr("攻速接近 2.5 上限 · 僅取裝備命中效果").into()
         } else {
-            "攻速接近 2.5 上限".into()
+            tr("攻速接近 2.5 上限").into()
         });
         boots.retain(|i| !attack_speed(&c.db["item"][i.to_string()]));
     }
@@ -729,23 +748,31 @@ pub(super) fn build_plan(c: &Context) -> V {
     boots.retain(|i| legal(*i));
     let mut budget = (c.limit - c.used).max(0.);
     if c.used > 0. || c.limit < 1. {
-        q.notes.push(format!(
-            "暴擊空間 {:.0}%{}",
-            budget * 100.,
-            if c.limit < 1. {
-                " · 預留怒氣"
-            } else if c.mult == 2. {
-                " · 雙倍暴擊"
-            } else {
-                ""
-            }
+        q.notes.push(crate::i18n::render(
+            "暴擊空間 {0}%{1}",
+            &[
+                format_args!("{:.0}", budget * 100.),
+                format_args!(
+                    "{}",
+                    if c.limit < 1. {
+                        tr(" · 預留怒氣")
+                    } else if c.mult == 2. {
+                        tr(" · 雙倍暴擊")
+                    } else {
+                        ""
+                    }
+                ),
+            ],
         ));
     }
     if c.used > c.limit + 0.001 {
         q.notes.push(if c.mult == 2. {
-            "額外暴擊轉物攻".into()
+            tr("額外暴擊轉物攻").into()
         } else {
-            format!("預估暴擊溢出 {:.0}%", (c.used - c.limit) * 100.)
+            crate::i18n::render(
+                "預估暴擊溢出 {0}%",
+                &[format_args!("{:.0}", (c.used - c.limit) * 100.)],
+            )
         });
     }
     let mut path = Vec::new();
@@ -859,7 +886,7 @@ pub(super) fn build_plan(c: &Context) -> V {
     }
     if c.mayhem && style == Crit && matches!(n(&c.champ["id"]), 157 | 777) && path.contains(&123430)
     {
-        q.notes.push("海克斯雙倍暴擊 · 殞落之祭高頻洗盾".into());
+        q.notes.push(tr("海克斯雙倍暴擊 · 殞落之祭高頻洗盾").into());
     }
     let (core, late) = path.split_at(path.len().min(3));
     let mut counter = match style {
@@ -906,57 +933,59 @@ fn decisions(c: &Context, style: StyleId, path: &[u64]) -> Vec<Decision> {
     if has_aug("onehitwonder") {
         add(
             "breakpoint",
-            "一片歌手 · 加速轉乘算增傷",
-            "指定技能不再縮短冷卻，每 10 點技能加速改為提高 7.5% 傷害。優先加速鞋與高加速裝。",
+            tr("一片歌手 · 加速轉乘算增傷"),
+            tr("指定技能不再縮短冷卻，每 10 點技能加速改為提高 7.5% 傷害。優先加速鞋與高加速裝。"),
         );
     } else if damage_over_haste(c) {
         add(
             "breakpoint",
-            "加速邊際效益",
-            "已有 60 加速時，再加 20 點最多提高 12.5% 施放頻率。受施法時間與資源限制，優先直傷、穿透或暴擊乘算增傷。",
+            tr("加速邊際效益"),
+            tr(
+                "已有 60 加速時，再加 20 點最多提高 12.5% 施放頻率。受施法時間與資源限制，優先直傷、穿透或暴擊乘算增傷。",
+            ),
         );
     }
     if style.ap() && has_aug("adapt") && has_aug("jeweledgauntlet") {
         add(
             "breakpoint",
-            "物攻→魔攻＋寶石手套",
-            "無盡可轉 144 AP 兼技暴 175%，200–650 AP 區間甚至勝過死帽，第 2–3 件即成神裝",
+            tr("物攻→魔攻＋寶石手套"),
+            tr("無盡可轉 144 AP 兼技暴 175%，200–650 AP 區間甚至勝過死帽，第 2–3 件即成神裝"),
         );
     } else if style.ap() && has_aug("adapt") {
         add(
             "bias",
-            "靈活轉換（物攻→魔攻）",
-            "無寶石手套時勿出無盡（暴擊浪費），優先魔劍（167 AP）／死帽／精進之矛",
+            tr("靈活轉換（物攻→魔攻）"),
+            tr("無寶石手套時勿出無盡（暴擊浪費），優先魔劍（167 AP）／死帽／精進之矛"),
         );
     } else if style.ap() && has_aug("jeweledgauntlet") {
         add(
             "breakpoint",
-            "寶石手套與無盡時機",
-            "前 3 件必先法力／黯影／死帽；第 4–5 件（AP >550）補無盡技暴 175% 效益轉正",
+            tr("寶石手套與無盡時機"),
+            tr("前 3 件必先法力／黯影／死帽；第 4–5 件（AP >550）補無盡技暴 175% 效益轉正"),
         );
     } else if has_aug("escapade") {
         add(
             "breakpoint",
-            "轉換惡作劇（魔攻→物攻）",
-            "AP 會清零轉為 AD；純 AP 法師慎選，轉普攻暴擊或混傷流時無盡增傷逾 31%",
+            tr("轉換惡作劇（魔攻→物攻）"),
+            tr("AP 會清零轉為 AD；純 AP 法師慎選，轉普攻暴擊或混傷流時無盡增傷逾 31%"),
         );
     }
     if has(&[3084]) {
         add(
             "queue",
-            "心之鋼模式倍率",
+            tr("心之鋼模式倍率"),
             if c.mayhem {
-                "海克斯 2400 疊層轉換 10%（經典僅 5%），搭鋼化任務收益翻倍"
+                tr("海克斯 2400 疊層轉換 10%（經典僅 5%），搭鋼化任務收益翻倍")
             } else {
-                "經典 450 疊層轉換僅 5% 且無雙防，逆風或對面多百分比傷慎首出"
+                tr("經典 450 疊層轉換僅 5% 且無雙防，逆風或對面多百分比傷慎首出")
             },
         );
     }
     if c.enemy.healing() || has(&[3165, 6609, 3075, 3033]) {
         add(
             "antiheal",
-            "重創節奏",
-            "800G 重創小件已具完整 40% 減療，前期先卡散件保核心裝，後期再合大件",
+            tr("重創節奏"),
+            tr("800G 重創小件已具完整 40% 減療，前期先卡散件保核心裝，後期再合大件"),
         );
     }
     if matches!(style, Tank | Bruiser)
@@ -964,36 +993,36 @@ fn decisions(c: &Context, style: StyleId, path: &[u64]) -> Vec<Decision> {
     {
         add(
             "breakpoint",
-            "血抗配比",
-            "雙防無 200 遞減上限；對面出 35% 穿透時提高生命值預算比例效益最佳",
+            tr("血抗配比"),
+            tr("雙防無 200 遞減上限；對面出 35% 穿透時提高生命值預算比例效益最佳"),
         );
     }
     if has(&[6676, 3036, 3033]) {
         add(
             "breakpoint",
-            "收集者 vs 穿透",
-            "Lv11 +500血：護甲 >64 選多明尼克（吃不到斬殺線 >41 即勝收集者）；高回復改致死宣告",
+            tr("收集者 vs 穿透"),
+            tr("Lv11 +500血：護甲 >64 選多明尼克（吃不到斬殺線 >41 即勝收集者）；高回復改致死宣告"),
         );
     }
     if has(&[3089, 3135, 3137]) {
         add(
             "breakpoint",
-            "死帽 vs 虛空杖",
-            "前置 100 AP：目標魔抗 >90 虛空杖反超死帽；對手多魔防時先穿後帽",
+            tr("死帽 vs 虛空杖"),
+            tr("前置 100 AP：目標魔抗 >90 虛空杖反超死帽；對手多魔防時先穿後帽"),
         );
     }
     if has(&[4645, 4646]) {
         add(
             "breakpoint",
-            "黯影 vs 雷霆",
-            "目標低於 40% 血黯影之炎領先；最大生命 >2,165 時雷霆風暴單套難觸發",
+            tr("黯影 vs 雷霆"),
+            tr("目標低於 40% 血黯影之炎領先；最大生命 >2,165 時雷霆風暴單套難觸發"),
         );
     }
     if has(&[6697, 126697, 6676]) {
         add(
             "bias",
-            "順風偏誤提醒",
-            "狂妄／收集者原始勝率含「贏先買」倖存偏誤，逆風或對面多前排優先穿透／核心",
+            tr("順風偏誤提醒"),
+            tr("狂妄／收集者原始勝率含「贏先買」倖存偏誤，逆風或對面多前排優先穿透／核心"),
         );
     }
     cards

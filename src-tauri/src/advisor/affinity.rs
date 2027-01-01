@@ -1,5 +1,6 @@
 use super::{augments, key, styles::*};
 use crate::data::*;
+use crate::i18n::tr;
 use StyleId::*;
 
 pub(super) fn burn_haste(k: &str) -> bool {
@@ -108,19 +109,11 @@ fn base_styles(a: &V) -> Vec<StyleId> {
     let tags = n(&a["mech"]["tags"]);
     let dv = &a["mech"]["dv"];
     let has = |keys: &[&str]| keys.iter().any(|k| f(&dv[*k]) > 0.);
-    let text = s(&a["text"]);
     let mut styles = Vec::with_capacity(4);
-    if build & 512 != 0
-        || has(&["CritChance", "CrtiChance", "BaseCritChance"])
-        || text.contains("暴擊率")
-    {
+    if build & 512 != 0 || has(&["CritChance", "CrtiChance", "BaseCritChance"]) {
         styles.push(Crit);
     }
-    if build & 64 != 0
-        || has(&["AttackSpeed", "ASPerStack", "OnHitMod"])
-        || text.contains("命中效果")
-        || text.contains("攻速")
-    {
+    if build & 64 != 0 || has(&["AttackSpeed", "ASPerStack", "OnHitMod"]) {
         styles.push(Onhit);
         if !styles.contains(&Crit) {
             styles.push(Crit);
@@ -135,33 +128,21 @@ fn base_styles(a: &V) -> Vec<StyleId> {
             "ArmorPercent",
             "MagicResist",
         ])
-        || text.contains("<scaleHealth>")
-        || text.contains("<scaleArmor>")
     {
         styles.push(Tank);
     }
     if build & 8 != 0
         || tags & (2048 | 4096) != 0
         || has(&["HealPower", "HealShieldPower", "ShieldPower"])
-        || text.contains("治療與護盾")
     {
         styles.push(Enchanter);
     }
-    if build & 32 != 0
-        || tags & 2 != 0
-        || has(&["AP", "AbilityPower", "APToHasteConversion"])
-        || text.contains("<scaleAP>")
-        || text.contains("魔攻")
-    {
+    if build & 32 != 0 || tags & 2 != 0 || has(&["AP", "AbilityPower", "APToHasteConversion"]) {
         styles.extend([ApBurst, ApBurn]);
-    } else if tags & 512 != 0 || text.contains("灼燒") {
+    } else if tags & 512 != 0 {
         styles.push(ApBurn);
     }
-    if tags & 4 != 0
-        || has(&["AD", "AttackDamage"])
-        || text.contains("<scaleAD>")
-        || text.contains("物攻")
-    {
+    if tags & 4 != 0 || has(&["AD", "AttackDamage"]) {
         for id in [Crit, Lethality, Bruiser] {
             if !styles.contains(&id) {
                 styles.push(id)
@@ -170,9 +151,7 @@ fn base_styles(a: &V) -> Vec<StyleId> {
     } else if build & 16 != 0 {
         styles.push(Bruiser);
     }
-    if styles.is_empty()
-        && (build & 2048 != 0 || has(&["Haste", "AbilityHaste"]) || text.contains("技能加速"))
-    {
+    if styles.is_empty() && (build & 2048 != 0 || has(&["Haste", "AbilityHaste"])) {
         styles.extend([ApBurn, ApBurst, Lethality, Enchanter]);
     }
     styles
@@ -252,9 +231,9 @@ impl Resolution<'_> {
         // substitute an unrelated shop page for an explicit request.
         if let Some(id) = manual.filter(|id| self.styles.iter().any(|s| s.id == *id)) {
             let reason = if self.allowed(id) {
-                "手動切換流派"
+                tr("手動切換流派")
             } else {
-                "裝備已失效，無法同步"
+                tr("裝備已失效，無法同步")
             };
             return Active {
                 manual: true,
@@ -268,7 +247,7 @@ impl Resolution<'_> {
         if let Some(id) = self.prefs.pin.filter(|id| self.allowed(*id)) {
             return Active {
                 pinned: true,
-                ..choose(id, "你的自訂預設", true)
+                ..choose(id, tr("你的自訂預設"), true)
             };
         }
         if let Some(id) = self.owned.filter(|id| {
@@ -276,19 +255,26 @@ impl Resolution<'_> {
                 .iter()
                 .all(|s| s.id != *id || s.health.sync_allowed)
         }) {
-            return choose(id, "依已買裝備延續", true);
+            return choose(id, tr("依已買裝備延續"), true);
         }
         for a in picks.iter().rev() {
             let k = key(a);
             if let Some(id) = self.hard(&k) {
-                return choose(id, &format!("依已選海克斯鎖定：{}", s(&a["name"])), true);
+                return choose(
+                    id,
+                    &crate::i18n::render(
+                        "依已選海克斯鎖定：{0}",
+                        &[format_args!("{}", s(&a["name"]))],
+                    ),
+                    true,
+                );
             }
             if matches!(k.as_str(), "adapt" | "escapade") {
                 return Active {
                     conversion: true,
                     ..choose(
                         if k == "adapt" { ApBurst } else { Crit },
-                        "轉換裝備 · 對應流派偏弱或樣本不足",
+                        tr("轉換裝備 · 對應流派偏弱或樣本不足"),
                         true,
                     )
                 };
@@ -311,7 +297,7 @@ impl Resolution<'_> {
         if high > 0
             && let Some(id) = self.best(|s| self.eligible(s) && votes[s.id as usize] == high)
         {
-            return choose(id, "已選海克斯契合", false);
+            return choose(id, tr("已選海克斯契合"), false);
         }
         if self.styles.len() >= 2 && !self.team.is_empty() {
             let frontline = self.team.iter().any(|c| {
@@ -326,12 +312,12 @@ impl Resolution<'_> {
                     .iter()
                     .any(|s| s.id == Tank && self.eligible(s) && s.share >= 0.12)
             {
-                return choose(Tank, "隊伍缺前排", false);
+                return choose(Tank, tr("隊伍缺前排"), false);
             }
             if self.team.iter().filter(|c| !magic(c)).count() >= 4
                 && let Some(ap) = self.best(|s| s.id.ap() && self.eligible(s) && s.share >= 0.12)
             {
-                return choose(ap, "補隊伍法傷", false);
+                return choose(ap, tr("補隊伍法傷"), false);
             }
         }
         // Hybrid kits split the same observed build across several item classes.
@@ -353,6 +339,6 @@ impl Resolution<'_> {
             })
             .or_else(|| self.best(|s| s.share >= 0.08 && s.health.sync_allowed))
             .unwrap_or(self.styles[0].id);
-        choose(id, "版本主流", false)
+        choose(id, tr("版本主流"), false)
     }
 }

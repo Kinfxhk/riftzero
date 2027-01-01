@@ -2996,3 +2996,292 @@ button.style-pin[aria-pressed="true"] {
     gap: 0;
   }
 }
+
+/* Every webview receives a BCP 47 locale before it displays the catalog. */
+[data-locale="zh-TW"] {
+  --ui-font:
+    "Barlow Condensed", "PingFang TC", "Microsoft JhengHei", sans-serif;
+}
+[data-locale="zh-CN"] {
+  --ui-font: "Barlow Condensed", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+[data-locale="en-US"] {
+  --ui-font: "Barlow Condensed", "Segoe UI", system-ui, sans-serif;
+}
+[data-locale="ko-KR"] {
+  --ui-font:
+    "Barlow Condensed", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+[data-locale="ko-KR"] body {
+  word-break: keep-all;
+}
+[data-locale="ja-JP"] {
+  --ui-font:
+    "Barlow Condensed", "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
+}
+html[data-locale],
+html[data-locale] .desktop {
+  font-family: var(--ui-font);
+}
+.locale-select {
+  cursor: pointer;
+  min-width: 156px;
+  background: linear-gradient(0deg, var(--soft), var(--control));
+  border: 1px solid var(--brass);
+  color: var(--acc);
+  padding-inline: 10px;
+  font-weight: 600;
+}
+.locale-select option {
+  background: var(--s1);
+  color: var(--tx);
+}
+.locale-select.compact {
+  min-width: 0;
+  width: 66px;
+  padding-inline: 5px;
+}
+.language-settings h2 {
+  margin: 0;
+}
+header > .content,
+header > .content > .row,
+nav {
+  flex-wrap: nowrap;
+  gap: 10px;
+  white-space: nowrap;
+}
+header nav {
+  margin-inline: clamp(0px, 1vw, 16px) auto;
+  gap: 2px;
+}
+header .account {
+  max-width: clamp(90px, 12vw, 180px);
+  min-width: 0;
+}
+header .account > span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+header .account .dot {
+  display: inline-block;
+  margin-right: 6px;
+}
+header nav button,
+header nav button:hover:not(:disabled) {
+  padding-inline: clamp(6px, 1vw, 14px);
+  letter-spacing: 0.015em;
+  white-space: nowrap;
+}
+@media (max-width: 1120px) {
+  header > .content,
+  header > .content > .row {
+    gap: 6px;
+  }
+  header nav button,
+  header nav button:hover:not(:disabled) {
+    padding-inline: 5px;
+    font-size: 13px;
+    gap: 4px;
+  }
+  header nav {
+    margin-left: 0;
+  }
+  header .brand sup {
+    display: none;
+  }
+  header .brand img {
+    width: 28px;
+    height: 28px;
+  }
+  header .brand b {
+    font-size: 22px;
+  }
+  header > .content > .row button {
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 960px) {
+  header nav .lucide {
+    display: none;
+  }
+}
+:is(
+    .split,
+    .table,
+    .table > *,
+    .combo-strip,
+    .combo-strip li,
+    .playstyle-options,
+    .decision-option,
+    .policy-choices,
+    .bench-row,
+    .tech-row,
+    .candidate,
+    .row,
+    .shop-head,
+    .shop-callout,
+    .shop-tactics
+  )
+  > * {
+  min-width: 0;
+}
+.table > .thead {
+  letter-spacing: 0.02em;
+}
+.table .thead > *,
+.table > button > :is(b, span, small),
+.table .row > span:last-child,
+.tier-list .name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.table.idle-rank > * {
+  grid-template-columns:
+    minmax(34px, 9%) minmax(0, 1fr) minmax(38px, 12%)
+    repeat(2, minmax(56px, 15%));
+}
+.table.ranking > *,
+.tier-list > * {
+  grid-template-columns:
+    minmax(42px, 6%) minmax(0, 23%) minmax(54px, 8%)
+    repeat(2, minmax(64px, 10%)) minmax(0, 1fr);
+}
+.table.bench > * {
+  grid-template-columns:
+    minmax(62px, 18%) minmax(86px, 24%) minmax(50px, 13%)
+    minmax(0, 1fr) minmax(43px, 12%);
+}
+.table.bench .thead > * {
+  white-space: normal;
+  line-height: 1.25;
+}
+.bench-value > .row,
+.playstyle-options,
+.setting,
+.tech-filters,
+.combo-strip {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.desktop
+  :is(
+    .combo-strip li,
+    .decision-option,
+    .decisions strong,
+    .playstyle-options button,
+    .candidate strong,
+    .pills span,
+    .catalog button,
+    .style-note,
+    .policy-choices button
+  ) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.desktop .candidate .route-order {
+  flex-wrap: wrap;
+}
+.desktop .candidate .route-order b {
+  white-space: normal;
+}
+.desktop .setting .switch {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+@media (max-width: 1120px) {
+  .desktop
+    :is(.idle section, .ranking, .settings, .hud-settings, .bench)
+    button {
+    padding-inline: 6px;
+  }
+  .desktop
+    :is(.idle section, .settings, .hud-settings, .playstyle-options)
+    .row.spread {
+    flex-wrap: wrap;
+  }
+}
+.overlay,
+.overlay .native-offer,
+.overlay .candidate,
+.shop-float,
+.shop-route {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.micro-pill,
+.shop-head,
+.shop-callout,
+.adapt-reason,
+.shop-decision,
+.shop-tactics,
+.shop-hero,
+.crown-tag,
+.native-offer .route-order b,
+.crown-rail b,
+.shop-update {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.shop-float > *,
+.shop-float .shop-tactics > * {
+  min-width: 0;
+  min-height: 0;
+}
+.shop-float .shop-gold,
+.shop-callout > b,
+.micro-pill .pill-threat,
+.micro-pill kbd,
+.crown-title .score {
+  flex-shrink: 0;
+}
+.shop-tactics,
+.shop-head {
+  gap: calc(4 * var(--u));
+}
+.shop-float .shop-stats {
+  font-size: calc(10 * var(--u));
+}
+.shop-float .shop-decision {
+  font-size: calc(11 * var(--u));
+}
+.native-offer .crown-title strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.13;
+}
+.native-offer .candidate.crown-plate .crown-title .long-name {
+  font-size: calc(11.5 * var(--u));
+}
+.native-offer .crown-plate .route-order b {
+  font-size: calc(11 * var(--u));
+}
+.native-offer .crown-plate .crown-rail {
+  font-size: calc(11 * var(--u));
+  gap: calc(3 * var(--u));
+}
+.native-offer .crown-rail .reroll {
+  margin-left: auto;
+}
+
+/* Reserve the right column for the purchase phase, price and gold. */
+.shop-float .shop-hero strong.long-name {
+  font-size: calc(12 * var(--u));
+}
+.overlay[data-anchor="bottom_hud"] .shop-hero strong.long-name,
+.shop-float .shop-hero span.long-name {
+  font-size: calc(9.5 * var(--u));
+}
+.shop-float .shop-callout strong.long-name {
+  font-size: calc(10 * var(--u));
+}

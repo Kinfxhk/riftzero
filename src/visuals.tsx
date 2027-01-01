@@ -1,3 +1,10 @@
+import {
+  t as translate,
+  locale,
+  type Locale,
+  setLocale,
+  warningText,
+} from "./i18n";
 import { useState, useEffect, type CSSProperties } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -80,10 +87,10 @@ export function Icon({
 function ComboRow({ combo }: { combo: Combo }) {
   const difficulty =
     combo.reliability <= 0.45
-      ? "高難度 0.25s"
+      ? translate(locale, "hardS")
       : combo.reliability >= 0.85
-        ? "穩定"
-        : "需配合";
+        ? translate(locale, "reliable")
+        : translate(locale, "coordinate");
   return (
     <div className="combo-line">
       <div className="row spread">
@@ -115,7 +122,11 @@ export function PermanentDecisions({ db, plan }: { db: DB; plan?: TeamPlan }) {
               {d.title}
             </h2>
             <span className="decision-lock">{d.lockBadge}</span>
-            {d.urgent && <strong className="decision-urgent">立即確認</strong>}
+            {d.urgent && (
+              <strong className="decision-urgent">
+                {translate(locale, "actNow")}
+              </strong>
+            )}
           </div>
           <p>{d.subtitle}</p>
           <ol>
@@ -129,7 +140,9 @@ export function PermanentDecisions({ db, plan }: { db: DB; plan?: TeamPlan }) {
                 <div className="decision-identity">
                   <b>
                     #{i + 1}
-                    {o.recommended ? " 推薦" : ""}
+                    {o.recommended
+                      ? " " + translate(locale, "recommended")
+                      : ""}
                   </b>
                   {o.champId != null && (
                     <Icon
@@ -142,7 +155,9 @@ export function PermanentDecisions({ db, plan }: { db: DB; plan?: TeamPlan }) {
                   <b>{o.grade}</b>
                   {o.ready != null && (
                     <span className={o.ready ? "ok" : "muted"}>
-                      {o.ready ? "可立即鍛造" : "待出傳說裝"}
+                      {o.ready
+                        ? translate(locale, "forgeNow")
+                        : translate(locale, "needsLegendary")}
                     </span>
                   )}
                 </div>
@@ -177,20 +192,23 @@ export function TeamCombos({ db, plan }: { db: DB; plan?: TeamPlan }) {
       <section className="row spread combo-empty">
         <h2>
           <Swords />
-          隊伍技能聯動
+          {translate(locale, "teamCombos")}
         </h2>
-        <small>目前陣容沒有已覆核的連招</small>
+        <small>{translate(locale, "noVerifiedCombosForThisTeam")}</small>
       </section>
     );
   return (
-    <section className="team-combos" aria-label="隊伍連招">
+    <section
+      className="team-combos"
+      aria-label={translate(locale, "teamCombosLabel")}
+    >
       {timeline && (
         <div className="combo-columns">
           <div className="combo-main">
             <div className="row spread">
               <h2>
                 <Swords />
-                最優連招時間軸
+                {translate(locale, "bestComboTimeline")}
               </h2>
               <b className="combo-metric">{comboMetric(timeline)}</b>
             </div>
@@ -211,10 +229,10 @@ export function TeamCombos({ db, plan }: { db: DB; plan?: TeamPlan }) {
           </div>
           <div className="combo-pairs">
             <div className="row spread">
-              <h2>隊伍技能聯動</h2>
+              <h2>{translate(locale, "teamCombos")}</h2>
               <span className="wiki-tag">
                 <Check />
-                Wiki 已覆核
+                {translate(locale, "wikiVerified")}
               </span>
             </div>
             {pairs.slice(0, 2).map((c, i) => (
@@ -222,7 +240,11 @@ export function TeamCombos({ db, plan }: { db: DB; plan?: TeamPlan }) {
             ))}
             {pairs.length > 2 && (
               <details>
-                <summary>其餘 {pairs.length - 2} 組聯動</summary>
+                <summary>
+                  {translate(locale, "other") + " "}
+                  {pairs.length - 2}
+                  {" " + translate(locale, "combos")}
+                </summary>
                 {pairs.slice(2).map((c, i) => (
                   <ComboRow combo={c} key={i} />
                 ))}
@@ -235,7 +257,7 @@ export function TeamCombos({ db, plan }: { db: DB; plan?: TeamPlan }) {
         <div className="combo-alert" role="note">
           <strong className="row">
             <CircleAlert />
-            反配合防雷
+            {translate(locale, "comboRisks")}
           </strong>
           <div>
             {antiWarnings.map((w, i) => (
@@ -267,15 +289,23 @@ export function BenchValue({
   return (
     <div className="bench-value">
       <div className="row wrap">
-        {best && <strong>成隊最優</strong>}
-        {d.combo > 0 && <span className="ok">聯動 {signed(d.combo)}</span>}
+        {best && <strong>{translate(locale, "bestTeamFit")}</strong>}
+        {d.combo > 0 && (
+          <span className="ok">
+            {translate(locale, "synergy") + " "}
+            {signed(d.combo)}
+          </span>
+        )}
         {reasons.slice(0, 2).map((r) => (
           <span className="accent" key={r}>
             {r}
           </span>
         ))}
         {!!warnings.length && (
-          <span className="warn">防雷 {warnings.length}</span>
+          <span className="warn">
+            {translate(locale, "risk") + " "}
+            {warnings.length}
+          </span>
         )}
       </div>
       <details>
@@ -285,15 +315,19 @@ export function BenchValue({
               {top.headline} · {cue?.at} {comboMetric(top)}
             </>
           ) : (
-            "查看評分"
+            translate(locale, "viewScore")
           )}
         </summary>
         <div className="bench-details">
           <span>
-            評分 {row.totalScore.toFixed(2)}（{signed(row.deltaVsCurrent)}
-            ）　基礎 {signed(d.base)}　陣容 {signed(d.comp)}　聯動{" "}
-            {signed(d.combo)}
-            　防雷 {signed(-d.anti)}
+            {translate(locale, "benchScoreBreakdown", [
+              row.totalScore.toFixed(2),
+              signed(row.deltaVsCurrent),
+              signed(d.base),
+              signed(d.comp),
+              signed(d.combo),
+              signed(-d.anti),
+            ])}
           </span>
           {combos.map((c, i) => (
             <ComboRow key={i} combo={c} />
@@ -315,7 +349,7 @@ export function Tier({ value }: { value?: number | string }) {
     <span
       className={
         "tier " +
-        (name === "避雷"
+        (name === translate(locale, "avoid")
           ? "bad"
           : name === "EXODIA"
             ? "ex"
@@ -341,7 +375,11 @@ export function Balance({ c, small = false }: { c: Champ; small?: boolean }) {
           </span>
         ))
       ) : (
-        <small>{c.balance ? "無額外調整" : "調整資料未載入"}</small>
+        <small>
+          {c.balance
+            ? translate(locale, "noModifiers")
+            : translate(locale, "modifiersUnavailable")}
+        </small>
       )}
     </div>
   );
@@ -358,12 +396,12 @@ export function Radar({ values }: { values: number[] }) {
       className="radar"
       viewBox="0 0 190 160"
       role="img"
-      aria-label={values.map((v, i) => axes[i] + v).join("、")}
+      aria-label={values.map((v, i) => axes()[i] + v).join("、")}
     >
       {[18, 36, 54].map((r) => (
         <polygon
           key={r}
-          points={poly(axes.map(() => r))}
+          points={poly(axes().map(() => r))}
           fill="none"
           stroke="var(--line)"
         />
@@ -381,7 +419,7 @@ export function Radar({ values }: { values: number[] }) {
               fill={v ? "var(--sec)" : "var(--neg)"}
               fontSize={11}
             >
-              {axes[i]} {v}
+              {axes()[i]} {v}
             </text>
           </g>
         );
@@ -403,6 +441,7 @@ type HudMeta = {
   collapsed: boolean;
 };
 export type OfferData = {
+  locale?: Locale;
   hudMeta?: HudMeta;
   cards: ({
     stat: Card;
@@ -420,6 +459,7 @@ export type OfferData = {
 };
 export function offerData(db: DB, a: Analysis, centers?: number[]): OfferData {
   return {
+    locale: db.locale ?? locale,
     cards: a.cards.map((st) =>
       st && db.aug[st.id]
         ? {
@@ -467,8 +507,9 @@ function CardRoute({
     >
       <div className="route-order">
         <b>
-          {!hud && "路線："}
-          {route.styleLabel}
+          {hud
+            ? route.styleLabel
+            : translate(locale, "path", [route.styleLabel])}
         </b>
         <span className="route-items">
           {items.map((item, i) => (
@@ -481,11 +522,22 @@ function CardRoute({
       </div>
       {!hud && targets.length > 0 && (
         <small title={targets.join(" · ")}>
-          未來搭檔　{targets.join(" · ")}
+          {translate(locale, "nextPicks") + " "}
+          {targets.join(" · ")}
         </small>
       )}
     </div>
   );
+}
+// Preserve the full explanation in the title and on desktop. The overlay
+// has a fixed width because each plate must align with its in-game card.
+function hudCells(text: string) {
+  return text.replace(/[^\x00-\x7f]/g, "xx").length;
+}
+function hudNote(text: string, budget: number, fallback: string) {
+  if (hudCells(text) <= budget) return text;
+  const lead = text.split(/ · |, |[，。]/)[0];
+  return hudCells(lead) <= budget ? lead : fallback;
 }
 export function Cards({
   data,
@@ -525,7 +577,8 @@ export function Cards({
         if (!c)
           return (
             <div className="candidate empty" key={i} style={style}>
-              <b>0{i + 1}</b>未辨識
+              <b>0{i + 1}</b>
+              {translate(locale, "unknown")}
             </div>
           );
         const { stat: v, aug, combo } = c;
@@ -534,7 +587,14 @@ export function Cards({
           const tag =
             v.conflict ||
             v.notes[0] ||
-            (v.games ? num(v.games) + " 場" : "機制評估");
+            (v.games
+              ? num(v.games) + (" " + translate(locale, "games"))
+              : translate(locale, "mechanics"));
+          const shortTag = hudNote(
+            tag,
+            compact ? 14 : 30,
+            translate(locale, v.conflict ? "avoid" : "mechanics"),
+          );
           return (
             <div
               key={i}
@@ -549,23 +609,32 @@ export function Cards({
               <div className="crown-rail">
                 {compact && <Tier value={v.tier} />}
                 {v.conflict
-                  ? !compact && <b>避雷</b>
+                  ? !compact && <b>{translate(locale, "avoid")}</b>
                   : first || tied
                     ? !(compact && v.tier === "EXODIA" && !tied) && (
                         <b>
                           <Crown />
                           {tied
-                            ? "平手"
+                            ? translate(locale, "tie")
                             : v.tier === "EXODIA"
                               ? "EXODIA"
-                              : "最優推薦"}
+                              : translate(locale, "bestPick")}
                         </b>
                       )
-                    : !compact && <b>選項 0{i + 1}</b>}
+                    : !compact && (
+                        <b>
+                          {translate(locale, "pick")}
+                          {i + 1}
+                        </b>
+                      )}
                 {compact && !(first || tied) && (
-                  <span className="crown-tag">{tag}</span>
+                  <span className="crown-tag" title={tag}>
+                    {shortTag}
+                  </span>
                 )}
-                {first && reroll && <span className="reroll">可重骰</span>}
+                {first && reroll && (
+                  <span className="reroll">{translate(locale, "reroll")}</span>
+                )}
                 <kbd>Alt+{i + 1}</kbd>
               </div>
               <div className="crown-title">
@@ -578,7 +647,7 @@ export function Cards({
               {!compact && (
                 <div className="crown-detail">
                   <Tier value={v.tier} />
-                  <span>{tag}</span>
+                  <span title={tag}>{shortTag}</span>
                 </div>
               )}
               {v.route && (
@@ -591,7 +660,7 @@ export function Cards({
               )}
               {data.interactive && (
                 <button className="confirm" onClick={() => confirm(i)}>
-                  記錄此卡
+                  {translate(locale, "logPick")}
                 </button>
               )}
             </div>
@@ -614,14 +683,22 @@ export function Cards({
                 {first || tied ? (
                   <>
                     <Crown size={14} />
-                    {tied ? "平手" : "契合度最高"}
+                    {tied
+                      ? translate(locale, "tie")
+                      : translate(locale, "bestFit")}
                   </>
                 ) : (
-                  <span className="muted">選項 0{i + 1}</span>
+                  <span className="muted">
+                    {translate(locale, "pick")}
+                    {i + 1}
+                  </span>
                 )}
               </span>
               {remove ? (
-                <button onClick={() => remove(i)} aria-label="移除此卡">
+                <button
+                  onClick={() => remove(i)}
+                  aria-label={translate(locale, "removePick")}
+                >
                   <X size={14} />
                 </button>
               ) : (
@@ -638,7 +715,9 @@ export function Cards({
             <div className="row card-sample">
               <Tier value={v.tier} />
               <small>
-                {v.games ? num(v.games) + " 場" : "機制評估"}{" "}
+                {v.games
+                  ? num(v.games) + (" " + translate(locale, "games"))
+                  : translate(locale, "mechanics")}{" "}
                 {v.rank ? " · #" + v.rank + "/" + v.total : ""}
               </small>
             </div>
@@ -652,13 +731,11 @@ export function Cards({
                     key={i}
                     className={
                       v.conflict ||
-                      t?.includes("溢出") ||
-                      t?.includes("不合") ||
-                      t?.includes("風險極高") ||
-                      t?.includes("偏向娛樂") ||
-                      /遞減|效益偏低|沒收|遠程減半|全場高風險|缺單招爆發/.test(
-                        t ?? "",
-                      )
+                      t?.includes(translate(locale, "overflow")) ||
+                      t?.includes(translate(locale, "mismatch")) ||
+                      t?.includes(translate(locale, "highRisk")) ||
+                      t?.includes(translate(locale, "forFun")) ||
+                      warningText(t ?? "")
                         ? "bad"
                         : "accent"
                     }
@@ -680,10 +757,10 @@ export function Cards({
               {first && reroll ? (
                 <>
                   <Shuffle size={14} />
-                  低於同級卡池 P65 · 可重骰
+                  {translate(locale, "belowPConsiderRerolling")}
                 </>
               ) : (
-                "記錄此卡"
+                translate(locale, "logPick")
               )}
               <ArrowRight size={14} />
             </button>
@@ -702,7 +779,8 @@ export function Path({
   live?: boolean;
   compact?: boolean;
 }) {
-  if (!steps.length) return <p className="muted">尚無可靠出裝資料</p>;
+  if (!steps.length)
+    return <p className="muted">{translate(locale, "noReliableBuildYet")}</p>;
   const next = steps.find((x) => !x.owned);
   return (
     <div className={"path " + (compact ? "compact" : "")}>
@@ -721,7 +799,9 @@ export function Path({
           key={x.id}
           title={x.item.name}
         >
-          <small>{compact ? i + 1 : "第 " + (i + 1) + " 件"}</small>
+          <small>
+            {compact ? i + 1 : translate(locale, "slotLabel", [i + 1])}
+          </small>
           <span className="relative">
             <Icon data={x.item} square size={compact ? 36 : 40} />
             {x.owned && <Check className="checked" size={17} />}
@@ -729,13 +809,13 @@ export function Path({
           {!compact && <span className="item-name">{x.item.name}</span>}
           <b>
             {x.owned
-              ? "已擁有"
+              ? translate(locale, "owned")
               : !x.item.price
                 ? "—"
                 : live && x.available
-                  ? "可購買"
+                  ? translate(locale, "affordable")
                   : live && next === x
-                    ? "差 " + num(x.left)
+                    ? translate(locale, "need") + " " + num(x.left)
                     : num(x.price) + "G"}
           </b>
         </div>
@@ -744,6 +824,7 @@ export function Path({
   );
 }
 export type ShopData = {
+  locale?: Locale;
   decisionCallout?: { badge: string; text: string; urgent: boolean };
   updateVersion?: string;
   hasOffer?: boolean;
@@ -784,9 +865,10 @@ export function shopData(
 ): ShopData {
   const enemy = a.enemyAnalysis;
   return {
+    locale: db.locale ?? locale,
     decisionCallout,
     name: db.champ[frame.id]?.name,
-    style: a.activeStyle?.label ?? "自動",
+    style: a.activeStyle?.label ?? translate(locale, "auto"),
     collapsed,
     keyHint,
     opening: (frame.time ?? 0) < 45,
@@ -808,14 +890,14 @@ export function Threat({ data: d }: { data: ShopData }) {
   return (
     <div className="threat">
       <div className="row spread">
-        <span>敵方傷害傾向</span>
+        <span>{translate(locale, "enemyDamage")}</span>
         {d.ap != null ? (
           <b>
             <span style={{ color: "var(--magic)" }}>AP {d.ap}%</span> · AD{" "}
             {100 - d.ap}%
           </b>
         ) : (
-          <small>等待資料</small>
+          <small>{translate(locale, "waitingForData")}</small>
         )}
       </div>
       {d.ap != null && (
@@ -827,10 +909,14 @@ export function Threat({ data: d }: { data: ShopData }) {
         {d.healing >= 2 ? (
           <span className="row warn">
             <CircleAlert size={13} />
-            高回復 · 重傷可降低治療
+            {translate(locale, "highSustainApplyGrievousWounds")}
           </span>
         ) : (
-          <small>回復來源 {d.healing} 位</small>
+          <small>
+            {translate(locale, "healingFrom") + " "}
+            {d.healing}
+            {" " + translate(locale, "champs")}
+          </small>
         )}
         <div className="row">
           {d.guard.length > 0 && <Shield size={14} />}
@@ -845,22 +931,27 @@ export function Threat({ data: d }: { data: ShopData }) {
 export function ShopHUD({ data: d }: { data: ShopData }) {
   const next = d.steps.find((s) => !s.owned);
   const status = !next
-    ? "已完成"
+    ? translate(locale, "done")
     : !next.item.price
-      ? "待估價"
+      ? translate(locale, "noPrice")
       : next.available
-        ? "可買"
-        : "差 " + num(next.left) + " G";
-  const healing = d.healing >= 2 && <span className="heal-alert">重傷</span>;
+        ? translate(locale, "buy")
+        : translate(locale, "need") + " " + num(next.left) + " G";
+  const healing = d.healing >= 2 && (
+    <span className="heal-alert">{translate(locale, "antiHeal")}</span>
+  );
   const ap = d.ap == null ? "AP —" : "AP " + d.ap + "%";
   const gold = <b className="shop-gold">{num(d.gold)} G</b>;
-  if (d.collapsed)
+  if (d.collapsed) {
+    const name = next?.available ? next.item.name : "";
+    // Wide glyphs consume roughly two Latin character cells at pill size.
+    const cells = hudCells(status + name);
     return (
-      <div className="shop-float micro-pill">
+      <div className="shop-float micro-pill" title={name}>
         {next ? <Icon data={next.item} square size={26} /> : <Check />}
         <strong className={next?.available ? "ok" : ""}>
           {status}
-          {next?.available && " · " + next.item.name}
+          {name && cells <= 16 && " · " + name}
         </strong>
         {gold}
         <span className="pill-threat">
@@ -870,16 +961,27 @@ export function ShopHUD({ data: d }: { data: ShopData }) {
         <kbd>{d.keyHint ?? "Alt+B"}</kbd>
       </div>
     );
+  }
   return (
     <div className="shop-float tactical-drawer">
       <div className="shop-head">
         <b className="display">RZ</b>
         <div className="shop-hero">
-          <strong>{d.name}</strong>
-          <span>{d.style}</span>
+          <strong
+            className={hudCells(d.name ?? "") > 16 ? "long-name" : undefined}
+          >
+            {d.name}
+          </strong>
+          <span className={hudCells(d.style) > 18 ? "long-name" : undefined}>
+            {d.style}
+          </span>
         </div>
         <span className="buy-phase">
-          {d.dead ? "死亡購裝" : d.opening ? "開局購裝" : "對戰中"}
+          {d.dead
+            ? translate(locale, "respawn")
+            : d.opening
+              ? translate(locale, "opening")
+              : translate(locale, "live")}
         </span>
         {gold}
       </div>
@@ -904,15 +1006,27 @@ export function ShopHUD({ data: d }: { data: ShopData }) {
           ))}
         </div>
         <div className="shop-callout">
-          <strong>{next?.item.name ?? "裝備路線"}</strong>
+          <strong
+            className={
+              hudCells(next?.item.name ?? "") > 25 ? "long-name" : undefined
+            }
+          >
+            {next?.item.name ?? translate(locale, "buildPath")}
+          </strong>
           <b className={next?.available ? "ok" : ""}>{status}</b>
         </div>
       </div>
       <div className="shop-context">
-        <div className="adapt-reason">
+        <div className="adapt-reason" title={d.notes[0]}>
           {[
-            d.pickedCount != null ? `已記 ${d.pickedCount}/4` : "",
-            d.notes[0] || "依建議順序購裝",
+            d.pickedCount != null
+              ? translate(locale, "picks", [d.pickedCount])
+              : "",
+            hudNote(
+              d.notes[0] || translate(locale, "followBuildOrder"),
+              22,
+              translate(locale, "followBuildOrder"),
+            ),
           ]
             .filter(Boolean)
             .join(" · ")}
@@ -931,7 +1045,9 @@ export function ShopHUD({ data: d }: { data: ShopData }) {
           !d.hasOffer &&
           d.updateVersion && (
             <div className="shop-update">
-              有新版 v{d.updateVersion} · 賽後查看
+              {translate(locale, "updateV")}
+              {d.updateVersion}
+              {" " + translate(locale, "afterGame")}
             </div>
           )
         )}
@@ -955,8 +1071,14 @@ export function ShopHUD({ data: d }: { data: ShopData }) {
           ))}
         </div>
         <div className="shop-stats">
-          <span>暴擊 {Math.min(100, Math.round(d.crit * 100))}%</span>
-          <span>攻速 {d.speed?.toFixed(2) ?? "—"}</span>
+          <span>
+            {translate(locale, "crit") + " "}
+            {Math.min(100, Math.round(d.crit * 100))}%
+          </span>
+          <span>
+            {translate(locale, "as") + " "}
+            {d.speed?.toFixed(2) ?? "—"}
+          </span>
         </div>
       </div>
     </div>
@@ -964,12 +1086,12 @@ export function ShopHUD({ data: d }: { data: ShopData }) {
 }
 // The closest two relics differ by 65 units vertically on this 1000-unit
 // square. Keep their badges below that height at every monitor DPI.
-export function MinimapHUD({ data }: { data: MapTimers }) {
+export function MinimapHUD({ data }: { data: MinimapData }) {
   return (
     <svg
       className="minimap-hud"
       viewBox="0 0 1000 1000"
-      aria-label="小地圖計時"
+      aria-label={translate(locale, "minimapTimers")}
     >
       {[...data.inhibs, ...data.relics].map((t) => {
         if (t.remaining <= 0 || t.state === "ready" || t.state === "alive")
@@ -1017,16 +1139,25 @@ export function MinimapHUD({ data }: { data: MapTimers }) {
   );
 }
 
-type OverlayData = OfferData | ShopData | MapTimers | null;
+export type MinimapData = MapTimers & { locale?: Locale };
+type OverlayData = OfferData | ShopData | MinimapData | null;
 export function Overlay() {
-  const [data, set] = useState<OverlayData>(null);
+  const [data, setData] = useState<OverlayData>(null);
+  function set(payload: OverlayData) {
+    if (payload) setLocale(payload.locale);
+    setData(payload);
+  }
   useEffect(() => {
-    const sub = listen<OverlayData>(location.hash.slice(1), (e) =>
-      set(e.payload),
-    );
+    let received = false;
+    const sub = listen<OverlayData>(location.hash.slice(1), (e) => {
+      received = true;
+      set(e.payload);
+    });
     void sub
       .then(() => invoke<OverlayData>("read_hud"))
-      .then(set)
+      .then((x) => {
+        if (!received) set(x);
+      })
       .catch(() => {});
     return () => {
       void sub.then((fn) => fn());

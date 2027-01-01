@@ -1,6 +1,6 @@
 //! Immutable build definitions. Resolve augment IDs against the current catalog at evaluation time.
 use super::{key, styles::StyleId};
-use crate::data::*;
+use crate::{data::*, i18n::Locale};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::sync::OnceLock;
@@ -47,12 +47,27 @@ impl Build {
     }
 }
 pub(super) fn catalog() -> &'static [Build] {
-    static BUILDS: OnceLock<Vec<Build>> = OnceLock::new();
-    BUILDS.get_or_init(|| {
-        serde_json::from_str(include_str!("offmeta.json")).expect("embedded playstyles")
+    static BUILDS: [OnceLock<Vec<Build>>; 5] = [const { OnceLock::new() }; 5];
+    let locale = Locale::current();
+    BUILDS[locale as usize].get_or_init(|| {
+        let mut builds: Vec<Build> =
+            serde_json::from_str(include_str!("offmeta.json")).expect("embedded playstyles");
+        if locale != Locale::ZhTw {
+            let rows: std::collections::HashMap<String, [String; 4]> =
+                serde_json::from_str(include_str!("offmeta_i18n.json"))
+                    .expect("playstyle translations");
+            for b in &mut builds {
+                b.title = rows[&b.title][locale as usize - 1].clone();
+                b.scaling_note = rows[&b.scaling_note][locale as usize - 1].clone();
+            }
+        }
+        builds
     })
 }
-pub(crate) fn index() -> V {
+pub(crate) fn index(locale: Locale) -> V {
+    locale.run(index_current)
+}
+fn index_current() -> V {
     V::Array(
         catalog()
             .iter()
@@ -86,6 +101,6 @@ mod tests {
             assert_eq!(b.skills.len(), 3);
         }
         assert!(pairs.len() >= 70 && champs.len() >= 60);
-        assert_eq!(list(&index()).len(), pairs.len());
+        assert_eq!(list(&index(Locale::ZhTw)).len(), pairs.len());
     }
 }

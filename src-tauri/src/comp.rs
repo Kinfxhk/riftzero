@@ -1,6 +1,7 @@
 //! Queue-specific draft model. All rates are fractions except fields marked Pct or Pp.
 //! Factors show isolated effects at even odds. Log-odds add, percentage points don't.
 use crate::data::{V, f, list, s};
+use crate::i18n::tr;
 use serde::Serialize;
 
 #[derive(Clone, Default, Serialize)]
@@ -207,39 +208,39 @@ pub(crate) fn evaluate_team(db: &V, mode: &str, ids: &[u64], combo_score: f64, a
     if n >= 3 {
         let mut add = |label, weight: f64| apply(label, weight * n as f64 / 5.);
         if ap_pct < 12. {
-            add("純物傷陣 · 敵方堆護甲即克制", -0.26);
+            add(tr("純物傷陣 · 敵方堆護甲即克制"), -0.26);
         } else if ap_pct < 22. {
-            add("物傷過重 · 缺乏魔法威脅", -0.12);
+            add(tr("物傷過重 · 缺乏魔法威脅"), -0.12);
         } else if ad_pct < 12. {
-            add("純魔傷陣 · 敵方堆魔防即克制", -0.22);
+            add(tr("純魔傷陣 · 敵方堆魔防即克制"), -0.22);
         } else if ad_pct < 22. {
-            add("魔傷過重 · 缺乏物理持續傷", -0.10);
+            add(tr("魔傷過重 · 缺乏物理持續傷"), -0.10);
         } else if (30.0..=70.0).contains(&ap_pct) {
-            add("混傷結構均衡", 0.05);
+            add(tr("混傷結構均衡"), 0.05);
         }
         if n >= 4 && caps.frontline == 0 {
-            add("無前排 · 缺乏扛傷與進場空間", -0.24);
+            add(tr("無前排 · 缺乏扛傷與進場空間"), -0.24);
         }
         if caps.marksman >= 4 {
-            add("多射手極脆 · 遭強開易瞬間崩盤", -0.18);
+            add(tr("多射手極脆 · 遭強開易瞬間崩盤"), -0.18);
         } else if caps.frontline + caps.hard_engage + caps.sustain_peel == 0 {
-            add("全脆皮零開團零保排", -0.12);
+            add(tr("全脆皮零開團零保排"), -0.12);
         }
         if caps.pure_tank_support >= 4 {
             match caps.sustained_dps {
-                0 => add("全坦輔無持續輸出 · 難切坦與推塔", -0.28),
-                1 => add("單核輸出 · 唯一 C 位倒下即乏力", -0.14),
+                0 => add(tr("全坦輔無持續輸出 · 難切坦與推塔"), -0.28),
+                1 => add(tr("單核輸出 · 唯一 C 位倒下即乏力"), -0.14),
                 _ => {}
             }
         }
         if n == 5 && caps.frontline > 0 && caps.hard_engage == 0 {
-            add("缺乏先手硬開", -0.08);
+            add(tr("缺乏先手硬開"), -0.08);
         }
         if caps.assassin >= 3 {
-            add("多刺客正面 5v5 團戰乏力", -0.16);
+            add(tr("多刺客正面 5v5 團戰乏力"), -0.16);
         }
         if n == 5 && caps.waveclear == 0 {
-            add("缺乏遠程清兵線權", -0.10);
+            add(tr("缺乏遠程清兵線權"), -0.10);
         }
         if caps.frontline > 0
             && caps.hard_engage > 0
@@ -247,14 +248,14 @@ pub(crate) fn evaluate_team(db: &V, mode: &str, ids: &[u64], combo_score: f64, a
             && caps.waveclear > 0
             && (25.0..=75.0).contains(&ap_pct)
         {
-            add("前排／開戰／輸出／清兵齊全", 0.09);
+            add(tr("前排／開戰／輸出／清兵齊全"), 0.09);
         }
         if caps.sustain_peel > 0 && (caps.marksman > 0 || caps.frontline >= 2) {
-            add("保排／續航放大團戰上限", 0.06);
+            add(tr("保排／續航放大團戰上限"), 0.06);
         }
     }
-    apply("技能連招協同", (0.008 * combo_score).min(0.14));
-    apply("技能排斥風險", -(0.015 * anti).min(0.12));
+    apply(tr("技能連招協同"), (0.008 * combo_score).min(0.14));
+    apply(tr("技能排斥風險"), -(0.015 * anti).min(0.12));
     let estimated_wr = sigmoid(log_odds).clamp(0.25, 0.75);
     let grade = if estimated_wr >= 0.55 {
         "S"
@@ -310,66 +311,66 @@ fn edges(side: &Team, opponent: &Team) -> Vec<Edge> {
     };
     if (a.hard_engage >= 2 || a.hard_engage >= 1 && a.assassin >= 2) && b.frontline == 0 {
         add(
-            "強開／突進壓制無前排脆皮",
+            tr("強開／突進壓制無前排脆皮"),
             0.14,
-            "搶草叢視野，六等後先手鎖定落單後排。",
-            "分散站位，留位移和控制反打第一波突進。",
+            tr("搶草叢視野，六等後先手鎖定落單後排。"),
+            tr("分散站位，留位移和控制反打第一波突進。"),
         );
     }
     if opponent.damage_split.ap_pct < 15. && (a.anti_ad_tank > 0 || a.frontline >= 2) {
         add(
-            "護甲前排完克純物傷陣",
+            tr("護甲前排完克純物傷陣"),
             0.16,
-            "前排先補護甲，輪流扛傷讓後排持續輸出。",
-            "提早補百分比物穿，繞過護甲前排集火後排。",
+            tr("前排先補護甲，輪流扛傷讓後排持續輸出。"),
+            tr("提早補百分比物穿，繞過護甲前排集火後排。"),
         );
     }
     if opponent.damage_split.ad_pct < 15. && (a.anti_ap_tank > 0 || a.frontline >= 2) {
         add(
-            "魔防前排克制純魔傷陣",
+            tr("魔防前排克制純魔傷陣"),
             0.14,
-            "前排先補魔防，吃掉首輪技能後再開團。",
-            "優先補魔穿，留爆發抓走位靠前的脆皮。",
+            tr("前排先補魔防，吃掉首輪技能後再開團。"),
+            tr("優先補魔穿，留爆發抓走位靠前的脆皮。"),
         );
     }
     if b.frontline >= 3 && (a.tank_shred >= 2 || a.top_shredder) {
         add(
-            "百分比切坦克制多前排",
+            tr("百分比切坦克制多前排"),
             0.14,
-            "保住切坦主力，由近至遠逐個擊破前排。",
-            "避開長時間對磨，留控制集火敵方切坦主力。",
+            tr("保住切坦主力，由近至遠逐個擊破前排。"),
+            tr("避開長時間對磨，留控制集火敵方切坦主力。"),
         );
     }
     if a.frontline >= 2 && b.tank_shred == 0 && b.sustained_dps <= 1 {
         add(
-            "對手欠切坦火力 · 前排極難處理",
+            tr("對手欠切坦火力 · 前排極難處理"),
             0.12,
-            "前排輪流壓線，逼出敵方技能後再推塔。",
-            "先清兵守塔，保住持續輸出位並提早補穿透。",
+            tr("前排輪流壓線，逼出敵方技能後再推塔。"),
+            tr("先清兵守塔，保住持續輸出位並提早補穿透。"),
         );
     }
     if a.poke >= 3 && b.hard_engage + b.sustain_peel == 0 {
         add(
-            "長手消耗壓制無開戰無回復",
+            tr("長手消耗壓制無開戰無回復"),
             0.12,
-            "先清兵再遠距消耗，壓低血線才接團。",
-            "利用草叢縮短距離，趁敵方技能冷卻時接戰。",
+            tr("先清兵再遠距消耗，壓低血線才接團。"),
+            tr("利用草叢縮短距離，趁敵方技能冷卻時接戰。"),
         );
     }
     if a.hard_engage >= 2 && a.frontline >= 2 && b.poke >= 3 && b.frontline == 0 {
         add(
-            "硬開前排 6 等後克制純消耗陣",
+            tr("硬開前排 6 等後克制純消耗陣"),
             0.10,
-            "六等前保留血量，等雪球命中再接連控。",
-            "六等後避開雪球，保留反開技能掩護撤退。",
+            tr("六等前保留血量，等雪球命中再接連控。"),
+            tr("六等後避開雪球，保留反開技能掩護撤退。"),
         );
     }
     if a.sustain_peel >= 2 && b.hard_engage + b.assassin == 0 {
         add(
-            "高續航保排拉長團戰優勢",
+            tr("高續航保排拉長團戰優勢"),
             0.08,
-            "短換血後靠回復重整，分批交護盾保主力。",
-            "等護盾結束再集火同一目標，避免分散消耗。",
+            tr("短換血後靠回復重整，分批交護盾保主力。"),
+            tr("等護盾結束再集火同一目標，避免分散消耗。"),
         );
     }
     edges
@@ -390,7 +391,7 @@ pub(crate) fn evaluate_matchup(ally_comp: Team, enemy_comp: Team) -> Matchup {
     notes.sort_by(|a, b| b.0.abs().total_cmp(&a.0.abs()));
     let gameplan = notes
         .first()
-        .map_or("先清兵搶草叢視野，等隊友到齊再交關鍵控制。", |n| n.2);
+        .map_or(tr("先清兵搶草叢視野，等隊友到齊再交關鍵控制。"), |n| n.2);
     Matchup {
         ally_win_pct: tenths / 10.,
         enemy_win_pct: (1000. - tenths) / 10.,

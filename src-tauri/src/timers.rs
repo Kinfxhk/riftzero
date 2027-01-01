@@ -1,5 +1,6 @@
 //! Game-clock only. A missed poll must not advance a timer or count as a pickup.
 use crate::data::{V, list, s};
+use crate::i18n::tr;
 use serde_json::json;
 
 pub const RELIC_COORDS: [(f64, f64); 4] = [
@@ -180,9 +181,9 @@ impl Timers {
         let index = SLOTS
             .iter()
             .position(|s| *s == slot.trim_start_matches("relic_"))
-            .ok_or("未知補血包")?;
+            .ok_or(tr("未知補血包"))?;
         if self.now < SPAWN[index] {
-            return Err("補血包尚未首次生成".into());
+            return Err(tr("補血包尚未首次生成").into());
         }
         let relic = &mut self.relics[index];
         *relic = if relic.until > self.now {

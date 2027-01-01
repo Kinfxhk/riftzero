@@ -1,5 +1,6 @@
 //! Offline team planner. T=0 is the named setup event, usually the hit,
 //! not the start of travel. A plan is advice, never a game action.
+use crate::i18n::tr;
 mod catalog;
 pub(crate) mod decisions;
 use crate::comp;
@@ -265,11 +266,20 @@ fn composition(db: &V, allies: &[u64], candidate: &V) -> (f64, Vec<&'static str>
     for (i, has) in traits(candidate).iter().enumerate() {
         if *has && counts[i] == 0 {
             score += [7., 7., 9., 5., 3., 3.][i];
-            reasons.push(["補法傷", "補物傷", "補前排", "補開戰", "補消耗", "補回復"][i]);
+            reasons.push(
+                [
+                    tr("補法傷"),
+                    tr("補物傷"),
+                    tr("補前排"),
+                    tr("補開戰"),
+                    tr("補消耗"),
+                    tr("補回復"),
+                ][i],
+            );
         }
         if i < 2 && counts[i] + i32::from(*has) >= 4 {
             score -= 6.;
-            reasons.push(["法傷過多", "物傷過多"][i]);
+            reasons.push([tr("法傷過多"), tr("物傷過多")][i]);
         }
     }
     (score, reasons)
@@ -327,6 +337,7 @@ fn evaluate_roster<'a>(db: &'a V, mode: &str, mut team: Vec<u64>) -> (Fight<'a>,
 #[derive(Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub(crate) struct TeamRequest {
+    locale: Option<String>,
     mode: String,
     my_id: u64,
     team: Vec<u64>,
@@ -362,6 +373,18 @@ pub(crate) fn analyze_team(
 }
 
 pub(crate) fn plan_match(db: &V, request: &TeamRequest) -> TeamPlan {
+    let locale = crate::i18n::Locale::parse(request.locale.as_deref().unwrap_or(s(&db["locale"])));
+    locale.run(|| {
+        if locale != crate::i18n::Locale::parse(s(&db["locale"])) {
+            let mut translated = db.clone();
+            crate::data::localize(&mut translated, locale);
+            plan_local(&translated, request)
+        } else {
+            plan_local(db, request)
+        }
+    })
+}
+fn plan_local(db: &V, request: &TeamRequest) -> TeamPlan {
     let (mode, my_id, team_ids, bench_ids, enemies) = (
         request.mode.as_str(),
         request.my_id,
@@ -397,7 +420,7 @@ pub(crate) fn plan_match(db: &V, request: &TeamRequest) -> TeamPlan {
         let (comp, mut reasons) = composition(db, &allies, candidate);
         let base = base_score(candidate, mode);
         if candidate[mode]["tier"] == 1 {
-            reasons.push("版本 T1");
+            reasons.push(tr("版本 T1"));
         }
         let unlocked = compatible(&fight.combos).filter(|x| x.involves(id));
         let combo = combo_score(unlocked.clone().map(Combo::value));

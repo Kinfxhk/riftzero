@@ -1,3 +1,10 @@
+import {
+  t as translate,
+  locale,
+  type Locale,
+  ocrCommand,
+  LOCALES,
+} from "./i18n";
 import { UpdateSettings } from "./updates";
 import { useState, useRef, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -19,7 +26,6 @@ import {
 import { Balance, Cards, Icon, Path, Tier } from "./visuals";
 import {
   choose,
-  languageCommand,
   matchChampion,
   num,
   pct,
@@ -47,7 +53,7 @@ function Trios({ u }: { u: Ready }) {
     <section className="trios">
       <h2>
         <Layers />
-        實戰三卡組合
+        {translate(locale, "popularTrios")}
       </h2>
       {u.detail?.trios.slice(0, 8).map((t) => (
         <div className="row spread" key={t.ids.join("-")}>
@@ -59,10 +65,13 @@ function Trios({ u }: { u: Ready }) {
               </div>
             ))}
           </div>
-          <small>{num(t.games)} 場</small>
+          <small>
+            {num(t.games)}
+            {" " + translate(locale, "games")}
+          </small>
         </div>
       ))}
-      {!u.detail?.trios.length && <p>暫無組合資料</p>}
+      {!u.detail?.trios.length && <p>{translate(locale, "noTrioData")}</p>}
     </section>
   );
 }
@@ -96,7 +105,8 @@ export function Lab({ u }: { u: Ready }) {
     .sort((a, b) => a.alias.localeCompare(b.alias));
   const augs = Object.values(db.aug)
     .filter((a) =>
-      (a.name + " " + a.key + " " + (a.en ?? "") + " " + (a.cn ?? ""))
+      [a.name, a.key, a.tw, a.cn, a.en, a.ko, a.ja]
+        .join(" ")
         .toLowerCase()
         .includes(q.toLowerCase()),
     )
@@ -116,16 +126,16 @@ export function Lab({ u }: { u: Ready }) {
       <div className="row spread">
         <h1 className="page-title">
           <FlaskConical />
-          海克斯選卡助手
+          {translate(locale, "augmentLab")}
         </h1>
         <div className="row">
           <SearchField
             value={search}
             set={setSearch}
-            placeholder="搜尋英雄 / Alias"
+            placeholder={translate(locale, "searchChampionAlias")}
           />
           <select
-            aria-label="分析英雄"
+            aria-label={translate(locale, "champion")}
             value={u.current}
             onChange={(e) => u.labFor(Number(e.target.value))}
           >
@@ -146,7 +156,8 @@ export function Lab({ u }: { u: Ready }) {
                 setSearch("");
               }}
             >
-              套用 {champions[0]?.name}
+              {translate(locale, "apply") + " "}
+              {champions[0]?.name}
             </button>
           )}
         </div>
@@ -165,11 +176,13 @@ export function Lab({ u }: { u: Ready }) {
                     u.setOptions((a) => a.slice(0, i));
                   }}
                 >
-                  {i} 選 1
+                  {translate(locale, "offerChoices", [i])}
                 </button>
               ))}
             </div>
-            <button onClick={() => u.setOptions([])}>清除比較</button>
+            <button onClick={() => u.setOptions([])}>
+              {translate(locale, "clear")}
+            </button>
           </div>
         </div>
         <PlaystyleSelector u={u} />
@@ -186,8 +199,8 @@ export function Lab({ u }: { u: Ready }) {
           />
         ) : (
           <div className="callout">
-            按遊戲畫面由左至右加入候選卡，最多可比較 {offerSize}{" "}
-            張。選卡後會重算出裝。
+            {translate(locale, "addCardsFromLeftToRight") + " "}
+            {offerSize} {translate(locale, "cardsPicksUpdateTheBuild")}
           </div>
         )}
         <div className="row spread">
@@ -196,16 +209,21 @@ export function Lab({ u }: { u: Ready }) {
               className={!record ? "selected" : ""}
               onClick={() => setRecord(false)}
             >
-              加入比較 {options.length}/{offerSize}
+              {translate(locale, "compare") + " "}
+              {options.length}/{offerSize}
             </button>
             <button
               className={record ? "selected" : ""}
               onClick={() => setRecord(true)}
             >
-              記錄已選
+              {translate(locale, "logPickLabel")}
             </button>
           </div>
-          <SearchField value={q} set={setQ} placeholder="搜尋海克斯" />
+          <SearchField
+            value={q}
+            set={setQ}
+            placeholder={translate(locale, "searchAugments")}
+          />
         </div>
         <div className="catalog">
           {augs.map((a) => (
@@ -230,7 +248,7 @@ export function Lab({ u }: { u: Ready }) {
       <div className="split bottom">
         <section className="stack">
           <div className="row spread">
-            <h2>動態出裝</h2>
+            <h2>{translate(locale, "adaptiveBuild")}</h2>
             <button
               className="primary"
               disabled={
@@ -242,7 +260,7 @@ export function Lab({ u }: { u: Ready }) {
               onClick={() => void u.act("shop")}
             >
               <RefreshCw />
-              同步動態出裝到商店
+              {translate(locale, "syncBuildToShop")}
             </button>
           </div>
           <Path steps={u.steps.slice(0, 5)} />
@@ -259,14 +277,30 @@ export function Lab({ u }: { u: Ready }) {
     </div>
   );
 }
-const filters = { all: "全部英雄", tech: "黑科技總覽", ...categories };
-type Filter = keyof typeof filters;
+const filters = () => ({
+  get all() {
+    return translate(locale, "allChampions");
+  },
+  get tech() {
+    return translate(locale, "offMetaBuilds");
+  },
+  ...categories,
+});
+type Filter = keyof ReturnType<typeof filters>;
 type Summary = Record<number, Partial<Record<StyleId, StyleHealth>>>;
 const byHealth = {
-  all: "全部",
-  recommended: "本版推薦",
-  weak: "偏弱慎選",
-  unobserved: "娛樂實驗",
+  get all() {
+    return translate(locale, "all");
+  },
+  get recommended() {
+    return translate(locale, "recommendedLabel");
+  },
+  get weak() {
+    return translate(locale, "weak");
+  },
+  get unobserved() {
+    return translate(locale, "experimental");
+  },
 };
 type HealthFilter = keyof typeof byHealth;
 
@@ -353,7 +387,11 @@ export function LazyExplorer({
   }, [ids, u.db, u.mode, filter]);
   return (
     <>
-      <div className="playstyle-options" role="group" aria-label="版本表現">
+      <div
+        className="playstyle-options"
+        role="group"
+        aria-label={translate(locale, "patchForm")}
+      >
         {(Object.keys(byHealth) as HealthFilter[]).map((key) => (
           <button
             key={key}
@@ -402,7 +440,11 @@ export function Explorer({
   });
   return (
     <div className="tech-list">
-      {builds.length === 0 && <p className="muted">沒有符合篩選條件的流派</p>}
+      {builds.length === 0 && (
+        <p className="muted">
+          {translate(locale, "noBuildsMatchTheseFilters")}
+        </p>
+      )}
       {builds.map((b) => {
         const c = u.db.champ[b.champId];
         return (
@@ -413,7 +455,10 @@ export function Explorer({
             onClick={() => u.inspectBuild(b)}
           >
             {selected !== "all" && !health[b.champId] ? (
-              <span className="row">{c.name} · 待評估</span>
+              <span className="row">
+                {c.name}
+                {" " + translate(locale, "pending")}
+              </span>
             ) : (
               <>
                 <span className="row">
@@ -428,7 +473,10 @@ export function Explorer({
                   ) : (
                     <small className="muted">
                       {" "}
-                      · {health[b.champId] ? "暫無資料" : "待評估"}
+                      ·{" "}
+                      {health[b.champId]
+                        ? translate(locale, "noData")
+                        : translate(locale, "pendingLabel")}
                     </small>
                   )}
                 </span>
@@ -460,7 +508,7 @@ export function Tiers({ u }: { u: Ready }) {
         <div className="row spread">
           <button onClick={() => u.setInspect(0)}>
             <ArrowLeft />
-            返回排行榜
+            {translate(locale, "backToTiers")}
           </button>
           <ModeToggle value={mode} change={u.setMode} />
         </div>
@@ -470,7 +518,7 @@ export function Tiers({ u }: { u: Ready }) {
           {mode === "mayhem" && (
             <div className="stack">
               <section>
-                <h2>英雄海克斯排行</h2>
+                <h2>{translate(locale, "augmentTiersByChampion")}</h2>
                 {Object.entries(u.detail?.stats ?? {})
                   .sort(([, a], [, b]) => (a.rank ?? 999) - (b.rank ?? 999))
                   .slice(0, 5)
@@ -482,7 +530,8 @@ export function Tiers({ u }: { u: Ready }) {
                         <Tier value={st.tier} />
                       </div>
                       <small>
-                        #{st.rank} / {st.total} · {num(st.games)} 場
+                        #{st.rank} / {st.total} · {num(st.games)}
+                        {" " + translate(locale, "games")}
                       </small>
                     </div>
                   ))}
@@ -508,7 +557,8 @@ export function Tiers({ u }: { u: Ready }) {
   const augs = Object.values(db.aug)
     .filter(
       (a) =>
-        (a.name + a.key + a.en + a.cn)
+        [a.name, a.key, a.tw, a.cn, a.en, a.ko, a.ja]
+          .join(" ")
           .toLowerCase()
           .includes(q.toLowerCase()) &&
         (!grade || tier(a.tier) === grade),
@@ -522,7 +572,7 @@ export function Tiers({ u }: { u: Ready }) {
       <div className="row spread">
         <h1 className="page-title">
           <Trophy />
-          英雄與海克斯榜
+          {translate(locale, "championAugmentTiers")}
         </h1>
         <ModeToggle
           value={mode}
@@ -542,7 +592,7 @@ export function Tiers({ u }: { u: Ready }) {
                 setQ("");
               }}
             >
-              英雄
+              {translate(locale, "champions")}
             </button>
             {mode === "mayhem" && (
               <button
@@ -552,7 +602,7 @@ export function Tiers({ u }: { u: Ready }) {
                   setQ("");
                 }}
               >
-                海克斯
+                {translate(locale, "augmentsLabelShort")}
               </button>
             )}
           </div>
@@ -560,15 +610,19 @@ export function Tiers({ u }: { u: Ready }) {
             <SearchField
               value={q}
               set={setQ}
-              placeholder={aug ? "搜尋海克斯" : "搜尋英雄 / Alias"}
+              placeholder={
+                aug
+                  ? translate(locale, "searchAugments")
+                  : translate(locale, "searchChampionAlias")
+              }
             />
             {!aug && (
               <select
-                aria-label="定位"
+                aria-label={translate(locale, "role")}
                 value={role}
                 onChange={(e) => setRole(e.target.value)}
               >
-                <option value="">全部定位</option>
+                <option value="">{translate(locale, "allRoles")}</option>
                 {Object.entries(roleNames).map(([r, l]) => (
                   <option key={r} value={r}>
                     {l}
@@ -577,11 +631,11 @@ export function Tiers({ u }: { u: Ready }) {
               </select>
             )}
             <select
-              aria-label="級別"
+              aria-label={translate(locale, "tierLabel")}
               value={grade}
               onChange={(e) => setGrade(e.target.value)}
             >
-              <option value="">全部級別</option>
+              <option value="">{translate(locale, "allTiers")}</option>
               {["S+", "S", "A", "B", "C"].map((t) => (
                 <option key={t}>{t}</option>
               ))}
@@ -592,15 +646,15 @@ export function Tiers({ u }: { u: Ready }) {
           <div
             className="playstyle-options tech-filters"
             role="group"
-            aria-label="流派分類"
+            aria-label={translate(locale, "buildType")}
           >
-            {(Object.keys(filters) as Filter[]).map((id) => (
+            {(Object.keys(filters()) as Filter[]).map((id) => (
               <button
                 key={id}
                 aria-pressed={filter === id}
                 onClick={() => setFilter(id)}
               >
-                {filters[id]}
+                {filters()[id]}
               </button>
             ))}
           </div>
@@ -615,7 +669,10 @@ export function Tiers({ u }: { u: Ready }) {
                     {a.name}
                     <Tier value={a.tier} />
                   </strong>
-                  <small>選用 {pct(a.pickRate)}</small>
+                  <small>
+                    {translate(locale, "pickLabelShort") + " "}
+                    {pct(a.pickRate)}
+                  </small>
                 </div>
                 <p>{text(a)}</p>
               </article>
@@ -631,12 +688,12 @@ export function Tiers({ u }: { u: Ready }) {
         ) : (
           <div className="table ranking">
             <div className="thead">
-              <span>排名</span>
-              <span>英雄</span>
-              <span>級別</span>
-              <span>勝率</span>
-              <span>選用率</span>
-              <span>單中平衡調整</span>
+              <span>{translate(locale, "rank")}</span>
+              <span>{translate(locale, "champions")}</span>
+              <span>{translate(locale, "tierLabel")}</span>
+              <span>{translate(locale, "winRate")}</span>
+              <span>{translate(locale, "pickRate")}</span>
+              <span>{translate(locale, "aramBalance")}</span>
             </div>
             {champs.map((c, i) => (
               <button key={c.id} onClick={() => u.setInspect(c.id)}>
@@ -658,73 +715,76 @@ export function Tiers({ u }: { u: Ready }) {
             ))}
           </div>
         )}
-        {!(aug ? augs : champs).length && <p>沒有符合條件的資料</p>}
+        {!(aug ? augs : champs).length && (
+          <p>{translate(locale, "noMatchingResults")}</p>
+        )}
       </section>
     </div>
   );
 }
-const switches: [keyof Config, string][] = [
-  ["auto_sync", "自動同步商店裝備配置"],
-  ["auto_switch_shop_tab", "自動切換至自訂裝備分頁 · Tab 2"],
-  ["auto_runes", "自動套用 [RiftZero] 符文頁"],
-  ["auto_spells", "自動套用召喚師技能"],
-  ["auto_accept", "自動接受對戰 · 單中 / 海克斯大亂鬥"],
-  ["watch", "自動偵測海克斯選卡"],
-  ["minimap_timers", "小地圖計時浮窗（兵營＋補血包）"],
-  ["shop_hud", "進入對戰時開啟商店浮窗"],
-  ["tray", "關閉主視窗時縮到系統匣"],
-  ["light", "淺色紙墨主題"],
+const switches = (): [keyof Config, string][] => [
+  ["auto_sync", translate(locale, "autoSyncItemSets")],
+  ["auto_switch_shop_tab", translate(locale, "switchToItemSetsTab")],
+  ["auto_runes", translate(locale, "applyRiftzeroRunePage")],
+  ["auto_spells", translate(locale, "applySummonerSpells")],
+  ["auto_accept", translate(locale, "autoAcceptAramMayhem")],
+  ["watch", translate(locale, "detectAugments")],
+  ["minimap_timers", translate(locale, "minimapTimersForInhibitorsAndRelics")],
+  ["shop_hud", translate(locale, "openShopHudOnMatchStart")],
+  ["tray", translate(locale, "closeToSystemTray")],
+  ["light", translate(locale, "lightTheme")],
 ];
-const hudOptions = [
+const hudOptions = () =>
   [
-    "minimap_flip",
-    "小地圖位置",
     [
-      ["auto", "自動偵測"],
-      ["right", "右下"],
-      ["left", "左下"],
+      "minimap_flip",
+      translate(locale, "minimapPosition"),
+      [
+        ["auto", translate(locale, "autoLabel")],
+        ["right", translate(locale, "bottomRight")],
+        ["left", translate(locale, "bottomLeft")],
+      ],
     ],
-  ],
-  [
-    "overlay_mode",
-    "商店顯示",
     [
-      ["smart", "智慧"],
-      ["dead_only", "僅購裝時"],
-      ["pill", "固定精簡"],
-      ["expanded", "固定展開"],
+      "overlay_mode",
+      translate(locale, "shopHud"),
+      [
+        ["smart", translate(locale, "smart")],
+        ["dead_only", translate(locale, "whileShopping")],
+        ["pill", translate(locale, "compact")],
+        ["expanded", translate(locale, "expanded")],
+      ],
     ],
-  ],
-  [
-    "overlay_anchor",
-    "商店位置",
     [
-      ["top_left", "左上"],
-      ["top_right", "右上"],
-      ["mid_left", "左中"],
-      ["bottom_left", "左下"],
-      ["bottom_hud", "右下縫隙"],
+      "overlay_anchor",
+      translate(locale, "shopPosition"),
+      [
+        ["top_left", translate(locale, "topLeft")],
+        ["top_right", translate(locale, "topRight")],
+        ["mid_left", translate(locale, "middleLeft")],
+        ["bottom_left", translate(locale, "bottomLeft")],
+        ["bottom_hud", translate(locale, "bottomGap")],
+      ],
     ],
-  ],
-  [
-    "overlay_scale",
-    "浮窗大小",
     [
-      [0.85, "85%"],
-      [1, "100%"],
-      [1.15, "115%"],
+      "overlay_scale",
+      translate(locale, "hudSize"),
+      [
+        [0.85, "85%"],
+        [1, "100%"],
+        [1.15, "115%"],
+      ],
     ],
-  ],
-  [
-    "overlay_opacity",
-    "背景不透明度",
     [
-      [0.75, "75%"],
-      [0.88, "88%"],
-      [1, "100%"],
+      "overlay_opacity",
+      translate(locale, "opacity"),
+      [
+        [0.75, "75%"],
+        [0.88, "88%"],
+        [1, "100%"],
+      ],
     ],
-  ],
-] as const;
+  ] as const;
 
 function HudSettings({ u }: { u: Ready }) {
   const {
@@ -759,9 +819,9 @@ function HudSettings({ u }: { u: Ready }) {
       <div>
         <h2>
           <ScanLine />
-          局內浮窗顯示與安全區
+          {translate(locale, "hudSafeZones")}
         </h2>
-        {hudOptions.map(([field, label, options]) => (
+        {hudOptions().map(([field, label, options]) => (
           <div className="row spread setting" key={field}>
             {label}
             <div role="group" aria-label={label} className="switch">
@@ -779,21 +839,21 @@ function HudSettings({ u }: { u: Ready }) {
           </div>
         ))}
         <div className="row spread setting">
-          小地圖縮放微調
+          {translate(locale, "minimapScale")}
           <div className="switch">
             <button
               aria-pressed={!manual}
               className={!manual ? "selected" : ""}
               onClick={() => void u.update({ minimap_scale_override: 0 })}
             >
-              自動讀取遊戲設定
+              {translate(locale, "useGameSettings")}
             </button>
             <button
               aria-pressed={!!manual}
               className={manual ? "selected" : ""}
               onClick={() => void u.update({ minimap_scale_override: adjust })}
             >
-              手動
+              {translate(locale, "manual")}
             </button>
           </div>
         </div>
@@ -805,7 +865,7 @@ function HudSettings({ u }: { u: Ready }) {
               min="0.6"
               max="3"
               step="0.05"
-              aria-label="小地圖縮放微調"
+              aria-label={translate(locale, "minimapScale")}
               value={adjust}
               onChange={(e) => setAdjust(e.currentTarget.valueAsNumber)}
               onPointerUp={(e) =>
@@ -824,16 +884,17 @@ function HudSettings({ u }: { u: Ready }) {
         )}
         <small>
           {mode === "smart" || mode === "dead_only"
-            ? "開局 45 秒內或死亡時展開，存活時" +
-              (mode === "smart" ? "精簡顯示" : "隱藏") +
-              "。按 " +
-              u.config.hud_key +
-              " 固定展開或恢復自動。"
-            : "按 " + u.config.hud_key + " 顯示或隱藏商店浮窗。"}
+            ? translate(locale, "hudSmartHint", [
+                mode === "smart"
+                  ? translate(locale, "compactLabel")
+                  : translate(locale, "hidden"),
+                u.config.hud_key,
+              ])
+            : translate(locale, "hudManualHint", [u.config.hud_key])}
           {bottomHud
-            ? " 右下縫隙會預留小地圖空間。"
+            ? " " + translate(locale, "theBottomGapReservesSpaceFor")
             : bottomLeft
-              ? " 小地圖靠左時，商店會移到右下縫隙。"
+              ? " " + translate(locale, "withALeftMinimapTheShop")
               : ""}
         </small>
       </div>
@@ -841,7 +902,7 @@ function HudSettings({ u }: { u: Ready }) {
         className="safe-map"
         viewBox="0 0 320 180"
         role="img"
-        aria-label="咆哮深淵安全區示意圖"
+        aria-label={translate(locale, "howlingAbyssSafeZones")}
       >
         <rect width="320" height="180" fill="#010a13" />
         <path d="M42 182 226 -2H284L100 182Z" fill="#102b3d" stroke="#2e5568" />
@@ -856,25 +917,25 @@ function HudSettings({ u }: { u: Ready }) {
         </g>
         <g fill="#b8ccda" fontSize="9" textAnchor="middle">
           <text x="28" y="12">
-            目標
+            {translate(locale, "objectives")}
           </text>
           <text x="284" y="12">
-            KDA / 時間
+            {translate(locale, "kdaTime")}
           </text>
           <text x="45" y="123">
-            聊天
+            {translate(locale, "chat")}
           </text>
           <text x="142" y="166">
-            技能與金幣
+            {translate(locale, "skillsGold")}
           </text>
           <text x="292" y="152">
-            小地圖
+            {translate(locale, "minimap")}
           </text>
           <text x="289" y="91">
-            通知
+            {translate(locale, "alerts")}
           </text>
           <text x="161" y="91" transform="rotate(-45 161 91)" fill="#99eee2">
-            咆哮深淵
+            {translate(locale, "howlingAbyss")}
           </text>
         </g>
         {[0, 1, 2].map((i) => (
@@ -890,7 +951,7 @@ function HudSettings({ u }: { u: Ready }) {
           />
         ))}
         <text x="160" y="19" textAnchor="middle" fontSize="9" fill="#f0e6d2">
-          選卡
+          {translate(locale, "picksLabel")}
         </text>
         <g data-anchor={anchor}>
           <rect
@@ -919,15 +980,33 @@ function HudSettings({ u }: { u: Ready }) {
 }
 
 const labels: Record<StyleId, string> = {
-  crit: "暴擊射手",
-  onhit: "攻速特效",
-  lethality: "穿甲消耗",
-  ap_burst: "AP 爆發",
-  ap_burn: "AP 灼燒",
-  tank: "護甲坦克",
-  bruiser: "鬥士續戰",
-  enchanter: "治療護盾",
-  ult_haste: "大招冷卻",
+  get crit() {
+    return translate(locale, "critAdc");
+  },
+  get onhit() {
+    return translate(locale, "onHit");
+  },
+  get lethality() {
+    return translate(locale, "lethality");
+  },
+  get ap_burst() {
+    return translate(locale, "apBurst");
+  },
+  get ap_burn() {
+    return translate(locale, "apBurn");
+  },
+  get tank() {
+    return translate(locale, "tankLabel");
+  },
+  get bruiser() {
+    return translate(locale, "bruiser");
+  },
+  get enchanter() {
+    return translate(locale, "enchanter");
+  },
+  get ult_haste() {
+    return translate(locale, "ultHaste");
+  },
 };
 export function StyleSettings({ u }: { u: Ready }) {
   const pins = Object.entries(u.config.custom_styles ?? {});
@@ -935,29 +1014,29 @@ export function StyleSettings({ u }: { u: Ready }) {
     <section className="stack">
       <h2>
         <Layers />
-        冷門流派與自訂預設
+        {translate(locale, "offMetaDefaults")}
       </h2>
       <div
         className="policy-choices"
         role="group"
-        aria-label="冷門流派推薦方式"
+        aria-label={translate(locale, "offMetaSuggestions")}
       >
         {(
           [
             [
               "balanced",
-              "穩健推薦（預設）",
-              "優先推薦本版可用流派，更多玩法可隨時展開。",
+              translate(locale, "balancedDefault"),
+              translate(locale, "prioritizeViableBuildsExpandToExplore"),
             ],
             [
               "explore",
-              "自由探索",
-              "展開所有流派，允許海克斯與陣容解鎖娛樂玩法。",
+              translate(locale, "explore"),
+              translate(locale, "showAllBuildsAndLetAugments"),
             ],
             [
               "strict",
-              "嚴謹上分",
-              "對戰中收起偏弱與娛樂玩法，保留已投入或釘選的路線。",
+              translate(locale, "competitive"),
+              translate(locale, "hideWeakOrExperimentalBuildsIn"),
             ],
           ] as const
         ).map(([policy, label, hint]) => (
@@ -974,9 +1053,12 @@ export function StyleSettings({ u }: { u: Ready }) {
       {pins.length ? (
         <div>
           <div className="row spread">
-            <strong>個人預設流派 · {pins.length}</strong>
+            <strong>
+              {translate(locale, "pinnedBuilds") + " "}
+              {pins.length}
+            </strong>
             <button onClick={() => void u.update({ custom_styles: {} })}>
-              全部清除
+              {translate(locale, "clearAll")}
             </button>
           </div>
           {pins.map(([key, style]) => {
@@ -1000,25 +1082,50 @@ export function StyleSettings({ u }: { u: Ready }) {
                     void u.update({ custom_styles });
                   }}
                 >
-                  移除
+                  {translate(locale, "remove")}
                 </button>
               </div>
             );
           })}
         </div>
       ) : (
-        <small>尚未設定個人預設流派</small>
+        <small>{translate(locale, "noPinnedBuilds")}</small>
       )}
     </section>
   );
 }
+export function LanguageSelect({
+  u,
+  compact = false,
+}: {
+  u: Ready;
+  compact?: boolean;
+}) {
+  return (
+    <select
+      className={compact ? "locale-select compact" : "locale-select"}
+      aria-label={translate(locale, "language")}
+      value={u.config.locale ?? "zh-TW"}
+      onChange={(e) =>
+        void u.update({ locale: e.currentTarget.value as Locale })
+      }
+    >
+      {LOCALES.map(({ tag, label, short }) => (
+        <option key={tag} lang={tag} value={tag}>
+          {compact ? short : label}
+        </option>
+      ))}
+    </select>
+  );
+}
 export function Settings({ u }: { u: Ready }) {
   const c = u.config;
+  const languageCommand = ocrCommand(c.locale);
   const [folder, setFolder] = useState(c.folder);
   async function copy() {
     try {
       await navigator.clipboard.writeText(languageCommand);
-      u.log("已複製 PowerShell 指令");
+      u.log(translate(locale, "powershellCommandCopied"));
     } catch {
       const el = document.createElement("textarea");
       el.value = languageCommand;
@@ -1026,8 +1133,8 @@ export function Settings({ u }: { u: Ready }) {
       el.select();
       u.log(
         document.execCommand("copy")
-          ? "已複製 PowerShell 指令"
-          : "請手動複製下方指令",
+          ? translate(locale, "powershellCommandCopied")
+          : translate(locale, "copyTheCommandBelowManually"),
       );
       el.remove();
     }
@@ -1036,8 +1143,12 @@ export function Settings({ u }: { u: Ready }) {
     <div className="stack">
       <h1 className="page-title">
         <Settings2 />
-        設定與診斷
+        {translate(locale, "settingsDiagnostics")}
       </h1>
+      <section className="row spread language-settings">
+        <h2>{translate(locale, "language")}</h2>
+        <LanguageSelect u={u} />
+      </section>
       <UpdateSettings u={u} />
       <StyleSettings u={u} />
       <HudSettings u={u} />
@@ -1045,10 +1156,10 @@ export function Settings({ u }: { u: Ready }) {
         <section>
           <h2>
             <Settings2 />
-            個人偏好
+            {translate(locale, "preferences")}
           </h2>
           <div className="row spread setting">
-            閃現鍵位
+            {translate(locale, "flashKey")}
             <div className="switch">
               {["D", "F"].map((x) => (
                 <button
@@ -1061,7 +1172,7 @@ export function Settings({ u }: { u: Ready }) {
               ))}
             </div>
           </div>
-          {switches.map(([k, label]) => (
+          {switches().map(([k, label]) => (
             <div className="row spread setting" key={k}>
               {label}
               <button
@@ -1084,17 +1195,24 @@ export function Settings({ u }: { u: Ready }) {
                 League Client
               </h2>
               <span className={u.frame.connected ? "ok" : "muted"}>
-                {u.frame.connected ? "已連線" : "未連線"}
+                {u.frame.connected
+                  ? translate(locale, "connected")
+                  : translate(locale, "offline")}
               </span>
             </div>
             <div className="row">
               <input
                 className="grow"
-                placeholder="自動偵測 · 或貼上遊戲安裝資料夾"
+                placeholder={translate(
+                  locale,
+                  "autoDetectOrPasteInstallFolder",
+                )}
                 value={folder}
                 onChange={(e) => setFolder(e.target.value)}
               />
-              <button onClick={() => void u.update({ folder })}>儲存</button>
+              <button onClick={() => void u.update({ folder })}>
+                {translate(locale, "save")}
+              </button>
             </div>
             <div className="row spread">
               <h2>
@@ -1106,17 +1224,33 @@ export function Settings({ u }: { u: Ready }) {
             <code>{languageCommand}</code>
             <button onClick={() => void copy()}>
               <Copy />
-              複製系統管理員 PowerShell 指令
+              {translate(locale, "copyAdminPowershellCommand")}
             </button>
           </section>
           <section>
-            <h2>快捷鍵</h2>
+            <h2>{translate(locale, "hotkeys")}</h2>
             {(
               [
-                ["scan_key", "立即掃描", ["F7", "F8", "F9", "F10"]],
-                ["hud_key", "切換商店浮窗", ["Alt+B", "Alt+M"]],
-                ["guide_key", "海克斯助手", ["Alt+H", "Alt+G"]],
-                ["interact_key", "互動模式 · 5 秒", ["Alt+I", "Alt+J"]],
+                [
+                  "scan_key",
+                  translate(locale, "scanNow"),
+                  ["F7", "F8", "F9", "F10"],
+                ],
+                [
+                  "hud_key",
+                  translate(locale, "toggleShopHud"),
+                  ["Alt+B", "Alt+M"],
+                ],
+                [
+                  "guide_key",
+                  translate(locale, "augmentGuide"),
+                  ["Alt+H", "Alt+G"],
+                ],
+                [
+                  "interact_key",
+                  translate(locale, "interactS"),
+                  ["Alt+I", "Alt+J"],
+                ],
               ] as const
             ).map(([key, label, keys]) => (
               <div className="row spread setting" key={key}>
@@ -1131,7 +1265,7 @@ export function Settings({ u }: { u: Ready }) {
                 </select>
               </div>
             ))}
-            <p>Alt + 1–4 記錄卡片　·　Alt + Esc 收起選卡浮窗</p>
+            <p>{translate(locale, "altLogPickAltEscHide")}</p>
           </section>
         </div>
       </div>
@@ -1139,19 +1273,19 @@ export function Settings({ u }: { u: Ready }) {
         <div className="row spread">
           <h2>
             <Signal />
-            事件記錄
+            {translate(locale, "eventLog")}
           </h2>
           <button
             onClick={() =>
               void invoke<string>("export_log", {
                 logs: [u.ocr, u.db.patch, ...u.logs],
               })
-                .then((p) => u.log("已儲存至 " + p))
+                .then((p) => u.log(translate(locale, "savedTo") + " " + p))
                 .catch((e) => u.log(String(e)))
             }
           >
             <Download />
-            匯出診斷
+            {translate(locale, "exportDiagnostics")}
           </button>
         </div>
         <div className="logs">

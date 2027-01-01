@@ -1,6 +1,7 @@
 //! Compare like-for-like purchase samples. No match counts are added across item slots.
 use super::styles::{Playstyle, StyleId::*};
 use crate::data::*;
+use crate::i18n::tr;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
@@ -92,12 +93,12 @@ impl StyleHealth {
         self.sync_allowed = status != Invalid;
         self.auto_eligible = matches!(status, Strong | Viable);
         let (label, summary) = match status {
-            Strong => ("版本強勢", "本版表現估算高於主流"),
-            Viable => ("本版可用", "本版表現估算接近主流或更佳"),
-            Weak => ("本版偏弱", "本版偏弱 · 估算低於主流"),
-            Unobserved if self.queue == 450 => ("未觀測", "450 暫無足夠流派樣本"),
-            Unobserved => ("未觀測", "暫無足夠流派樣本"),
-            Invalid => ("裝備已失效", "核心裝備無法在咆嘯深淵購買"),
+            Strong => (tr("版本強勢"), tr("本版表現估算高於主流")),
+            Viable => (tr("本版可用"), tr("本版表現估算接近主流或更佳")),
+            Weak => (tr("本版偏弱"), tr("本版偏弱 · 估算低於主流")),
+            Unobserved if self.queue == 450 => (tr("未觀測"), tr("450 暫無足夠流派樣本")),
+            Unobserved => (tr("未觀測"), tr("暫無足夠流派樣本")),
+            Invalid => (tr("裝備已失效"), tr("核心裝備無法在咆嘯深淵購買")),
         };
         self.label = label.into();
         self.summary = summary.into();
@@ -300,7 +301,7 @@ fn standard(aram: &V, style: &mut Playstyle) -> Option<Estimate> {
         let clear = role_est
             .is_some_and(|e| (e.mu - b).abs() >= 0.015 && (e.mu - b).abs() > 1.64 * e.sigma);
         if signal.status == Weak || estimate.is_none() && clear {
-            signal.summary.push_str(" · 450 定位參考");
+            signal.summary.push_str(tr(" · 450 定位參考"));
             *h = signal;
             estimate = role_est;
         }

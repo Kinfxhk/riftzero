@@ -2,6 +2,7 @@
 //! transformations, Masterwork recipients or evolution choices.
 use super::{Combo, Fight, TeamRequest, catalog, comp, spell};
 use crate::data::{V, f, list, n, s};
+use crate::i18n::tr;
 use serde::{Deserialize, Serialize};
 
 #[derive(Default, Deserialize)]
@@ -67,7 +68,7 @@ impl DecisionOption {
     fn trap(c: &V, reason: &str) -> Self {
         Self {
             avoid: true,
-            grade: "避雷",
+            grade: tr("避雷"),
             ..Self::ally(c, 0., reason)
         }
     }
@@ -163,7 +164,7 @@ fn oath(db: &V, req: &TeamRequest, allies: &[u64], combos: &[Combo]) -> MatchDec
         if id == 350 {
             options.push(DecisionOption::trap(
                 c,
-                "強烈避雷：附身下難觸發 W 雙標記，R 投出毫無坦度與團控",
+                tr("強烈避雷：附身下難觸發 W 雙標記，R 投出毫無坦度與團控"),
             ));
             continue;
         }
@@ -173,11 +174,20 @@ fn oath(db: &V, req: &TeamRequest, allies: &[u64], combos: &[Combo]) -> MatchDec
         let special = catalog::OATH.contains(&id);
         let score = oath_score(id, c);
         let reason = match (range, special) {
-            (0, _) => SAVE.into(),
-            (1..=250, _) => format!("貼身落點 {range}，撞擊後立即接控或追擊"),
-            (450.., true) => format!("回彈至 {range}，靠預開或遠距技能接戰"),
-            (450.., false) => format!("回彈至 {range}，{SAVE}"),
-            _ => format!("落點距離 {range}，先確認技能範圍"),
+            (0, _) => tr(SAVE).into(),
+            (1..=250, _) => crate::i18n::render(
+                "貼身落點 {0}，撞擊後立即接控或追擊",
+                &[format_args!("{}", range)],
+            ),
+            (450.., true) => crate::i18n::render(
+                "回彈至 {0}，靠預開或遠距技能接戰",
+                &[format_args!("{}", range)],
+            ),
+            (450.., false) => crate::i18n::render(
+                "回彈至 {0}，{1}",
+                &[format_args!("{}", range), format_args!("{}", tr(SAVE))],
+            ),
+            _ => crate::i18n::render("落點距離 {0}，先確認技能範圍", &[format_args!("{}", range)]),
         };
         let mut o = DecisionOption::ally(c, score, reason);
         let combo = if sylas && special {
@@ -192,8 +202,8 @@ fn oath(db: &V, req: &TeamRequest, allies: &[u64], combos: &[Combo]) -> MatchDec
             o.combo_timing = Some(combo.timing.clone());
         }
         let channel = match id {
-            3 | 98 | 80 | 4 => Some("R 引導中無法施放命運呼喚"),
-            9 | 20 | 55 => Some("R 引導中施放會延至引導結束才收回"),
+            3 | 98 | 80 | 4 => Some(tr("R 引導中無法施放命運呼喚")),
+            9 | 20 | 55 => Some(tr("R 引導中施放會延至引導結束才收回")),
             _ => None,
         };
         if let Some(note) = channel {
@@ -204,30 +214,33 @@ fn oath(db: &V, req: &TeamRequest, allies: &[u64], combos: &[Combo]) -> MatchDec
     let (kind, title, item) = if sylas {
         (
             "sylas_spear",
-            "偷取命運呼喚 · 誓約者",
-            "敵方有克黎思妲，3:00 前在商店以 0g 購買漆黑長矛（3600）結誓，才能使用偷來的 R",
+            tr("偷取命運呼喚 · 誓約者"),
+            tr("敵方有克黎思妲，3:00 前在商店以 0g 購買漆黑長矛（3600）結誓，才能使用偷來的 R"),
         )
     } else {
         (
             "kalista_oath",
-            "漆黑長矛 · 誓約者綁定推薦",
-            "漆黑長矛（3599）僅在 3:00 前可花 0g 重購改綁",
+            tr("漆黑長矛 · 誓約者綁定推薦"),
+            tr("漆黑長矛（3599）僅在 3:00 前可花 0g 重購改綁"),
         )
     };
     let mut d = MatchDecision::ranked(
         kind,
-        "3:00 後永久鎖定",
+        tr("3:00 後永久鎖定"),
         title,
-        format!(
-            "{item}。R 淨化並收納至多 {:.0}s，擊飛 1／1.5／2s，落點距最近命中者為搭檔基礎射程。",
-            spell("429R").hold_s
+        crate::i18n::render(
+            "{0}。R 淨化並收納至多 {1}s，擊飛 1／1.5／2s，落點距最近命中者為搭檔基礎射程。",
+            &[
+                format_args!("{}", item),
+                format_args!("{:.0}", spell("429R").hold_s),
+            ],
         ),
         options,
     );
     let best = d.best();
     let save = best.is_some_and(|o| o.score == SAVE_SCORE);
     if save {
-        warnings.insert(0, SAVE.to_string());
+        warnings.insert(0, tr(SAVE).to_string());
     }
     if !warnings.is_empty() {
         d.warning = Some(warnings.join("；"));
@@ -236,16 +249,23 @@ fn oath(db: &V, req: &TeamRequest, allies: &[u64], combos: &[Combo]) -> MatchDec
         let held = req.owned.contains(&if sylas { 3600 } else { 3599 });
         d.urgent = sylas || held;
         let action = if sylas && !held {
-            "0g 買矛結誓"
+            tr("0g 買矛結誓")
         } else if held {
-            "立即結誓"
+            tr("立即結誓")
         } else {
-            "可改綁"
+            tr("可改綁")
         };
-        let strategy = if save { "保命用" } else { "" };
+        let strategy = if save { tr("保命用") } else { "" };
         d.hud_callout = Some(match d.best() {
-            Some(o) => format!("3:00 前{action} · {}{strategy}", o.label),
-            None => "3:00 前選誓約者 · 避開悠咪".into(),
+            Some(o) => crate::i18n::render(
+                "3:00 前{0} · {1}{2}",
+                &[
+                    format_args!("{}", action),
+                    format_args!("{}", o.label),
+                    format_args!("{}", strategy),
+                ],
+            ),
+            None => tr("3:00 前選誓約者 · 避開悠咪").into(),
         });
     }
     d
@@ -269,13 +289,13 @@ fn ornn(db: &V, req: &TeamRequest, allies: &[u64]) -> MatchDecision {
                 || s(&c["tags"]).contains("Hypercarry")
                 || matches!(id, 13 | 45 | 69 | 136 | 268 | 887)
             {
-                (93.0_f64, "後期核心，優先放大持續輸出")
+                (93.0_f64, tr("後期核心，優先放大持續輸出"))
             } else if matches!(id, 11 | 24 | 75 | 114 | 157 | 200 | 777) {
-                (87., "成長型鬥士，兼顧傷害與續戰")
+                (87., tr("成長型鬥士，兼顧傷害與續戰"))
             } else if matches!(s(&c["roles"][0]), "mage" | "fighter" | "assassin") {
-                (78., "升級主力裝備，補足團戰傷害")
+                (78., tr("升級主力裝備，補足團戰傷害"))
             } else {
-                (62., "坦輔次順位，補強前排與保排")
+                (62., tr("坦輔次順位，補強前排與保排"))
             };
             let mut reason = why.to_string();
             let ready = req
@@ -307,17 +327,24 @@ fn ornn(db: &V, req: &TeamRequest, allies: &[u64]) -> MatchDecision {
         .collect();
     let mut d = MatchDecision::ranked(
         "ornn_upgrade",
-        "每人限一次 · 永久",
-        "活體鍛造 · 傑作升級順序",
-        "Lv 14–17 每級一人，升級首件合資格傳說裝（+1,000g 屬性）。每次額外雙防與生命再增 4%，上限 30%。請跳過已升級者。",
+        tr("每人限一次 · 永久"),
+        tr("活體鍛造 · 傑作升級順序"),
+        tr(
+            "Lv 14–17 每級一人，升級首件合資格傳說裝（+1,000g 屬性）。每次額外雙防與生命再增 4%，上限 30%。請跳過已升級者。",
+        ),
         options,
     );
     if req.live() && matches!(req.level, Some(14..=17)) {
         d.urgent = true;
         d.hud_callout = Some(match d.best() {
-            Some(o) if o.ready == Some(true) => format!("優先鍛造 {} · 跳過已升級者", o.label),
-            Some(o) if o.ready == Some(false) => format!("{} 待出傳說裝 · 留意鍛造", o.label),
-            _ => "鍛造前確認首件傳說裝".into(),
+            Some(o) if o.ready == Some(true) => crate::i18n::render(
+                "優先鍛造 {0} · 跳過已升級者",
+                &[format_args!("{}", o.label)],
+            ),
+            Some(o) if o.ready == Some(false) => {
+                crate::i18n::render("{0} 待出傳說裝 · 留意鍛造", &[format_args!("{}", o.label)])
+            }
+            _ => tr("鍛造前確認首件傳說裝").into(),
         });
     }
     d
@@ -330,38 +357,40 @@ fn yuumi(db: &V, req: &TeamRequest, allies: &[u64]) -> MatchDecision {
             let c = &db["champ"][id.to_string()];
             let tags = s(&c["tags"]);
             if tags.contains("Artillery") || matches!(id, 101 | 115 | 161 | 99) {
-                return DecisionOption::trap(c, "遠程消耗少普攻，難觸發摯友命中特效");
+                return DecisionOption::trap(c, tr("遠程消耗少普攻，難觸發摯友命中特效"));
             }
             let (score, why) = if matches!(id, 10 | 11 | 29 | 67 | 96 | 145 | 222 | 221 | 523 | 895)
                 || tags.contains("Hypercarry") && tags.contains("Auto-attack")
             {
-                (98., "攻速核心，普攻頻繁觸發命中治療與額外魔傷")
+                (98., tr("攻速核心，普攻頻繁觸發命中治療與額外魔傷"))
             } else if matches!(id, 23 | 24 | 39 | 157 | 200 | 236 | 360 | 777)
                 || tags.contains("Diver")
             {
-                (90., "突進核心，護盾加速進場，R 跟進續戰")
+                (90., tr("突進核心，護盾加速進場，R 跟進續戰"))
             } else if role(c, "marksman") || tags.contains("Auto-attack") {
-                (83., "普攻輸出，善用攻速增益與命中治療")
+                (83., tr("普攻輸出，善用攻速增益與命中治療"))
             } else {
-                (55., "普攻收益有限，優先附身持續輸出核心")
+                (55., tr("普攻收益有限，優先附身持續輸出核心"))
             };
             DecisionOption::ally(c, score, why)
         })
         .collect();
     let mut d = MatchDecision::ranked(
         "yuumi_best_friend",
-        "摯友長駐綁定",
-        "貓咪摯友 · 第一波兵就附身",
-        "附身時搭檔擊殺英雄或小兵會永久累積友誼，最高者成為摯友，後期難改。W 命中治療、E 加攻速、Q 附加命中魔傷，R 用游標導引治療波。",
+        tr("摯友長駐綁定"),
+        tr("貓咪摯友 · 第一波兵就附身"),
+        tr(
+            "附身時搭檔擊殺英雄或小兵會永久累積友誼，最高者成為摯友，後期難改。W 命中治療、E 加攻速、Q 附加命中魔傷，R 用游標導引治療波。",
+        ),
         options,
     );
     if d.options.iter().any(|o| o.avoid) {
-        d.warning = Some("避開少普攻的砲台法師，別把第一波友誼疊錯人。".into())
+        d.warning = Some(tr("避開少普攻的砲台法師，別把第一波友誼疊錯人。").into())
     }
     if req.before(120.) {
         d.hud_callout = Some(d.best().map_or_else(
-            || "第一波兵優先找普攻核心".into(),
-            |o| format!("第一波兵附身 {} · 疊摯友", o.label),
+            || tr("第一波兵優先找普攻核心").into(),
+            |o| crate::i18n::render("第一波兵附身 {0} · 疊摯友", &[format_args!("{}", o.label)]),
         ));
     }
     d
@@ -405,32 +434,38 @@ fn kayn(req: &TeamRequest, enemy: Option<Opposition>, front: usize) -> MatchDeci
         (
             80. + shift.min(20.),
             80. - shift,
-            format!(
-                "敵方近戰／坦鬥 {}，遠程脆皮 {}，我方前排 {front}。",
-                e.heavy,
-                5 - e.heavy
+            crate::i18n::render(
+                "敵方近戰／坦鬥 {0}，遠程脆皮 {1}，我方前排 {2}。",
+                &[
+                    format_args!("{}", e.heavy),
+                    format_args!("{}", 5 - e.heavy),
+                    format_args!("{}", front),
+                ],
             ),
         )
     } else {
-        (80., 80., "等待敵方五人名單，先看變身條件。".to_string())
+        (80., 80., tr("等待敵方五人名單，先看變身條件。").to_string())
     };
     let mut d = MatchDecision::ranked(
         "kayn_form",
-        "全場永久變身",
-        "冥血鐮刀 · 變身方向",
-        format!("{context}傷害近戰收紅魂，打遠程收藍魂。回基地選定後無法改變。"),
+        tr("全場永久變身"),
+        tr("冥血鐮刀 · 變身方向"),
+        crate::i18n::render(
+            "{0}傷害近戰收紅魂，打遠程收藍魂。回基地選定後無法改變。",
+            &[format_args!("{}", context)],
+        ),
         vec![
             DecisionOption::choice(
                 "rhaast",
-                "紅凱 · 冥血族裔",
+                tr("紅凱 · 冥血族裔"),
                 red,
-                "近戰坦鬥多或己方缺前排，走鬥士續戰，擊飛護後排",
+                tr("近戰坦鬥多或己方缺前排，走鬥士續戰，擊飛護後排"),
             ),
             DecisionOption::choice(
                 "shadow_assassin",
-                "藍凱 · 暗影刺客",
+                tr("藍凱 · 暗影刺客"),
                 blue,
-                "遠程脆皮多且有隊友開戰，走穿甲消耗，側翼切後排",
+                tr("遠程脆皮多且有隊友開戰，走穿甲消耗，側翼切後排"),
             ),
         ],
     );
@@ -440,9 +475,9 @@ fn kayn(req: &TeamRequest, enemy: Option<Opposition>, front: usize) -> MatchDeci
     if req.before(600.) && matches!(req.level, Some(1..=10)) {
         d.hud_callout = Some(
             match d.best().map(|o| o.key.as_str()) {
-                Some("rhaast") => "紅凱 · 打近戰收紅魂，鬥士續戰",
-                Some(_) => "藍凱 · 打遠程收藍魂，穿甲消耗",
-                None => "打近戰收紅魂 · 打遠程收藍魂",
+                Some("rhaast") => tr("紅凱 · 打近戰收紅魂，鬥士續戰"),
+                Some(_) => tr("藍凱 · 打遠程收藍魂，穿甲消耗"),
+                None => tr("打近戰收紅魂 · 打遠程收藍魂"),
             }
             .into(),
         );
@@ -451,20 +486,25 @@ fn kayn(req: &TeamRequest, enemy: Option<Opposition>, front: usize) -> MatchDeci
 }
 fn khazix(req: &TeamRequest, enemy: Option<Opposition>) -> MatchDecision {
     let (second, third, why) = match enemy {
-        Some(e) if e.heavy >= 4 => ("R", "Q", "近戰突進密集，先隱身拉扯，落單才用 Q 反打"),
-        Some(e) if e.targeted || e.heavy >= 2 => {
-            ("R", "E", "有指定控制或纏鬥多，先隱身避開鎖定，再跳躍收割")
-        }
-        _ => ("E", "R", "遠程脆皮多時，跳躍重置追擊，再靠隱身撤出"),
+        Some(e) if e.heavy >= 4 => ("R", "Q", tr("近戰突進密集，先隱身拉扯，落單才用 Q 反打")),
+        Some(e) if e.targeted || e.heavy >= 2 => (
+            "R",
+            "E",
+            tr("有指定控制或纏鬥多，先隱身避開鎖定，再跳躍收割"),
+        ),
+        _ => ("E", "R", tr("遠程脆皮多時，跳躍重置追擊，再靠隱身撤出")),
     };
     let w = spell("121W");
     let mut d = MatchDecision::ranked(
         "khazix_evolve",
-        "永久不可逆進化",
-        "虛空突襲 · 四選三",
-        format!(
-            "Lv 6／11／16 各選一次。ARAM 先進化 W，三叉群緩 {}%，孤立 {}%。",
-            w.slow_pct, w.isolated_pct
+        tr("永久不可逆進化"),
+        tr("虛空突襲 · 四選三"),
+        crate::i18n::render(
+            "Lv 6／11／16 各選一次。ARAM 先進化 W，三叉群緩 {0}%，孤立 {1}%。",
+            &[
+                format_args!("{}", w.slow_pct),
+                format_args!("{}", w.isolated_pct),
+            ],
         ),
         vec![DecisionOption::choice(
             &format!("W-{second}-{third}"),
@@ -473,10 +513,13 @@ fn khazix(req: &TeamRequest, enemy: Option<Opposition>) -> MatchDecision {
             why,
         )],
     );
-    d.warning = Some("別盲選 Lv 6 Q：單線 5v5 敵人常貼隊友與兵線，難觸發孤立。".into());
+    d.warning = Some(tr("別盲選 Lv 6 Q：單線 5v5 敵人常貼隊友與兵線，難觸發孤立。").into());
     if req.live() && (req.before(45.) || matches!(req.level, Some(6 | 11 | 16))) {
         d.urgent = matches!(req.level, Some(6 | 11 | 16));
-        d.hud_callout = Some(format!("進化 · 6 W → 11 {second} → 16 {third}"));
+        d.hud_callout = Some(crate::i18n::render(
+            "進化 · 6 W → 11 {0} → 16 {1}",
+            &[format_args!("{}", second), format_args!("{}", third)],
+        ));
     }
     d
 }

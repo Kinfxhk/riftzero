@@ -2,6 +2,7 @@
 use super::health::{self, StyleHealth};
 use super::offmeta::{self, Build};
 use crate::data::*;
+use crate::i18n::tr;
 use StyleId::*;
 use serde::{Deserialize, Serialize};
 
@@ -25,15 +26,15 @@ pub(super) const ALL: [StyleId; 9] = [
 impl StyleId {
     pub fn label(self) -> &'static str {
         match self {
-            Crit => "暴擊射手",
-            Onhit => "攻速特效",
-            Lethality => "穿甲消耗",
-            ApBurst => "AP 爆發",
-            ApBurn => "AP 灼燒",
-            Tank => "護甲坦克",
-            Bruiser => "鬥士續戰",
-            Enchanter => "治療護盾",
-            UltHaste => "大招冷卻",
+            Crit => tr("暴擊射手"),
+            Onhit => tr("攻速特效"),
+            Lethality => tr("穿甲消耗"),
+            ApBurst => tr("AP 爆發"),
+            ApBurn => tr("AP 灼燒"),
+            Tank => tr("護甲坦克"),
+            Bruiser => tr("鬥士續戰"),
+            Enchanter => tr("治療護盾"),
+            UltHaste => tr("大招冷卻"),
         }
     }
     pub fn parse(raw: &str) -> Option<Self> {

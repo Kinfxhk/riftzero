@@ -1,3 +1,4 @@
+import { t as translate, locale } from "./i18n";
 import { createRoot } from "react-dom/client";
 import {
   FlaskConical,
@@ -17,23 +18,26 @@ import { useRift, type Ready } from "./useRift";
 import { UpdateBanner } from "./updates";
 import { Overlay } from "./visuals";
 import { Work, ModeToggle } from "./work";
-import { Lab, Tiers, Settings } from "./pages";
-const navigation = [
-  ["work", "對戰", Swords],
-  ["lab", "海克斯選卡", FlaskConical],
-  ["tiers", "英雄榜", Trophy],
-  ["settings", "設定", Settings2],
-] as const;
+import { Lab, Tiers, Settings, LanguageSelect } from "./pages";
+const navigation = () =>
+  [
+    ["work", translate(locale, "match"), Swords],
+    ["lab", translate(locale, "augments"), FlaskConical],
+    ["tiers", translate(locale, "tiers"), Trophy],
+    ["settings", translate(locale, "settings"), Settings2],
+  ] as const;
 function Desktop() {
   const app = useRift();
   if (!app.db || !app.config)
     return (
       <div className="loading">
         <b className="display">RIFTZERO</b>
-        {app.error || "連接本機資料…"}
+        {app.error || translate(locale, "loadingLocalData")}
       </div>
     );
-  const u = app as Ready;
+  return <DesktopView u={app as Ready} />;
+}
+export function DesktopView({ u }: { u: Ready }) {
   return (
     <div className={"desktop " + (u.config.light ? "paper" : "")}>
       <header>
@@ -46,7 +50,7 @@ function Desktop() {
             <sup>V{u.appVersion}</sup>
           </div>
           <nav>
-            {navigation.map(([key, label, Glyph]) => (
+            {navigation().map(([key, label, Glyph]) => (
               <button
                 key={key}
                 onClick={() => {
@@ -65,19 +69,22 @@ function Desktop() {
             <div className="account">
               <span className="row">
                 <i className={"dot " + (u.frame.connected ? "online" : "")} />
-                {u.frame.tag || "未連線"}
+                {u.frame.tag || translate(locale, "offline")}
               </span>
               <small>PATCH {u.db.patch}</small>
             </div>
+            <LanguageSelect u={u} compact />
             <button
               onClick={() => void u.enter(u.demo ? "exit" : "select")}
               className={u.demo ? "selected" : ""}
             >
               {u.demo ? <X /> : <MonitorPlay />}
-              {u.demo ? "結束模擬" : "模擬預覽"}
+              {u.demo
+                ? translate(locale, "endDemo")
+                : translate(locale, "demo")}
             </button>
             <button
-              title="切換主題"
+              title={translate(locale, "switchTheme")}
               onClick={() => void u.update({ light: !u.config.light })}
             >
               {u.config.light ? <Moon /> : <Sun />}
@@ -92,7 +99,7 @@ function Desktop() {
             <div className="demo row spread">
               <div className="row">
                 <span className="dot" />
-                模擬預覽 · 不會寫入遊戲
+                {translate(locale, "demoNoChangesToYourGame")}
               </div>
               <div className="row">
                 {u.game.phase === "select" && (
@@ -105,13 +112,13 @@ function Desktop() {
                   className={u.game.phase === "select" ? "selected" : ""}
                   onClick={() => void u.enter("select")}
                 >
-                  模擬選角
+                  {translate(locale, "draft")}
                 </button>
                 <button
                   className={u.game.phase === "live" ? "selected" : ""}
                   onClick={() => void u.enter("live")}
                 >
-                  模擬海克斯
+                  {translate(locale, "augmentsLabel")}
                 </button>
               </div>
             </div>
@@ -131,12 +138,16 @@ function Desktop() {
         <div className="content row spread">
           <span className="row">
             <i className={"dot " + (u.frame.connected ? "online" : "")} />
-            {u.frame.connected ? "LCU 已連線" : "等待客戶端"}{" "}
-            {u.db.fallback?.length ? " · 本機快照" : ""}
+            {u.frame.connected
+              ? translate(locale, "lcuConnected")
+              : translate(locale, "waitingForClient")}{" "}
+            {u.db.fallback?.length
+              ? " " + translate(locale, "localSnapshot")
+              : ""}
           </span>
           <span>
-            PATCH {u.db.patch}　 /　 ARAMGG　 +　 OP.GG　 +　 DDRAGON {u.db.dd}
-            　 +　 CDRAGON　 +　 LEAGUE WIKI
+            PATCH {u.db.patch} / ARAMGG + OP.GG + DDRAGON {u.db.dd} + CDRAGON +
+            LEAGUE WIKI
           </span>
         </div>
       </footer>
@@ -144,6 +155,9 @@ function Desktop() {
     </div>
   );
 }
-createRoot(document.getElementById("root")!).render(
-  location.hash.startsWith("#overlay-") ? <Overlay /> : <Desktop />,
-);
+const container =
+  typeof document !== "undefined" && document.getElementById("root");
+if (container)
+  createRoot(container).render(
+    location.hash.startsWith("#overlay-") ? <Overlay /> : <Desktop />,
+  );

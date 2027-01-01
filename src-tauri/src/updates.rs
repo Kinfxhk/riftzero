@@ -1,4 +1,5 @@
 //! Read-only release checks. Only the user can request a browser launch.
+use crate::i18n::tr;
 use crate::{App, Shared, data::*, store::atomic};
 use anyhow::{Context, Result, ensure};
 use reqwest::{
@@ -132,7 +133,7 @@ pub async fn check_updates_now(state: State<'_, Shared>) -> Result<V, String> {
 #[tauri::command]
 pub async fn open_release_url(url: String) -> Result<(), String> {
     release_url(&url)
-        .context("無效的版本連結")
+        .context(tr("無效的版本連結"))
         .map_err(|e| e.to_string())?;
     #[cfg(windows)]
     let mut command = {
@@ -153,7 +154,7 @@ pub async fn open_release_url(url: String) -> Result<(), String> {
     if result.success() {
         Ok(())
     } else {
-        Err("未能開啟版本頁面".into())
+        Err(tr("未能開啟版本頁面").into())
     }
 }
 #[cfg(test)]

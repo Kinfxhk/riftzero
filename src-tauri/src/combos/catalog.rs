@@ -1,6 +1,7 @@
 //! Eligible spells and tactical preferences. Timings are read from spells.json.
 //! Reliability, input margins and example distances are planner assumptions.
 use super::*;
+use crate::i18n::tr;
 
 const REACT: f64 = 0.15;
 const ARM: f64 = 0.05;
@@ -44,17 +45,19 @@ const AIR: &[Move] = &[
     (163, "R", "163R"),
     (83, "W", "83W"),
 ];
-const ROOTS: &[Move] = &[
-    (25, "Q", "25Q"),
-    (99, "Q", "99Q"),
-    (32, "R", "32R"),
-    (89, "R 中心", "89R"),
-    (51, "W", "51W"),
-    (222, "E", "222E"),
-    (412, "Q", "412Q"),
-    (90, "R", "90R"),
-    (85, "被動", "85P"),
-];
+fn roots() -> [Move; 9] {
+    [
+        (25, "Q", "25Q"),
+        (99, "Q", "99Q"),
+        (32, "R", "32R"),
+        (89, tr("R 中心"), "89R"),
+        (51, "W", "51W"),
+        (222, "E", "222E"),
+        (412, "Q", "412Q"),
+        (90, "R", "90R"),
+        (85, tr("被動"), "85P"),
+    ]
+}
 const CARRIERS: &[u64] = &[
     54, 131, 59, 56, 107, 154, 12, 62, 120, 32, 89, 254, 64, 98, 3, 157, 164, 84, 91, 80,
 ];
@@ -99,14 +102,17 @@ pub(super) fn evaluate(f: &mut Fight<'_>) {
                         "devour",
                         10.,
                         0.92,
-                        format!("引導開始後吞入 · {r:.2}s"),
+                        crate::i18n::render("引導開始後吞入 · {0}s", &[format_args!("{:.2}", r)]),
                         vec![
-                            step(0., 236, "R", "先瞄準，再開始掃射"),
+                            step(0., 236, "R", tr("先瞄準，再開始掃射")),
                             step(
                                 REACT,
                                 223,
                                 "R",
-                                format!("吞入最多 {:.2}s，不中斷掃射", spell("223R").duration_s),
+                                crate::i18n::render(
+                                    "吞入最多 {0}s，不中斷掃射",
+                                    &[format_args!("{:.2}", spell("223R").duration_s)],
+                                ),
                             ),
                         ],
                     );
@@ -132,7 +138,7 @@ pub(super) fn evaluate(f: &mut Fight<'_>) {
 
 fn airborne(f: &mut Fight<'_>, id: u64) {
     let air = ability(AIR, id);
-    let Some((key, setup)) = air.or_else(|| ability(ROOTS, id)) else {
+    let Some((key, setup)) = air.or_else(|| ability(&roots(), id)) else {
         return;
     };
     let micro = matches!(id, 48 | 34 | 163 | 83);
@@ -144,37 +150,65 @@ fn airborne(f: &mut Fight<'_>, id: u64) {
         setup.duration_s
     };
     let cue = match id {
-        61 => format!("拉動瞬間接技，暈眩 {:.2}s", setup.duration_s),
-        131 => format!(
-            "拉動約至多 {:.2}s，{:.2}s 後引爆",
-            setup.duration_s, setup.delay_s
+        61 => crate::i18n::render(
+            "拉動瞬間接技，暈眩 {0}s",
+            &[format_args!("{:.2}", setup.duration_s)],
         ),
-        516 => "鎖定第二段首名命中者".into(),
-        62 => "兩次旋轉各可擊飛一次".into(),
-        201 => format!(
-            "近身 {:.2}s，首名遠端上限 {:.2}–{:.2}s",
-            hit, setup.rank_one_max_s, setup.max_s
+        131 => crate::i18n::render(
+            "拉動約至多 {0}s，{1}s 後引爆",
+            &[
+                format_args!("{:.2}", setup.duration_s),
+                format_args!("{:.2}", setup.delay_s),
+            ],
         ),
-        111 => format!("沿途擊飛 {:.2}s，主目標最高 {:.2}s", hit, setup.max_s),
-        14 => "蓄力至少 1 秒，確認擊飛".into(),
-        518 => format!("蓄力 {:.2}s，擊飛後暈 {:.2}s", setup.delay_s, setup.stun_s),
-        429 => "以誓約者落點為準".into(),
-        48 | 34 | 163 | 83 => "地形必須直接推動敵人".into(),
-        _ if hit == 0. => "看準位移瞬間".into(),
-        _ if air.is_some() => format!("擊飛命中 · {hit:.2}s"),
-        _ => format!("定身命中 · {hit:.2}s"),
+        516 => tr("鎖定第二段首名命中者").into(),
+        62 => tr("兩次旋轉各可擊飛一次").into(),
+        201 => crate::i18n::render(
+            "近身 {0}s，首名遠端上限 {1}–{2}s",
+            &[
+                format_args!("{:.2}", hit),
+                format_args!("{:.2}", setup.rank_one_max_s),
+                format_args!("{:.2}", setup.max_s),
+            ],
+        ),
+        111 => crate::i18n::render(
+            "沿途擊飛 {0}s，主目標最高 {1}s",
+            &[
+                format_args!("{:.2}", hit),
+                format_args!("{:.2}", setup.max_s),
+            ],
+        ),
+        14 => tr("蓄力至少 1 秒，確認擊飛").into(),
+        518 => crate::i18n::render(
+            "蓄力 {0}s，擊飛後暈 {1}s",
+            &[
+                format_args!("{:.2}", setup.delay_s),
+                format_args!("{:.2}", setup.stun_s),
+            ],
+        ),
+        429 => tr("以誓約者落點為準").into(),
+        48 | 34 | 163 | 83 => tr("地形必須直接推動敵人").into(),
+        _ if hit == 0. => tr("看準位移瞬間").into(),
+        _ if air.is_some() => crate::i18n::render("擊飛命中 · {0}s", &[format_args!("{:.2}", hit)]),
+        _ => crate::i18n::render("定身命中 · {0}s", &[format_args!("{:.2}", hit)]),
     };
     let start = step(0., id, key, cue);
     let yas = spell("157R");
     if air.is_some() && f.has(157) {
         let c = solve_chain_cc(hit, yas.lead(), yas.duration_s, REACT);
         let (timing, reliability) = if micro {
-            ("0.25s 極短窗口 · 預判位移".into(), 0.45)
+            (tr("0.25s 極短窗口 · 預判位移").into(), 0.45)
         } else if hit == 0. {
-            ("位移一開始即接".into(), 0.7)
+            (tr("位移一開始即接").into(), 0.7)
         } else {
             (
-                format!("{} · 落地前 {:.2}s", stamp(c.optimal_offset_s), REACT),
+                crate::i18n::render(
+                    "{0} · 落地前 {1}s",
+                    &[
+                        format_args!("{}", stamp(c.optimal_offset_s)),
+                        format_args!("{:.2}", REACT),
+                    ],
+                ),
                 0.95,
             )
         };
@@ -185,7 +219,7 @@ fn airborne(f: &mut Fight<'_>, id: u64) {
             timing,
             vec![
                 start.clone(),
-                step(c.optimal_offset_s, 157, "R", "目標仍在空中才接大"),
+                step(c.optimal_offset_s, 157, "R", tr("目標仍在空中才接大")),
             ],
         );
         if hit > 0. {
@@ -208,11 +242,14 @@ fn airborne(f: &mut Fight<'_>, id: u64) {
         0.
     };
     let note = if air.is_some() {
-        format!("子彈須在空中命中，續擊飛 {ext:.2}s")
+        crate::i18n::render(
+            "子彈須在空中命中，續擊飛 {0}s",
+            &[format_args!("{:.2}", ext)],
+        )
     } else {
-        "僅強化普攻，定身本身不會擊飛".into()
+        tr("僅強化普攻，定身本身不會擊飛").into()
     };
-    let attack = step(at, 360, "被動", note);
+    let attack = step(at, 360, tr("被動"), note);
     let pair = f.add(
         "daredevil",
         8.,
@@ -237,32 +274,43 @@ fn airborne(f: &mut Fight<'_>, id: u64) {
         steps.push(step(
             q.optimal_offset_s,
             157,
-            "Q3 命中",
-            "須預先蓄風，定身不會觸發擊飛",
+            tr("Q3 命中"),
+            tr("須預先蓄風，定身不會觸發擊飛"),
         ));
         let airborne = solve_chain_cc(q.effective_cc_s, 0., ext, REACT);
         steps.push(step(
             airborne.optimal_offset_s,
             360,
-            "被動",
-            "趁旋風擊飛時命中",
+            tr("被動"),
+            tr("趁旋風擊飛時命中"),
         ));
         airborne.effective_cc_s
     } else {
         return;
     };
     let last = solve_chain_cc(end, yas.lead(), yas.duration_s, REACT);
-    steps.push(step(last.optimal_offset_s, 157, "R", "確認續擊飛才接大"));
+    steps.push(step(
+        last.optimal_offset_s,
+        157,
+        "R",
+        tr("確認續擊飛才接大"),
+    ));
     let timing = if can_extend {
-        "空中接被動"
+        tr("空中接被動")
     } else {
-        "須先備妥 Q3 擊飛"
+        tr("須先備妥 Q3 擊飛")
     };
     f.add(
         "samira-bridge",
         17.,
         if can_extend { 0.84 } else { 0.66 },
-        format!("{timing} · {} 接 R", stamp(last.optimal_offset_s)),
+        crate::i18n::render(
+            "{0} · {1} 接 R",
+            &[
+                format_args!("{}", timing),
+                format_args!("{}", stamp(last.optimal_offset_s)),
+            ],
+        ),
         steps,
     )
     .cc(
@@ -286,7 +334,10 @@ fn delivery(f: &mut Fight<'_>, id: u64) {
         precast - travel,
         61,
         "E",
-        format!("相距 {BALL_DISTANCE}，進場或無法指定前先掛球"),
+        crate::i18n::render(
+            "相距 {0}，進場或無法指定前先掛球",
+            &[format_args!("{}", BALL_DISTANCE)],
+        ),
     );
     let dive = step(
         0.,
@@ -296,19 +347,25 @@ fn delivery(f: &mut Fight<'_>, id: u64) {
             59 => "EQ",
             12 => "W",
             154 | 131 | 89 | 157 => "E",
-            _ => "進場",
+            _ => tr("進場"),
         },
-        "進場命中，確認球已附身",
+        tr("進場命中，確認球已附身"),
     );
     let wave = step(
         precast,
         61,
         "R",
-        format!("建議 {SAFE_LEASH} 內按 R，{:.2}s 後在載體處引爆", r.lead()),
+        crate::i18n::render(
+            "建議 {0} 內按 R，{1}s 後在載體處引爆",
+            &[
+                format_args!("{}", SAFE_LEASH),
+                format_args!("{:.2}", r.lead()),
+            ],
+        ),
     );
-    let timing = format!(
-        "牽引約 {leash}，越界前按 R · 剩 0.25s 位移可於 {} 預唱",
-        stamp(lead)
+    let timing = crate::i18n::render(
+        "牽引約 {0}，越界前按 R · 剩 0.25s 位移可於 {1} 預唱",
+        &[format_args!("{}", leash), format_args!("{}", stamp(lead))],
     );
     let base = f.add(
         "ball",
@@ -341,7 +398,10 @@ fn delivery(f: &mut Fight<'_>, id: u64) {
             "shockwave-bridge",
             18.,
             0.93,
-            format!("{} 接犽宿 R · 控制重疊只計一次", stamp(c.optimal_offset_s)),
+            crate::i18n::render(
+                "{0} 接犽宿 R · 控制重疊只計一次",
+                &[format_args!("{}", stamp(c.optimal_offset_s))],
+            ),
             vec![
                 attach.clone(),
                 dive.clone(),
@@ -350,7 +410,7 @@ fn delivery(f: &mut Fight<'_>, id: u64) {
                     c.optimal_offset_s,
                     157,
                     "R",
-                    format!("擊飛結束前 {REACT:.2}s 接大"),
+                    crate::i18n::render("擊飛結束前 {0}s 接大", &[format_args!("{:.2}", REACT)]),
                 ),
             ],
         )
@@ -366,7 +426,10 @@ fn delivery(f: &mut Fight<'_>, id: u64) {
             "shockwave-trap",
             15.,
             0.86,
-            format!("{} 預置 · 接落點", stamp(c.optimal_offset_s)),
+            crate::i18n::render(
+                "{0} 預置 · 接落點",
+                &[format_args!("{}", stamp(c.optimal_offset_s))],
+            ),
             vec![
                 attach.clone(),
                 dive.clone(),
@@ -375,7 +438,10 @@ fn delivery(f: &mut Fight<'_>, id: u64) {
                     c.optimal_offset_s,
                     trap,
                     key,
-                    format!("預判聚怪落點，{:.2}s 後生效", w.lead()),
+                    crate::i18n::render(
+                        "預判聚怪落點，{0}s 後生效",
+                        &[format_args!("{:.2}", w.lead())],
+                    ),
                 ),
             ],
         )
@@ -412,34 +478,74 @@ fn bard(f: &mut Fight<'_>, id: u64) {
             // Late setup is only a zoning option. It cannot guarantee a root
             // immediately on exit because the trap has not finished arming.
             let last_zone = offset + if id == 51 { 0.65 } else { 0.55 };
-            format!(
-                "{}–+{last_zone:.2}s 預置 · 超過 +{:.2}s 有空檔",
-                stamp(offset),
-                r.duration_s - w.lead()
+            crate::i18n::render(
+                "{0}–+{1}s 預置 · 超過 +{2}s 有空檔",
+                &[
+                    format_args!("{}", stamp(offset)),
+                    format_args!("{:.2}", last_zone),
+                    format_args!("{:.2}", r.duration_s - w.lead()),
+                ],
             )
         }
-        45 => format!("{} 用邊緣封路 · 圈維持 {:.2}s", stamp(offset), w.duration_s),
-        115 => format!(
-            "{} 預備 · 近距 {:.3}s，最遠 {:.2}s 須提前",
-            stamp(offset),
-            w.lead(),
-            w.max_s
+        45 => crate::i18n::render(
+            "{0} 用邊緣封路 · 圈維持 {1}s",
+            &[
+                format_args!("{}", stamp(offset)),
+                format_args!("{:.2}", w.duration_s),
+            ],
         ),
-        68 => format!("{} 鋪火 · {:.2}s 展開", stamp(offset), w.lead()),
-        9 | 21 | 41 => format!("{} 預唱 · 結束時覆蓋落點", stamp(offset)),
-        _ => format!(
-            "{} 預備 · {} 施放，避免打進凝滯",
-            stamp(offset),
-            stamp(offset + ARM)
+        115 => crate::i18n::render(
+            "{0} 預備 · 近距 {1}s，最遠 {2}s 須提前",
+            &[
+                format_args!("{}", stamp(offset)),
+                format_args!("{:.3}", w.lead()),
+                format_args!("{:.2}", w.max_s),
+            ],
+        ),
+        68 => crate::i18n::render(
+            "{0} 鋪火 · {1}s 展開",
+            &[
+                format_args!("{}", stamp(offset)),
+                format_args!("{:.2}", w.lead()),
+            ],
+        ),
+        9 | 21 | 41 => crate::i18n::render(
+            "{0} 預唱 · 結束時覆蓋落點",
+            &[format_args!("{}", stamp(offset))],
+        ),
+        _ => crate::i18n::render(
+            "{0} 預備 · {1} 施放，避免打進凝滯",
+            &[
+                format_args!("{}", stamp(offset)),
+                format_args!("{}", stamp(offset + ARM)),
+            ],
         ),
     };
     let note = match id {
-        51 | 222 => format!("腳下預置，{:.2}s 啟動，定身 {:.2}s", w.lead(), w.duration_s),
-        45 => "讓籠邊接觸目標，圈內不暈".into(),
-        9 => format!("引導 {:.2}s，風暴持續 {:.2}s", w.lead(), w.duration_s),
-        115 => format!("2700 內 {} 施放，遠距須提前", stamp(offset + ARM)),
-        68 | 21 | 41 => "對準解除位置，持續覆蓋".into(),
-        _ => format!("預備後等 {ARM:.2}s 再施放，解除時命中"),
+        51 | 222 => crate::i18n::render(
+            "腳下預置，{0}s 啟動，定身 {1}s",
+            &[
+                format_args!("{:.2}", w.lead()),
+                format_args!("{:.2}", w.duration_s),
+            ],
+        ),
+        45 => tr("讓籠邊接觸目標，圈內不暈").into(),
+        9 => crate::i18n::render(
+            "引導 {0}s，風暴持續 {1}s",
+            &[
+                format_args!("{:.2}", w.lead()),
+                format_args!("{:.2}", w.duration_s),
+            ],
+        ),
+        115 => crate::i18n::render(
+            "2700 內 {0} 施放，遠距須提前",
+            &[format_args!("{}", stamp(offset + ARM))],
+        ),
+        68 | 21 | 41 => tr("對準解除位置，持續覆蓋").into(),
+        _ => crate::i18n::render(
+            "預備後等 {0}s 再施放，解除時命中",
+            &[format_args!("{:.2}", ARM)],
+        ),
     };
     let combo = f.add(
         "stasis",
@@ -450,12 +556,14 @@ fn bard(f: &mut Fight<'_>, id: u64) {
             step(
                 0.,
                 432,
-                "R 命中",
-                format!(
-                    "施法至命中約 {:.2}–{:.2}s，凝滯 {:.2}s 不可淨化",
-                    r.lead(),
-                    r.cast_s + r.max_s,
-                    r.duration_s
+                tr("R 命中"),
+                crate::i18n::render(
+                    "施法至命中約 {0}–{1}s，凝滯 {2}s 不可淨化",
+                    &[
+                        format_args!("{:.2}", r.lead()),
+                        format_args!("{:.2}", r.cast_s + r.max_s),
+                        format_args!("{:.2}", r.duration_s),
+                    ],
                 ),
             ),
             step(offset, id, skill, note),
@@ -476,14 +584,25 @@ fn taric(f: &mut Fight<'_>, id: u64) {
         "radiance",
         10.,
         0.86,
-        format!("{} 開 R · 預計進場 {dive:.2}s", stamp(at)),
+        crate::i18n::render(
+            "{0} 開 R · 預計進場 {1}s",
+            &[format_args!("{}", stamp(at)), format_args!("{:.2}", dive)],
+        ),
         vec![
-            step(at, 44, "W → R", format!("先連線，R 延遲 {:.2}s", r.lead())),
+            step(
+                at,
+                44,
+                "W → R",
+                crate::i18n::render("先連線，R 延遲 {0}s", &[format_args!("{:.2}", r.lead())]),
+            ),
             step(
                 0.,
                 id,
-                "進場",
-                format!("深入後享有 {:.2}s 無敵", r.duration_s),
+                tr("進場"),
+                crate::i18n::render(
+                    "深入後享有 {0}s 無敵",
+                    &[format_args!("{:.2}", r.duration_s)],
+                ),
             ),
         ],
     );
@@ -501,14 +620,14 @@ pub(super) fn kalista(f: &mut Fight<'_>, caster: u64, id: u64) {
         c.optimal_offset_s
     };
     let (at, skill, cue) = match id {
-        32 => (follow("32R"), "R", "貼身群暈，留 Q 追擊".into()),
-        12 => (follow("12Q"), "Q", "原地續擊飛，別先 W 撞散".into()),
+        32 => (follow("32R"), "R", tr("貼身群暈，留 Q 追擊").into()),
+        12 => (follow("12Q"), "Q", tr("原地續擊飛，別先 W 撞散").into()),
         518 => (
             -spell("518R").delay_s,
-            "R 預蓄",
-            format!(
-                "先蓄再收，撞擊時起跳，凝滯可接續，落地暈 {:.2}s",
-                spell("518R").stun_s
+            tr("R 預蓄"),
+            crate::i18n::render(
+                "先蓄再收，撞擊時起跳，凝滯可接續，落地暈 {0}s",
+                &[format_args!("{:.2}", spell("518R").stun_s)],
             ),
         ),
         44 => {
@@ -518,100 +637,148 @@ pub(super) fn kalista(f: &mut Fight<'_>, caster: u64, id: u64) {
             (
                 at,
                 "W → R",
-                format!(
-                    "先連線再收，{} 無敵（不可指定仍生效）",
-                    stamp(at + p.lead())
+                crate::i18n::render(
+                    "先連線再收，{0} 無敵（不可指定仍生效）",
+                    &[format_args!("{}", stamp(at + p.lead()))],
                 ),
             )
         }
         85 => (
             -r.pull_s - spell("85R").cast_s,
-            "R 預開",
-            format!(
-                "先開再收，立即投出，位移免控，雷暴持續 {:.0}s",
-                spell("85R").duration_s
+            tr("R 預開"),
+            crate::i18n::render(
+                "先開再收，立即投出，位移免控，雷暴持續 {0}s",
+                &[format_args!("{:.0}", spell("85R").duration_s)],
             ),
         ),
         54 => (
             end,
-            "R 命中",
-            format!("按距離提早起步，再擊飛 {:.2}s", spell("54R").duration_s),
+            tr("R 命中"),
+            crate::i18n::render(
+                "按距離提早起步，再擊飛 {0}s",
+                &[format_args!("{:.2}", spell("54R").duration_s)],
+            ),
         ),
-        89 => (follow("89R"), "R 中心", "瞄準落點中心群暈，再 Q".into()),
-        111 => (0., "普攻 → R", "先定身，鎖後排，沿途擊飛".into()),
+        89 => (
+            follow("89R"),
+            tr("R 中心"),
+            tr("瞄準落點中心群暈，再 Q").into(),
+        ),
+        111 => (0., tr("普攻 → R"), tr("先定身，鎖後排，沿途擊飛").into()),
         526 => (
             0.,
             "W",
-            format!("騎乘時砸落，暈 {:.2}s，接 R 聚敵", spell("526W").stun_s),
+            crate::i18n::render(
+                "騎乘時砸落，暈 {0}s，接 R 聚敵",
+                &[format_args!("{:.2}", spell("526W").stun_s)],
+            ),
         ),
         3 => (
             0.,
-            "W 蓄力",
-            format!(
-                "落地蓄嘲諷，{end:.2}s 放開銜接，蓄滿需 {:.2}s",
-                spell("3W").delay_s
+            tr("W 蓄力"),
+            crate::i18n::render(
+                "落地蓄嘲諷，{0}s 放開銜接，蓄滿需 {1}s",
+                &[
+                    format_args!("{:.2}", end),
+                    format_args!("{:.2}", spell("3W").delay_s),
+                ],
             ),
         ),
-        201 => (follow("201R"), "R", "近身接裂地，普攻疊被動".into()),
+        201 => (follow("201R"), "R", tr("近身接裂地，普攻疊被動").into()),
         497 => (
             0.,
             "W",
-            format!("回跳人群，抵達後 {:.2}s 擊飛", spell("497W").delay_s),
+            crate::i18n::render(
+                "回跳人群，抵達後 {0}s 擊飛",
+                &[format_args!("{:.2}", spell("497W").delay_s)],
+            ),
         ),
-        72 => (follow("72R"), "R", "朝密集處壓制，帶回隊友火力圈".into()),
-        516 => (0., "Q → E", "先立柱，撞柱或橋牆擊飛，再接 R".into()),
+        72 => (
+            follow("72R"),
+            "R",
+            tr("朝密集處壓制，帶回隊友火力圈").into(),
+        ),
+        516 => (0., "Q → E", tr("先立柱，撞柱或橋牆擊飛，再接 R").into()),
         154 => (
             0.,
-            "E 短跳",
-            format!("短跳回落點，至少暈 {:.2}s，再 R", spell("154E").duration_s),
+            tr("E 短跳"),
+            crate::i18n::render(
+                "短跳回落點，至少暈 {0}s，再 R",
+                &[format_args!("{:.2}", spell("154E").duration_s)],
+            ),
         ),
         57 => (
             end,
-            "W 命中",
-            format!(
-                "貼身綁住 {:.2}–{:.2}s，再 Q 回推",
-                spell("57W").duration_s,
-                spell("57W").max_s
+            tr("W 命中"),
+            crate::i18n::render(
+                "貼身綁住 {0}–{1}s，再 Q 回推",
+                &[
+                    format_args!("{:.2}", spell("57W").duration_s),
+                    format_args!("{:.2}", spell("57W").max_s),
+                ],
             ),
         ),
-        79 => (0., "E → R", "撞停後往己方炸回，避開隊友範圍技".into()),
+        79 => (0., "E → R", tr("撞停後往己方炸回，避開隊友範圍技").into()),
         53 => (
             end,
-            "E 命中 → R → Q",
-            format!(
-                "擊飛後範圍沉默 {:.2}s，再鉤逃兵，移動中 Q 只拉向原位",
-                spell("53R").duration_s
+            tr("E 命中 → R → Q"),
+            crate::i18n::render(
+                "擊飛後範圍沉默 {0}s，再鉤逃兵，移動中 Q 只拉向原位",
+                &[format_args!("{:.2}", spell("53R").duration_s)],
             ),
         ),
-        412 => (0., "E → Q", "回彈後朝己方刷回，接鉤鎖人".into()),
+        412 => (0., "E → Q", tr("回彈後朝己方刷回，接鉤鎖人").into()),
         223 => (
             0.,
-            "普攻 → Q",
-            format!("先疊被動，滿層 Q 暈 {:.2}s", spell("223Q").stun_s),
+            tr("普攻 → Q"),
+            crate::i18n::render(
+                "先疊被動，滿層 Q 暈 {0}s",
+                &[format_args!("{:.2}", spell("223Q").stun_s)],
+            ),
         ),
         131 => (
             end - spell("131R").cast_s,
             "R",
-            format!("聚敵後 {:.2}s 引爆，留 E 追擊", spell("131R").delay_s),
+            crate::i18n::render(
+                "聚敵後 {0}s 引爆，留 E 追擊",
+                &[format_args!("{:.2}", spell("131R").delay_s)],
+            ),
         ),
-        127 => (follow("127R"), "R 對敵", "回彈後鎖核心，勿誤按自保".into()),
-        50 => (0., "R → E", "回彈後開大，E 命中再拉回".into()),
-        62 => (follow("62R"), "R", "第一轉續擊飛，第二轉追位移".into()),
+        127 => (
+            follow("127R"),
+            tr("R 對敵"),
+            tr("回彈後鎖核心，勿誤按自保").into(),
+        ),
+        50 => (0., "R → E", tr("回彈後開大，E 命中再拉回").into()),
+        62 => (follow("62R"), "R", tr("第一轉續擊飛，第二轉追位移").into()),
         875 => (
             end - spell("875E").cast_s,
             "E",
-            format!("前後各拉到敵人才暈 {:.2}s", spell("875E").duration_s),
+            crate::i18n::render(
+                "前後各拉到敵人才暈 {0}s",
+                &[format_args!("{:.2}", spell("875E").duration_s)],
+            ),
         ),
         _ => return,
     };
     let hit = if caster == 517 {
-        "偷取 R 命中"
+        tr("偷取 R 命中")
     } else {
-        "R 命中"
+        tr("R 命中")
     };
-    let mut timing = format!("{} {skill} · {cue} · T+0.00s 撞擊", stamp(at));
+    let mut timing = crate::i18n::render(
+        "{0} {1} · {2} · T+0.00s 撞擊",
+        &[
+            format_args!("{}", stamp(at)),
+            format_args!("{}", skill),
+            format_args!("{}", cue),
+        ],
+    );
     if let Some(c) = chain {
-        timing.push_str(&format!(" · 一級 R 連控 {:.2}s", c.effective_cc_s));
+        timing.push_str(&crate::i18n::render(
+            " · 一級 R 連控 {0}s",
+            &[format_args!("{:.2}", c.effective_cc_s)],
+        ));
     }
     let plan = f.add(
         "oath",
@@ -623,7 +790,10 @@ pub(super) fn kalista(f: &mut Fight<'_>, caster: u64, id: u64) {
                 0.,
                 caster,
                 hit,
-                format!("先結誓，最多收納 {:.0}s，撞擊為零點", r.hold_s),
+                crate::i18n::render(
+                    "先結誓，最多收納 {0}s，撞擊為零點",
+                    &[format_args!("{:.0}", r.hold_s)],
+                ),
             ),
             step(at, id, skill, cue),
         ],
@@ -637,7 +807,11 @@ pub(super) fn kalista(f: &mut Fight<'_>, caster: u64, id: u64) {
 
 fn poison(f: &mut Fight<'_>, id: u64) {
     let Some((key, p)) = ability(
-        &[(17, "E / R", "17E"), (27, "Q", "27Q"), (29, "被動", "29P")],
+        &[
+            (17, "E / R", "17E"),
+            (27, "Q", "27Q"),
+            (29, tr("被動"), "29P"),
+        ],
         id,
     ) else {
         return;
@@ -649,19 +823,26 @@ fn poison(f: &mut Fight<'_>, id: u64) {
         "poison",
         11.,
         0.96,
-        format!(
-            "中毒 {:.0}s · 相距 {PROJECTILE_DISTANCE} 可命中約 {casts} 次 E",
-            p.duration_s
+        crate::i18n::render(
+            "中毒 {0}s · 相距 {1} 可命中約 {2} 次 E",
+            &[
+                format_args!("{:.0}", p.duration_s),
+                format_args!("{}", PROJECTILE_DISTANCE),
+                format_args!("{}", casts),
+            ],
         ),
         vec![
-            step(0., id, key, "先讓同一目標中毒"),
+            step(0., id, key, tr("先讓同一目標中毒")),
             step(
                 0.,
                 69,
                 "E",
-                format!(
-                    "施法 {:.3}s，基礎冷卻 {:.2}s，命中時須有毒",
-                    e.cast_s, e.cooldown_s
+                crate::i18n::render(
+                    "施法 {0}s，基礎冷卻 {1}s，命中時須有毒",
+                    &[
+                        format_args!("{:.3}", e.cast_s),
+                        format_args!("{:.2}", e.cooldown_s),
+                    ],
                 ),
             ),
         ],
@@ -677,38 +858,42 @@ fn beat_drop(f: &mut Fight<'_>, id: u64) {
             (32, "R"),
             (518, "R"),
             (143, "E"),
-            (89, "R 中心"),
+            (89, tr("R 中心")),
             (111, "R"),
-            (45, "E 邊緣"),
+            (45, tr("E 邊緣")),
             (90, "R"),
         ],
         id,
     );
     let slow = skill(
         &[
-            (22, "普攻"),
+            (22, tr("普攻")),
             (75, "W"),
             (48, "E"),
             (27, "W"),
-            (63, "R 點燃目標"),
-            (143, "藤蔓"),
+            (63, tr("R 點燃目標")),
+            (143, tr("藤蔓")),
             (26, "E"),
             (43, "Q"),
             (96, "E"),
             (21, "E"),
             (34, "R"),
             (68, "R"),
-            (90, "冰杖減速"),
+            (90, tr("冰杖減速")),
             (50, "W"),
         ],
         id,
     );
     let Some(key) = hard.or(slow) else { return };
-    let result = if hard.is_some() { "暈眩" } else { "定身" };
+    let result = if hard.is_some() {
+        tr("暈眩")
+    } else {
+        tr("定身")
+    };
     let alternate = match id {
-        27 => "膠地同時緩速與禁足，",
-        143 => "藤蔓緩速可定身，E 命中可",
-        90 => "冰杖緩速可定身，R 壓制可",
+        27 => tr("膠地同時緩速與禁足，"),
+        143 => tr("藤蔓緩速可定身，E 命中可"),
+        90 => tr("冰杖緩速可定身，R 壓制可"),
         _ => "",
     };
     let e = spell("147E");
@@ -717,18 +902,34 @@ fn beat_drop(f: &mut Fight<'_>, id: u64) {
         "beat-drop",
         8.,
         0.82,
-        format!(
-            "同時命中先判隊友控制 · {alternate}{result} {:.2}–{:.2}s",
-            e.duration_s, e.max_s
+        crate::i18n::render(
+            "同時命中先判隊友控制 · {0}{1} {2}–{3}s",
+            &[
+                format_args!("{}", alternate),
+                format_args!("{}", result),
+                format_args!("{:.2}", e.duration_s),
+                format_args!("{:.2}", e.max_s),
+            ],
         ),
         vec![
             step(
                 -lead,
                 147,
                 "E",
-                format!("相距 {PROJECTILE_DISTANCE:.0}，預留 {lead:.2}s"),
+                crate::i18n::render(
+                    "相距 {0}，預留 {1}s",
+                    &[
+                        format_args!("{:.0}", PROJECTILE_DISTANCE),
+                        format_args!("{:.2}", lead),
+                    ],
+                ),
             ),
-            step(0., id, key, format!("與音波同時命中，升級為{result}")),
+            step(
+                0.,
+                id,
+                key,
+                crate::i18n::render("與音波同時命中，升級為{0}", &[format_args!("{}", result)]),
+            ),
         ],
     )
     .cc(e.duration_s, 0.);
@@ -738,12 +939,12 @@ fn terrain(f: &mut Fight<'_>, a: u64, b: u64) {
         return;
     };
     let (key, cue) = match b {
-        67 => ("E", "把目標釘上牆"),
-        78 => ("E", "順著牆面法線衝撞"),
-        516 => ("E", "撞牆擊飛附近目標"),
-        432 => ("Q", "穿過敵人後命中牆體"),
-        142 => ("E", "穿越一段人造地形延長氣泡距離"),
-        246 => ("R", "人造牆須連接橋牆，震波才會沿橋牆擴散"),
+        67 => ("E", tr("把目標釘上牆")),
+        78 => ("E", tr("順著牆面法線衝撞")),
+        516 => ("E", tr("撞牆擊飛附近目標")),
+        432 => ("Q", tr("穿過敵人後命中牆體")),
+        142 => ("E", tr("穿越一段人造地形延長氣泡距離")),
+        246 => ("R", tr("人造牆須連接橋牆，震波才會沿橋牆擴散")),
         _ => return,
     };
     f.add(
@@ -752,7 +953,7 @@ fn terrain(f: &mut Fight<'_>, a: u64, b: u64) {
         0.7,
         cue,
         vec![
-            step(0., a, wall, "先在目標身後造牆"),
+            step(0., a, wall, tr("先在目標身後造牆")),
             step(REACT, b, key, cue),
         ],
     );
@@ -785,22 +986,34 @@ fn sleep(f: &mut Fight<'_>, id: u64) {
         "sleep",
         9.,
         0.84,
-        format!("命中 +{:.2}–{wake:.2}s · 持續傷害不喚醒", e.delay_s),
+        crate::i18n::render(
+            "命中 +{0}–{1}s · 持續傷害不喚醒",
+            &[
+                format_args!("{:.2}", e.delay_s),
+                format_args!("{:.2}", wake),
+            ],
+        ),
         vec![
             step(
                 0.,
                 142,
-                "E 命中",
-                format!("先嗜睡 {:.2}s，再睡眠 {:.2}s", e.delay_s, e.duration_s),
+                tr("E 命中"),
+                crate::i18n::render(
+                    "先嗜睡 {0}s，再睡眠 {1}s",
+                    &[
+                        format_args!("{:.2}", e.delay_s),
+                        format_args!("{:.2}", e.duration_s),
+                    ],
+                ),
             ),
             step(
                 at,
                 id,
                 key,
                 if id == 99 {
-                    "預唱光束，入睡後命中"
+                    tr("預唱光束，入睡後命中")
                 } else {
-                    "此為命中時點，須提前蓄力並扣除飛行時間"
+                    tr("此為命中時點，須提前蓄力並扣除飛行時間")
                 },
             ),
         ],
@@ -809,16 +1022,16 @@ fn sleep(f: &mut Fight<'_>, id: u64) {
 fn braum(f: &mut Fight<'_>, id: u64) {
     let Some(key) = skill(
         &[
-            (236, "被動"),
+            (236, tr("被動")),
             (22, "Q"),
-            (29, "普攻"),
+            (29, tr("普攻")),
             (18, "Q"),
             (81, "Q"),
-            (11, "被動"),
+            (11, tr("被動")),
             (145, "E"),
             (6, "W"),
-            (166, "被動"),
-            (200, "普攻"),
+            (166, tr("被動")),
+            (200, tr("普攻")),
         ],
         id,
     ) else {
@@ -829,10 +1042,16 @@ fn braum(f: &mut Fight<'_>, id: u64) {
         "concussive",
         8.,
         0.88,
-        format!("第 4 層暈眩 {:.2}–{:.2}s", p.duration_s, p.max_s),
+        crate::i18n::render(
+            "第 4 層暈眩 {0}–{1}s",
+            &[
+                format_args!("{:.2}", p.duration_s),
+                format_args!("{:.2}", p.max_s),
+            ],
+        ),
         vec![
-            step(0., 201, "Q / 普攻", "先掛第一層"),
-            step(REACT, id, key, "連續普攻或命中附帶效果，補齊三層"),
+            step(0., 201, tr("Q / 普攻"), tr("先掛第一層")),
+            step(REACT, id, key, tr("連續普攻或命中附帶效果，補齊三層")),
         ],
     );
 }
@@ -840,19 +1059,19 @@ fn zone(f: &mut Fight<'_>, a: u64, b: u64) {
     let (setup, lock) = match a {
         59 => ("R", spell("59R").duration_s),
         32 => ("R", spell("32R").duration_s),
-        89 => ("R 中心", spell("89R").duration_s),
+        89 => (tr("R 中心"), spell("89R").duration_s),
         45 => ("E", spell("45E").duration_s),
         526 => ("W", spell("526W").stun_s),
         518 => ("R", spell("518R").duration_s + spell("518R").stun_s),
         888 => ("R", spell("888R").duration_s),
-        85 => ("被動", spell("85P").duration_s),
+        85 => (tr("被動"), spell("85P").duration_s),
         _ => return,
     };
     let Some((key, damage)) = ability(
         &[
             (21, "R", "21R"),
             (68, "R", "68R"),
-            (63, "W → 被動", "63W"),
+            (63, tr("W → 被動"), "63W"),
             (9, "R", "9R"),
             (161, "R", "161R"),
             (115, "R", "115R"),
@@ -883,20 +1102,24 @@ fn zone(f: &mut Fight<'_>, a: u64, b: u64) {
         -damage.lead()
     };
     let region = matches!(a, 59 | 45 | 888);
-    let label = if region { "區域限制" } else { "控制" };
-    let note = if region {
-        "敵人仍可能移動，區域覆蓋不保證命中"
+    let label = if region {
+        tr("區域限制")
     } else {
-        "看準控制生效，對準同一目標"
+        tr("控制")
+    };
+    let note = if region {
+        tr("敵人仍可能移動，區域覆蓋不保證命中")
+    } else {
+        tr("看準控制生效，對準同一目標")
     };
     let cue = if b == 360 {
-        "須先達 S 評級"
+        tr("須先達 S 評級")
     } else if b == 115 {
-        "以 2700 內落點為準"
+        tr("以 2700 內落點為準")
     } else if burst {
-        "命中前置時間"
+        tr("命中前置時間")
     } else {
-        "對齊首段輸出"
+        tr("對齊首段輸出")
     };
     let combo = f.add(
         "zone",
@@ -916,14 +1139,14 @@ fn save(f: &mut Fight<'_>, a: u64, b: u64) {
         return;
     }
     let (key, tip) = match a {
-        117 => ("E", "護盾先擋第一輪傷害"),
-        902 => ("W", "用治療區增加射程"),
-        888 => ("W", "瀕死前給予救援，集中火力拿擊殺或助攻"),
-        26 => ("R", "致命傷害前掛上復活"),
-        43 => ("E", "加速護盾協助拉開距離"),
-        40 => ("E", "護盾加攻擊力"),
-        16 => ("W", "承傷後補血"),
-        350 => ("E", "附身後用護盾及攻速保護輸出"),
+        117 => ("E", tr("護盾先擋第一輪傷害")),
+        902 => ("W", tr("用治療區增加射程")),
+        888 => ("W", tr("瀕死前給予救援，集中火力拿擊殺或助攻")),
+        26 => ("R", tr("致命傷害前掛上復活")),
+        43 => ("E", tr("加速護盾協助拉開距離")),
+        40 => ("E", tr("護盾加攻擊力")),
+        16 => ("W", tr("承傷後補血")),
+        350 => ("E", tr("附身後用護盾及攻速保護輸出")),
         _ => return,
     };
     f.add(
@@ -933,7 +1156,7 @@ fn save(f: &mut Fight<'_>, a: u64, b: u64) {
         tip,
         vec![
             step(0., a, key, tip),
-            step(REACT, b, "輸出", "利用保護窗口集火"),
+            step(REACT, b, tr("輸出"), tr("利用保護窗口集火")),
         ],
     );
 }
@@ -979,26 +1202,29 @@ fn pick(f: &mut Fight<'_>, a: u64, b: u64) {
         -lead
     };
     let note = if b == 45 {
-        "籠邊對準拉回落點"
+        tr("籠邊對準拉回落點")
     } else if follow.speed > 0. {
-        "以相距 600 計算飛行時間"
+        tr("以相距 600 計算飛行時間")
     } else {
-        "在預計落點預埋陷阱"
+        tr("在預計落點預埋陷阱")
     };
     let c = f.add(
         "pick",
         9.,
         if at < 0. { 0.64 } else { 0.86 },
-        format!("{} · 預留 {lead:.2}s", stamp(at)),
+        crate::i18n::render(
+            "{0} · 預留 {1}s",
+            &[format_args!("{}", stamp(at)), format_args!("{:.2}", lead)],
+        ),
         vec![
             step(
                 0.,
                 a,
                 "Q",
                 if a == 555 {
-                    "以拉回落點為零點"
+                    tr("以拉回落點為零點")
                 } else {
-                    "以鉤子命中為零點"
+                    tr("以鉤子命中為零點")
                 },
             ),
             step(at, b, key, note),
@@ -1018,47 +1244,55 @@ fn warnings(f: &mut Fight<'_>, a: u64, b: u64) {
             "oath-anti",
             ids,
             0.5,
-            "誓約者避開悠咪，附身難觸發 W 雙標記，請改綁其他隊友。",
+            tr("誓約者避開悠咪，附身難觸發 W 雙標記，請改綁其他隊友。"),
         ),
         (432, 54 | 32 | 61 | 30 | 55 | 85) => f.warn(
             "stasis-burst",
             ids,
             4.,
-            format!("巴德 R 避開{}已交大的目標，勿讓爆發打進凝滯。", f.name(b)),
+            crate::i18n::render(
+                "巴德 R 避開{0}已交大的目標，勿讓爆發打進凝滯。",
+                &[format_args!("{}", f.name(b))],
+            ),
         ),
         (888, 26) => f.warn(
             "revive",
             ids,
             3.,
-            format!(
-                "睿娜妲 W 與極靈 R 各持續 {:.0}s，救援先觸發。錯開施放，復活需 {:.0}s。",
-                spell("888W").duration_s,
-                spell("26R").delay_s
+            crate::i18n::render(
+                "睿娜妲 W 與極靈 R 各持續 {0}s，救援先觸發。錯開施放，復活需 {1}s。",
+                &[
+                    format_args!("{:.0}", spell("888W").duration_s),
+                    format_args!("{:.0}", spell("26R").delay_s),
+                ],
             ),
         ),
         (223, 20) => f.warn(
             "devour-channel",
             ids,
             2.,
-            format!(
-                "貪啃奇 R 無法吞下正在引導 R 的努努，須等最多 {:.0}s。",
-                spell("20R").duration_s
+            crate::i18n::render(
+                "貪啃奇 R 無法吞下正在引導 R 的努努，須等最多 {0}s。",
+                &[format_args!("{:.0}", spell("20R").duration_s)],
             ),
         ),
         (142, 22 | 222 | 236 | 29) => f.warn(
             "wake",
             ids,
             2.,
-            format!(
-                "{}先停普攻，讓重擊喚醒柔依 E。持續傷害不會喚醒。",
-                f.name(b)
+            crate::i18n::render(
+                "{0}先停普攻，讓重擊喚醒柔依 E。持續傷害不會喚醒。",
+                &[format_args!("{}", f.name(b))],
             ),
         ),
         (79 | 40 | 18 | 78 | 64, 9 | 21 | 68 | 85 | 32) => f.warn(
             "displacement",
             ids,
             3.,
-            format!("{}別把敵人擊退到{}大招範圍外。", f.name(a), f.name(b)),
+            crate::i18n::render(
+                "{0}別把敵人擊退到{1}大招範圍外。",
+                &[format_args!("{}", f.name(a)), format_args!("{}", f.name(b))],
+            ),
         ),
         _ => {}
     }

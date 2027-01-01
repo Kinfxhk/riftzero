@@ -1,5 +1,9 @@
-RiftZero v2.10.0　｜　Windows x64
+RiftZero v3.0.0　｜　Windows x64
 極地大亂鬥 450　·　海克斯大亂鬥 2400 / KIWI
+
+Language · 語言 · 语言 · 언어 · 言語
+Use the top menu or Settings to switch all windows and the system tray.
+繁體中文 (zh-TW) · 简体中文 (zh-CN) · English (en-US) · 한국어 (ko-KR) · 日本語 (ja-JP)
 
 開始使用
 1. 解壓縮後執行 riftzero.exe，或使用另一份 NSIS 安裝程式。建議 Windows 10 2004 以上或 Windows 11，並安裝 Microsoft Edge WebView2 Runtime。此版本未經程式碼簽署，請先核對來源和 SHA-256。
@@ -74,7 +78,7 @@ Alt+1～4    依畫面左至右記錄已選的卡，只在選卡浮窗開啟時�
 Alt+Esc     收起選卡浮窗（不攔截遊戲內 Esc 鍵）
 
 請先在遊戲內自行選卡，再於助手記錄。快捷鍵不會代替你在遊戲中按鍵或購買。若辨識不完整，可使用助手手動加入卡片。
-若設定顯示缺少繁體中文 OCR，請以系統管理員開啟 PowerShell，執行下列指令後重新啟動 RiftZero。
+若設定顯示缺少所選語言的 OCR，請以系統管理員開啟 PowerShell，複製設定頁顯示的語言包指令（以下以 zh-TW 為例），執行後重新啟動 RiftZero。
 Add-WindowsCapability -Online -Name "Language.OCR~~~zh-TW~0.0.1.0"
 
 資料與診斷

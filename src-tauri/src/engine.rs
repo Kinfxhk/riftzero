@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use crate::{
     App, Shared, advisor,
     data::*,
@@ -135,7 +136,9 @@ fn player_id(player: &V, db: &V) -> u64 {
                     || (!compact.is_empty() && s(&x["alias"]).eq_ignore_ascii_case(&compact))
             })
         })
-        .map_or(0, |x| n(&x["id"]))
+        .map(|x| n(&x["id"]))
+        .or_else(|| champion_id_for_name(name).filter(|id| db["champ"][id.to_string()].is_object()))
+        .unwrap_or_default()
 }
 fn inventory(p: &V) -> Vec<u64> {
     list(&p["items"])
@@ -269,7 +272,7 @@ pub async fn trigger_relic(app: App, slot: String) -> Result<(), String> {
         || frame["phase"] != "live"
         || !frame["timers"].is_object()
     {
-        return Err("目前沒有進行中的對戰".into());
+        return Err(tr("目前沒有進行中的對戰").into());
     }
     frame["timers"] = state.timers.lock().await.trigger(&slot)?;
     app.emit_to("main", "match", &*frame)
@@ -474,10 +477,7 @@ pub async fn monitor(app: App) {
                     "session"
                 );
                 if let Some(tray) = app.tray_by_id("rz") {
-                    let _ = tray.set_tooltip(Some(format!(
-                        "RiftZero · {}",
-                        if connected { "已連線" } else { "待機" }
-                    )));
+                    let _ = tray.set_tooltip(Some(crate::tray_title(connected)));
                 }
                 if frame["phase"] == "select" && n(&frame["id"]) > 0 && connected {
                     let app = app.clone();
@@ -538,7 +538,7 @@ fn checked_advice(db: &V, detail: &V, mut inputs: V, cfg: &crate::store::Config)
     let advice = advisor::analyze(db, detail, &inputs);
     ensure!(
         advice["syncAllowed"] == true && advice["activeStyle"]["health"]["syncAllowed"] == true,
-        "核心裝備已失效，無法同步此流派"
+        tr("核心裝備已失效，無法同步此流派")
     );
     Ok(advice)
 }
@@ -556,16 +556,16 @@ pub async fn perform(st: &Shared, cmd: &str, p: V) -> Result<V> {
         Arc::new(V::Null)
     };
     let mut writes = st.writes.lock().await;
-    ensure!(!st.demo.load(Ordering::Acquire), "模擬模式不會寫入遊戲");
+    ensure!(!st.demo.load(Ordering::Acquire), tr("模擬模式不會寫入遊戲"));
     let cfg = st.config.read().await.clone();
-    let cred = lockfile::discover_lcu(&cfg.folder).context("沒有連接 League Client")?;
+    let cred = lockfile::discover_lcu(&cfg.folder).context(tr("沒有連接 League Client"))?;
     let api = Lcu {
         c: &cred,
         http: &st.local,
     };
     let frame = st.frame.read().await.clone();
     if matches!(cmd, "auto" | "pivot" | "runes" | "spells" | "swap" | "shop") {
-        ensure!(p["generation"] == frame["generation"], "對戰狀態已更新")
+        ensure!(p["generation"] == frame["generation"], tr("對戰狀態已更新"))
     }
     let mut out = json!({"id":id,"time":chrono::Local::now().format("%H:%M:%S").to_string()});
     if cmd == "tab" {
@@ -580,10 +580,10 @@ pub async fn perform(st: &Shared, cmd: &str, p: V) -> Result<V> {
         );
         ensure!(
             frame["phase"] == "select" && now["id"] == frame["id"],
-            "已離開選角或英雄已更換"
+            tr("已離開選角或英雄已更換")
         );
         if cmd == "swap" {
-            ensure!(ids(&now["bench"]).contains(&id), "英雄已離開候選區");
+            ensure!(ids(&now["bench"]).contains(&id), tr("英雄已離開候選區"));
             api.ok(
                 "POST",
                 &format!("/lol-champ-select/v1/session/bench/swap/{id}"),
@@ -593,16 +593,19 @@ pub async fn perform(st: &Shared, cmd: &str, p: V) -> Result<V> {
             out["swap"] = json!(true);
             return Ok(out);
         }
-        ensure!(n(&now["id"]) == id, "英雄已更換")
+        ensure!(n(&now["id"]) == id, tr("英雄已更換"))
     }
     if cmd == "pivot" {
         ensure!(
             frame["phase"] == "live" && n(&frame["id"]) == id && cfg.auto_sync,
-            "對戰已變更"
+            tr("對戰已變更")
         )
     }
     if cmd == "shop" && matches!(s(&frame["phase"]), "select" | "live") && n(&frame["id"]) > 0 {
-        ensure!(n(&frame["id"]) == id, "對戰進行中，僅可同步本場英雄出裝");
+        ensure!(
+            n(&frame["id"]) == id,
+            tr("對戰進行中，僅可同步本場英雄出裝")
+        );
     }
     let db = st.db.read().await.clone();
     let champion = &db["champ"][id.to_string()];
@@ -615,7 +618,7 @@ pub async fn perform(st: &Shared, cmd: &str, p: V) -> Result<V> {
         inputs["team"] = frame["team"].clone();
     }
     if id == n(&frame["id"]) && matches!(s(&frame["phase"]), "select" | "live") {
-        ensure!(frame["mode"] == mode, "對戰模式已更新");
+        ensure!(frame["mode"] == mode, tr("對戰模式已更新"));
         if frame["phase"] == "live" {
             for k in ["owned", "ap", "speed", "crit", "enemies"] {
                 inputs[k] = frame[k].clone()

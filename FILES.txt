@@ -1,7 +1,8 @@
-RiftZero 2.10.0　｜　交付與驗證清單
+RiftZero 3.0.0　｜　交付與驗證清單
 riftzero-v2
 
 2027-01-02　macOS Apple Silicon → Windows x86_64-pc-windows-msvc
+支援繁體中文、简体中文、English、한국어、日本語。官方離線資料涵蓋 173 位英雄與 244 張海克斯的五語名稱與說明。
 173 位英雄、12 項陣容能力、425 組技能連招、15 類連招及 6 類反配合。
 244 張海克斯全部明確分類。戰爭交響曲及動態攻速上限、雙重命中／寶石手鍊／雙響炮各 25% 暴擊已納入計算。
 純加速選卡按流派、英雄及已選組合評估。60／110 點為遞減提示門檻。一片歌手將加速轉為指定技能增傷，優先購買加速裝。
@@ -9,9 +10,10 @@ riftzero-v2
 幻影武器、見縫插針依流派切換裝備。屬性轉換後如缺少可購首件，補入相容裝備並優先保留原有英雄資料。
 
 回歸驗證
+五語互切測試涵蓋標題列、設定、語言標籤及 OCR 診斷。五種語言各測 173 位英雄的四卡分數與出裝，另比較陣容估算、推薦換角及永久決策。
 pnpm typecheck、pnpm build、cargo fmt --check、cargo clippy --all-targets -- -D warnings 通過。
-pnpm test 通過 75 項，cargo test 通過 153 項。前端互動測試使用模擬 DOM 與 Tauri 回應。
-pnpm verify:drift 核對 DDragon 16.24.1、173 位英雄、110 件裝備及 244 張海克斯，需處理差異 0 項。
+pnpm test 通過 86 項，cargo test 通過 159 項。前端互動測試使用模擬 DOM 與 Tauri 回應。
+pnpm verify:drift 核對 DDragon 16.24.1、173 位英雄、119 件裝備及 244 張海克斯，需處理差異 0 項。
 pnpm verify:offmeta 核對 71 位英雄、81 套配置、League Wiki 81/81 份技能模板及 93 項比對，差異 0 項。
 pnpm verify:combos 即時核對 League Wiki 132/132 份技能模板，差異 0 項。
 173 位英雄各模擬 244 張卡，共 42,212 次，預覽核心與實際規劃一致，原九項稽核違規數均為零。
@@ -38,7 +40,8 @@ Rust 測試使用 12 組解析度及 DPI、三種縮放，檢查 36 組選卡範
 3440x1440@1      885,24  1670x222  1670.00x222.00  1.3373  28,152 309x64   1.3319  421x299  1.3323
 主視窗工作區與目標尺寸（邏輯像素，啟動時另計實際視窗邊框）
 1280×680 → 1220×656　1920×1040 → 1280×820　2560×1400 → 1520×960　3840×2120 → 1760×1080
-本版未重跑瀏覽器多解析度渲染驗證。
+pnpm verify:layout 通過 Chromium 235 組版面檢查，使用實際 CSS 與靜態渲染測試資料，檢查文字及容器，排除圖片本身。
+五種語言各測六種桌面畫面（1024、1280 寬），以及 720p、1080p、1440p、4K、21:9 下的精簡／展開商店（兩種位置）、三／四卡與小地圖。
 
 Windows x64 發行檔
 使用 cargo-xwin 交叉編譯並重映射編譯路徑。主程式與 NSIS 內置主程式皆為 PE32+ GUI x86-64。
@@ -49,26 +52,26 @@ src/ 未檢出表情符號或 rounded-2xl。交叉建置警告涉及 CRT 偵錯�
 LCU 測試使用模擬回應，OCR 單元測試使用字框。未取得 Riot 認證。
 
 SHA-256
-4e0045cbc0d602915c7278471279ba9f80ac2d89221a2c204c027e6723c21e7b  RiftZero_2.10.0_x64-setup.exe
-5067245ba4731e949d62dde3d69d21aeed8872af0bb0334a86d753effc62e846  RiftZero-v2.10.0-Windows-x64.zip
-bd2e593e5bc4ce4f12bab121ba672dc574fca676e27103510410c13acf6703ed  riftzero.exe
+3476d5e50e52949121f3eb2e08e5f661664ae3ee1459c678c852fa5dcb5df5b5  RiftZero_3.0.0_x64-setup.exe
+bd7e2dce9a5f9a4b8099bf64b63d3dc0ded87d9f28546f5da48f960e9effcae8  RiftZero-v3.0.0-Windows-x64.zip
+cf050e4e95cc5ab3986761bee6162d4a10c4e8c9e5d8f66bee1f1007867f8622  riftzero.exe
 
 原始建置輸出（位元組及相對路徑）
-  20,222,976  src-tauri/target/x86_64-pc-windows-msvc/release/riftzero.exe
-   7,894,997  src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/RiftZero_2.10.0_x64-setup.exe
+  21,092,864  src-tauri/target/x86_64-pc-windows-msvc/release/riftzero.exe
+   8,117,123  src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/RiftZero_3.0.0_x64-setup.exe
 
-本版交付檔案（含本清單共 397 個）
+本版交付檔案（含本清單共 406 個）
 不列出封存研究、其他版本、可重建的前端輸出、依賴、Rust 編譯快取及 Tauri 自動產生的結構描述。
       11,832  .github/workflows/patch-watchdog.yml
           92  .gitignore
               FILES.txt
-      21,424  README.md
-       9,456  README_WINDOWS.txt
+      22,099  README.md
+       9,744  README_WINDOWS.txt
      174,225  data/patch-baseline.json
-   9,405,691  dist-windows/RiftZero-v2.10.0-Windows-x64.zip
-   7,894,997  dist-windows/RiftZero_2.10.0_x64-setup.exe
-         274  dist-windows/SHA256SUMS.txt
-  20,222,976  dist-windows/riftzero.exe
+   9,706,135  dist-windows/RiftZero-v3.0.0-Windows-x64.zip
+   8,117,123  dist-windows/RiftZero_3.0.0_x64-setup.exe
+         272  dist-windows/SHA256SUMS.txt
+  21,092,864  dist-windows/riftzero.exe
       17,983  docs/RIFTZERO_V2_10_FULL_AUGMENT_AND_HASTE_DPS_SPEC.md
       12,721  docs/RIFTZERO_V2_1_ENGINE_SPEC.md
       16,030  docs/RIFTZERO_V2_2_COMBO_ENGINE_SPEC.md
@@ -80,9 +83,10 @@ bd2e593e5bc4ce4f12bab121ba672dc574fca676e27103510410c13acf6703ed  riftzero.exe
       15,852  docs/RIFTZERO_V2_8_PERMANENT_DECISIONS_SPEC.md
       14,996  docs/RIFTZERO_V2_9_MINIMAP_TIMERS_AND_MELEE_RANGE_SPEC.md
       29,908  docs/RIFTZERO_V2_SPEC.md
+      13,077  docs/RIFTZERO_V3_0_MULTILANG_SPEC.md
          399  index.html
-       1,124  package.json
-      64,910  pnpm-lock.yaml
+       1,225  package.json
+      65,210  pnpm-lock.yaml
           29  pnpm-workspace.yaml
      161,141  public/demo/Jinx_0.jpg
      132,277  public/demo/TahmKench_0.jpg
@@ -352,11 +356,13 @@ bd2e593e5bc4ce4f12bab121ba672dc574fca676e27103510410c13acf6703ed  riftzero.exe
        2,257  scripts/demo-assets.mjs
          537  scripts/mark.svg
        1,013  scripts/package-windows.sh
+       2,571  scripts/riot-locales.mjs
        2,876  scripts/verify-combos.mjs
+       5,539  scripts/verify-layout.mjs
        5,542  scripts/verify-offmeta.mjs
           81  src-tauri/.cargo/config.toml
-     144,400  src-tauri/Cargo.lock
-       1,375  src-tauri/Cargo.toml
+     144,399  src-tauri/Cargo.lock
+       1,374  src-tauri/Cargo.toml
          589  src-tauri/app.manifest
          217  src-tauri/build.rs
        4,670  src-tauri/icons/128x128.png
@@ -411,48 +417,54 @@ bd2e593e5bc4ce4f12bab121ba672dc574fca676e27103510410c13acf6703ed  riftzero.exe
        2,924  src-tauri/icons/ios/AppIcon-76x76@1x.png
        5,517  src-tauri/icons/ios/AppIcon-76x76@2x.png
        5,930  src-tauri/icons/ios/AppIcon-83.5x83.5@2x.png
+     493,681  src-tauri/riot-locales.json
        1,493  src-tauri/riotgames.pem
      666,398  src-tauri/snapshot.json
-      58,850  src-tauri/src/advisor.rs
-      11,989  src-tauri/src/advisor/affinity.rs
-      27,124  src-tauri/src/advisor/audit.rs
-      14,575  src-tauri/src/advisor/augments.rs
+      60,285  src-tauri/src/advisor.rs
+      11,687  src-tauri/src/advisor/affinity.rs
+      29,494  src-tauri/src/advisor/audit.rs
+      14,880  src-tauri/src/advisor/augments.rs
        5,876  src-tauri/src/advisor/enemy.rs
-      12,450  src-tauri/src/advisor/health.rs
+      12,523  src-tauri/src/advisor/health.rs
       63,455  src-tauri/src/advisor/offmeta.json
-       2,832  src-tauri/src/advisor/offmeta.rs
-      39,380  src-tauri/src/advisor/planner.rs
+       3,511  src-tauri/src/advisor/offmeta.rs
+      26,930  src-tauri/src/advisor/offmeta_i18n.json
+      40,485  src-tauri/src/advisor/planner.rs
      102,976  src-tauri/src/advisor/roster.test.json
-      17,278  src-tauri/src/advisor/styles.rs
-      26,023  src-tauri/src/combos.rs
-      32,252  src-tauri/src/combos/catalog.rs
-      27,509  src-tauri/src/combos/decisions.rs
+      17,335  src-tauri/src/advisor/styles.rs
+      26,747  src-tauri/src/combos.rs
+      39,397  src-tauri/src/combos/catalog.rs
+      29,039  src-tauri/src/combos/decisions.rs
       17,034  src-tauri/src/combos/spells.json
-      21,590  src-tauri/src/comp.rs
-      31,024  src-tauri/src/data.rs
-      25,742  src-tauri/src/desktop.rs
-      32,888  src-tauri/src/engine.rs
-      38,103  src-tauri/src/lcu.rs
+      21,779  src-tauri/src/comp.rs
+      36,771  src-tauri/src/data.rs
+      25,779  src-tauri/src/desktop.rs
+      32,996  src-tauri/src/engine.rs
+       9,289  src-tauri/src/i18n.rs
+      38,870  src-tauri/src/lcu.rs
        8,695  src-tauri/src/lockfile.rs
-      20,338  src-tauri/src/main.rs
-       9,780  src-tauri/src/platform/matcher.rs
-       1,797  src-tauri/src/platform/mod.rs
-      10,165  src-tauri/src/platform/ocr_win.rs
-       7,547  src-tauri/src/store.rs
-      12,632  src-tauri/src/timers.rs
-       7,603  src-tauri/src/updates.rs
-       2,915  src-tauri/tauri.conf.json
+      22,219  src-tauri/src/main.rs
+     118,675  src-tauri/src/messages.json
+      10,476  src-tauri/src/platform/matcher.rs
+       1,871  src-tauri/src/platform/mod.rs
+      10,587  src-tauri/src/platform/ocr_win.rs
+       8,565  src-tauri/src/store.rs
+      12,661  src-tauri/src/timers.rs
+       7,632  src-tauri/src/updates.rs
+       2,908  src-tauri/tauri.conf.json
       20,350  src/demo-assets.json
       12,636  src/domain.test.ts
-      18,907  src/domain.ts
-      22,239  src/health.test.tsx
-       4,794  src/main.tsx
-      34,741  src/pages.tsx
-      55,125  src/style.css
-       2,552  src/updates.tsx
-      23,189  src/useRift.ts
+      20,193  src/domain.ts
+      23,824  src/health.test.tsx
+       7,200  src/i18n.test.tsx
+      82,069  src/i18n.ts
+       5,388  src/main.tsx
+      39,186  src/pages.tsx
+      61,058  src/style.css
+       2,967  src/updates.tsx
+      24,431  src/useRift.ts
       30,303  src/views.test.tsx
-      30,143  src/visuals.tsx
-      36,357  src/work.tsx
+      34,397  src/visuals.tsx
+      41,180  src/work.tsx
          350  tsconfig.json
          295  vite.config.ts

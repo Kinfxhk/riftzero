@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use windows_sys::Win32::Foundation::{POINT, RECT};
 use windows_sys::Win32::Graphics::Gdi::{
     BI_RGB, BITMAPINFO, BITMAPINFOHEADER, ClientToScreen, CreateCompatibleDC, CreateDIBSection,
@@ -6,11 +7,11 @@ use windows_sys::Win32::Graphics::Gdi::{
     SetBrushOrgEx, SetStretchBltMode, StretchBlt,
 };
 fn capture_center_band_bgra(light: bool) -> Result<(Vec<u8>, i32, i32), String> {
-    let vr = game_rect(false).ok_or("找不到執行中的遊戲視窗（或已最小化）")?;
+    let vr = game_rect(false).ok_or(tr("找不到執行中的遊戲視窗（或已最小化）"))?;
     let vw = vr.right - vr.left;
     let vh = vr.bottom - vr.top;
     if vw <= 0 || vh <= 0 {
-        return Err("無法取得遊戲視窗解析度".into());
+        return Err(tr("無法取得遊戲視窗解析度").into());
     }
 
     // OCR centres and the crown plates must use the same horizontal reference.
@@ -70,12 +71,12 @@ fn capture_bgra(
     unsafe {
         let hdc_screen = GetDC(std::ptr::null_mut());
         if hdc_screen.is_null() {
-            return Err("GetDC 失敗".into());
+            return Err(tr("GetDC 失敗").into());
         }
         let hdc_mem = CreateCompatibleDC(hdc_screen);
         if hdc_mem.is_null() {
             ReleaseDC(std::ptr::null_mut(), hdc_screen);
-            return Err("CreateCompatibleDC 失敗".into());
+            return Err(tr("CreateCompatibleDC 失敗").into());
         }
 
         let mut bi: BITMAPINFO = std::mem::zeroed();
@@ -101,7 +102,7 @@ fn capture_bgra(
             }
             DeleteDC(hdc_mem);
             ReleaseDC(std::ptr::null_mut(), hdc_screen);
-            return Err("CreateDIBSection 失敗".into());
+            return Err(tr("CreateDIBSection 失敗").into());
         }
 
         let old = SelectObject(hdc_mem, hbm);
@@ -124,7 +125,7 @@ fn capture_bgra(
         ReleaseDC(std::ptr::null_mut(), hdc_screen);
 
         if ok == 0 {
-            return Err("螢幕擷取失敗".into());
+            return Err(tr("螢幕擷取失敗").into());
         }
 
         let mut any_non_black = false;
@@ -138,7 +139,7 @@ fn capture_bgra(
             idx += step;
         }
         if !any_non_black {
-            return Err("偵測到獨佔全螢幕，請切換為「無邊框視窗」".into());
+            return Err(tr("偵測到獨佔全螢幕，請切換為「無邊框視窗」").into());
         }
 
         Ok((buf, dst_w, dst_h))
@@ -234,9 +235,10 @@ impl Drop for Com {
 fn init() -> Com {
     Com(unsafe { CoInitializeEx(None, COINIT_MULTITHREADED).is_ok() })
 }
-fn create_engines() -> Vec<(&'static str, OcrEngine)> {
-    ["zh-TW", "zh-CN", "en-US"]
-        .into_iter()
+fn create_engines(preferred_locale: crate::i18n::Locale) -> Vec<(&'static str, OcrEngine)> {
+    let mut tags = crate::i18n::Locale::ALL.map(|l| l.tag());
+    tags.sort_by_key(|tag| *tag != preferred_locale.tag());
+    tags.into_iter()
         .filter_map(|tag| {
             let lang = Language::CreateLanguage(&tag.into()).ok()?;
             if !OcrEngine::IsLanguageSupported(&lang).ok()? {
@@ -246,12 +248,16 @@ fn create_engines() -> Vec<(&'static str, OcrEngine)> {
         })
         .collect()
 }
-pub fn diagnostic() -> String {
+pub fn diagnostic(locale: crate::i18n::Locale) -> String {
     let _com = init();
-    let engines = create_engines();
+    let engines = create_engines(locale);
     let labels = engines.iter().map(|x| x.0).collect::<Vec<_>>();
-    if !labels.contains(&"zh-TW") {
-        format!("缺少繁體中文 OCR · {}", labels.join(" / "))
+    if !labels.contains(&locale.tag()) {
+        format!(
+            "{} · Add-WindowsCapability -Online -Name Language.OCR~~~{}~0.0.1.0",
+            locale.translate("缺少 Windows OCR 語言包，請參閱設定"),
+            locale.tag()
+        )
     } else {
         labels.join(" / ")
     }
@@ -282,9 +288,9 @@ fn recognize(
 pub fn scan(db: &Value, light: bool) -> Result<Value, String> {
     let (bytes, w, h) = capture_center_band_bgra(light)?;
     let _com = init();
-    let engines = create_engines();
+    let engines = create_engines(crate::i18n::Locale::parse(crate::data::s(&db["locale"])));
     if engines.is_empty() {
-        return Err("缺少 Windows OCR 語言包，請參閱設定".into());
+        return Err(tr("缺少 Windows OCR 語言包，請參閱設定").into());
     }
     let err = |e: windows::core::Error| e.to_string();
     let writer = DataWriter::new().map_err(err)?;

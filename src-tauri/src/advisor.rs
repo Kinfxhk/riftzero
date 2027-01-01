@@ -1,5 +1,6 @@
 //! All offer and build math is pure. The desktop and both overlays consume the same result.
 use crate::data::*;
+use crate::i18n::tr;
 use serde_json::json;
 use std::collections::HashSet;
 mod affinity;
@@ -71,16 +72,16 @@ fn family(a: &V, b: &V) -> Option<&'static str> {
     }
     let bits = n(&a["mech"]["tags"]) & n(&b["mech"]["tags"]);
     for (bit, name) in [
-        (64, "雪球開戰"),
-        (1024, "大招連鎖"),
-        (32, "位移"),
-        (16, "硬控"),
-        (4096, "治療"),
-        (2048, "護盾"),
-        (512, "灼燒"),
-        (8, "魔力"),
-        (2, "魔攻"),
-        (4, "物攻"),
+        (64, tr("雪球開戰")),
+        (1024, tr("大招連鎖")),
+        (32, tr("位移")),
+        (16, tr("硬控")),
+        (4096, tr("治療")),
+        (2048, tr("護盾")),
+        (512, tr("灼燒")),
+        (8, tr("魔力")),
+        (2, tr("魔攻")),
+        (4, tr("物攻")),
     ] {
         if bits & bit != 0 {
             return Some(name);
@@ -102,12 +103,12 @@ fn family(a: &V, b: &V) -> Option<&'static str> {
     };
     let common = axes(a) & axes(b);
     [
-        (512, "暴擊"),
-        (64, "普攻"),
-        (2048, "技能加速"),
-        (256, "坦度"),
-        (32, "法術"),
-        (16, "近戰"),
+        (512, tr("暴擊")),
+        (64, tr("普攻")),
+        (2048, tr("技能加速")),
+        (256, tr("坦度")),
+        (32, tr("法術")),
+        (16, tr("近戰")),
     ]
     .into_iter()
     .find(|(b, _)| common & b != 0)
@@ -135,7 +136,7 @@ fn generic_synergy(a: &V, picks: &[&V], notes: &mut Vec<String>) -> f64 {
         .filter_map(|other| family(a, other))
         .zip([7., 4., 1.])
         .map(|(label, points)| {
-            let note = format!("{label}連動");
+            let note = crate::i18n::render("{0}連動", &[format_args!("{}", label)]);
             if !notes.contains(&note) {
                 notes.push(note)
             }
@@ -155,32 +156,32 @@ fn scope_bonus(k: &str) -> Option<(u64, u8)> {
 }
 fn sword_note(cid: u64) -> Option<&'static str> {
     Some(match cid {
-        360 => "貼臉爆發吃滿近戰死舞 30%＋免費吸血",
-        51 => "650 滿檔雙倍屬性＋夾子爆頭維持 1300 射程",
-        523 => "斷魄近身吸血，折鏡貼身加快回收飛輪",
-        81 => "Q 維持 1200 射程並吃近戰特效",
-        42 => "飛彈保留遠距消耗，近身 E 接普攻吃高物攻",
-        104 => "貼臉散彈爆發吃滿近戰死舞 30%＋免費吸血",
-        110 => "Q 保留遠距消耗，近戰殞落 9% 配合普攻疊層",
-        6 => "W 維持固定 350 射程＋解鎖近戰死舞／血手",
-        119 => "接斧強化普攻吃高物攻與吸血，貼身換血",
-        29 => "R 仍額外 +300 射程，開大後再現身輸出",
-        4 => "遠程風箏／黃牌失靈 · 拔劍風險極高",
-        96 => "W 輸出距離縮短，失去遠程風箏空間 · 拔劍風險極高",
-        429 => "跳躍風箏空間受限 · 拔劍風險極高",
-        145 => "普攻疊電漿需貼身，難以安全風箏 · 拔劍風險極高",
+        360 => tr("貼臉爆發吃滿近戰死舞 30%＋免費吸血"),
+        51 => tr("650 滿檔雙倍屬性＋夾子爆頭維持 1300 射程"),
+        523 => tr("斷魄近身吸血，折鏡貼身加快回收飛輪"),
+        81 => tr("Q 維持 1200 射程並吃近戰特效"),
+        42 => tr("飛彈保留遠距消耗，近身 E 接普攻吃高物攻"),
+        104 => tr("貼臉散彈爆發吃滿近戰死舞 30%＋免費吸血"),
+        110 => tr("Q 保留遠距消耗，近戰殞落 9% 配合普攻疊層"),
+        6 => tr("W 維持固定 350 射程＋解鎖近戰死舞／血手"),
+        119 => tr("接斧強化普攻吃高物攻與吸血，貼身換血"),
+        29 => tr("R 仍額外 +300 射程，開大後再現身輸出"),
+        4 => tr("遠程風箏／黃牌失靈 · 拔劍風險極高"),
+        96 => tr("W 輸出距離縮短，失去遠程風箏空間 · 拔劍風險極高"),
+        429 => tr("跳躍風箏空間受限 · 拔劍風險極高"),
+        145 => tr("普攻疊電漿需貼身，難以安全風箏 · 拔劍風險極高"),
         _ => return None,
     })
 }
 fn melee_note(cid: u64) -> Option<(&'static str, bool)> {
     let note = match cid {
-        23 => "質變射程 · 大招 5 秒無法被風箏，暴擊無限刷 E",
-        48 => "質變射程 · Q 強化普攻隨射程延伸，站樁啃咬",
-        75 => "質變射程 · Q 汲魂痛擊隨射程延伸（最高 425–650）",
-        164 => "質變射程 · Q2 真傷隨射程延伸，遠距安全換血",
-        904 => "質變射程 · 近戰普攻型輸出核心，拉滿輸出空間",
+        23 => tr("質變射程 · 大招 5 秒無法被風箏，暴擊無限刷 E"),
+        48 => tr("質變射程 · Q 強化普攻隨射程延伸，站樁啃咬"),
+        75 => tr("質變射程 · Q 汲魂痛擊隨射程延伸（最高 425–650）"),
+        164 => tr("質變射程 · Q2 真傷隨射程延伸，遠距安全換血"),
+        904 => tr("質變射程 · 近戰普攻型輸出核心，拉滿輸出空間"),
         157 | 777 | 82 | 875 | 895 | 234 | 122 | 56 => {
-            return Some(("技能距離不隨普攻延伸 · 實戰偏向娛樂", true));
+            return Some((tr("技能距離不隨普攻延伸 · 實戰偏向娛樂"), true));
         }
         _ => return None,
     };
@@ -344,7 +345,10 @@ impl<'a> Context<'a> {
             .any(|x| matches!(key(x).as_str(), "adapt" | "escapade" | "jeweledgauntlet"));
         if affinity.contains(&style) {
             score += if self.active.committed { 12. } else { 7. };
-            notes.push(format!("契合{}", style.label()));
+            notes.push(crate::i18n::render(
+                "契合{0}",
+                &[format_args!("{}", style.label())],
+            ));
         } else if (self.active.committed || self.active.manual)
             && !affinity.is_empty()
             && !matches!(k.as_str(), "adapt" | "escapade")
@@ -354,7 +358,7 @@ impl<'a> Context<'a> {
                 || affinity == [Enchanter] && style.physical())
         {
             score -= if self.active.committed { 18. } else { 14. };
-            notes.push("與目前出裝不合".into())
+            notes.push(tr("與目前出裝不合").into())
         }
         if self.picks.is_empty()
             && matches!(
@@ -368,7 +372,7 @@ impl<'a> Context<'a> {
             )
         {
             score += 5.;
-            notes.push("首輪成型".into());
+            notes.push(tr("首輪成型").into());
         }
         let generic = generic_synergy(a, &self.picks, &mut notes);
         score += generic;
@@ -400,46 +404,52 @@ impl<'a> Context<'a> {
                 .count();
             synergy = true;
             score += if count == 2 { 26. } else { 16. };
-            notes.insert(0, format!("實戰組合 {}/3", count + 1))
+            notes.insert(
+                0,
+                crate::i18n::render("實戰組合 {0}/3", &[format_args!("{}", count + 1)]),
+            )
         }
         let add = crit(a, self.ap) * self.mult;
         if add > 0. {
-            notes.push(format!("暴擊 +{:.0}%", 100. * add));
+            notes.push(crate::i18n::render(
+                "暴擊 +{0}%",
+                &[format_args!("{:.0}", 100. * add)],
+            ));
             if self.used + add > self.limit + 0.001 {
                 notes.push(if self.mult == 2. {
-                    "溢出轉物攻".into()
+                    tr("溢出轉物攻").into()
                 } else {
-                    "暴擊溢出".into()
+                    tr("暴擊溢出").into()
                 });
                 score -= if self.mult == 2. { 3. } else { 18. };
                 if self.used >= self.limit && k == "itscritical" && self.mult == 1. {
-                    conflict = Some("暴擊已滿")
+                    conflict = Some(tr("暴擊已滿"))
                 }
             }
         }
         if self.as_capped {
             if uncaps(a) {
                 score += 15.;
-                notes.push("解除攻速上限".into())
+                notes.push(tr("解除攻速上限").into())
             } else if a["mech"]["dv"]["AttackSpeed"].is_number()
                 || matches!(k.as_str(), "deft" | "tapdancer" | "zealot")
             {
                 score -= 20.;
-                notes.push("攻速接近 2.5".into())
+                notes.push(tr("攻速接近 2.5").into())
             }
         }
         if self.picks.len() >= 3
             && (k.starts_with("quest_")
                 || matches!(k.as_str(), "stacksaurus" | "phenomenalevil" | "tankengine"))
         {
-            conflict = Some("末輪疊層時間短");
+            conflict = Some(tr("末輪疊層時間短"));
             score -= 32.
         }
         if matches!(k.as_str(), "overflow" | "mindtomatter")
             && self.champ["mana"].is_string()
-            && self.champ["mana"] != "魔力"
+            && !uses_mana(self.champ)
         {
-            conflict = Some("英雄無魔力條");
+            conflict = Some(tr("英雄無魔力條"));
             score -= 40.
         }
         if self.picks.iter().any(|x| {
@@ -448,7 +458,7 @@ impl<'a> Context<'a> {
                 ("adapt", "escapade") | ("escapade", "adapt")
             )
         }) {
-            conflict = Some("轉換方向互斥");
+            conflict = Some(tr("轉換方向互斥"));
             score -= 40.
         }
         let route = self
@@ -457,7 +467,7 @@ impl<'a> Context<'a> {
             .find(|s| !self.active.conversion && s.id == style);
         if route.is_some_and(|s| s.key_augments.contains(&id)) {
             score += 6.;
-            notes.push("流派核心海克斯".into());
+            notes.push(tr("流派核心海克斯").into());
             synergy = true;
         }
         if let Some((penalty, warning)) = augments::conflict(self, id) {
@@ -468,7 +478,7 @@ impl<'a> Context<'a> {
             .is_some_and(|b| b.anti_augments.contains(&k))
         {
             score -= 45.;
-            conflict = Some("與流派核心機制衝突");
+            conflict = Some(tr("與流派核心機制衝突"));
         }
         let pair = self
             .picks
@@ -492,24 +502,24 @@ impl<'a> Context<'a> {
             score = score.max(70.);
         }
         if k == "adapt" {
-            notes.push("物攻→魔攻（AD轉AP · 搭魔劍／精進）".into());
+            notes.push(tr("物攻→魔攻（AD轉AP · 搭魔劍／精進）").into());
         } else if k == "escapade" {
             if role(self.champ, "mage")
                 && magic(self.champ)
                 && !matches!(n(&self.champ["id"]), 4 | 10 | 42 | 55 | 81 | 84 | 145)
             {
-                notes.insert(0, "魔攻→物攻（AP清零 · 純法師僅普攻受惠）".into());
+                notes.insert(0, tr("魔攻→物攻（AP清零 · 純法師僅普攻受惠）").into());
             } else {
-                notes.push("魔攻→物攻（AP清零轉AD · 轉普攻／混傷）".into());
+                notes.push(tr("魔攻→物攻（AP清零轉AD · 轉普攻／混傷）").into());
             }
         }
         if id == 1195 {
             let tier = match self.enemy.large_count {
-                2.. => Some((12., "針對敵方大體型／變大 · 最高 +25–30%")),
-                1 => Some((4., "含大體型目標 · 穩定 +15–25%")),
+                2.. => Some((12., tr("針對敵方大體型／變大 · 最高 +25–30%"))),
+                1 => Some((4., tr("含大體型目標 · 穩定 +15–25%"))),
                 _ if !self.enemy.known() => None,
-                _ if self.enemy.small_count >= 3 => Some((-6., "多小型目標 · 體型增傷約 +10%")),
-                _ => Some((0., "按體型分級 · 中型目標仍享 +15% 與 20% 跑速")),
+                _ if self.enemy.small_count >= 3 => Some((-6., tr("多小型目標 · 體型增傷約 +10%"))),
+                _ => Some((0., tr("按體型分級 · 中型目標仍享 +15% 與 20% 跑速"))),
             };
             if let Some((delta, note)) = tier {
                 score += delta;
@@ -526,10 +536,12 @@ impl<'a> Context<'a> {
                 let mult = 1. + ((range - 500.) / 150.).clamp(0., 1.);
                 notes.insert(
                     0,
-                    format!(
-                        "近戰 200 射程 · 物攻／生命 +{:.0}% · 攻速／跑速／吸血 +{:.0}%",
-                        24. * mult,
-                        20. * mult
+                    crate::i18n::render(
+                        "近戰 200 射程 · 物攻／生命 +{0}% · 攻速／跑速／吸血 +{1}%",
+                        &[
+                            format_args!("{:.0}", 24. * mult),
+                            format_args!("{:.0}", 20. * mult),
+                        ],
                     ),
                 );
                 if let Some(note) = sword_note(cid) {
@@ -566,12 +578,15 @@ impl<'a> Context<'a> {
                 score += f64::from(pts);
                 notes.insert(
                     0,
-                    format!("拔劍＋射程聯動 · 保留滿額近戰加成且恢復射程（{distance}）"),
+                    crate::i18n::render(
+                        "拔劍＋射程聯動 · 保留滿額近戰加成且恢復射程（{0}）",
+                        &[format_args!("{}", distance)],
+                    ),
                 );
             }
         }
         let tier = if conflict.is_some() {
-            "避雷"
+            tr("避雷")
         } else if sword_combo || trio.is_some() || pair.is_some_and(|p| p.1) {
             "EXODIA"
         } else if score >= 80. {
@@ -599,7 +614,7 @@ impl<'a> Context<'a> {
             json!(style)
         } else {
             let label = if self.active.conversion {
-                "轉換出裝"
+                tr("轉換出裝")
             } else {
                 self.active.id.label()
             };
@@ -645,9 +660,12 @@ impl<'a> Context<'a> {
             .collect::<Vec<_>>();
         let preview = sim.active_style();
         let label = s(&preview["label"]);
-        let mut summary = format!("{}{}", if switched { "轉" } else { "維持" }, label);
+        let mut summary = format!("{}{}", if switched { tr("轉") } else { tr("維持") }, label);
         if !names.is_empty() {
-            summary.push_str(&format!(" · 優先{}", names.join("／")))
+            summary.push_str(&crate::i18n::render(
+                " · 優先{0}",
+                &[format_args!("{}", names.join("／"))],
+            ))
         }
         let picked = |id: &V| sim.picks.iter().any(|a| a["id"] == *id);
         let mut targets = vec![];
@@ -713,6 +731,9 @@ fn verdict(cards: &[V], mut pool: Vec<f64>) -> V {
     json!({"cards":cards,"best":best.map(|c|&c["id"]),"tie":tie,"reroll":reroll,"threshold":threshold})
 }
 pub(crate) fn health_summary(db: &V, det: &V, mayhem: bool) -> V {
+    crate::i18n::Locale::parse(s(&db["locale"])).run(|| summary(db, det, mayhem))
+}
+fn summary(db: &V, det: &V, mayhem: bool) -> V {
     let mut out = json!({});
     let champ = &db["champ"][n(&det["id"]).to_string()];
     for style in derive_playstyles(db, det, champ, mayhem)
@@ -724,6 +745,18 @@ pub(crate) fn health_summary(db: &V, det: &V, mayhem: bool) -> V {
     out
 }
 pub fn analyze(db: &V, det: &V, p: &V) -> V {
+    let locale = crate::i18n::Locale::parse(p["locale"].as_str().unwrap_or(s(&db["locale"])));
+    locale.run(|| {
+        if locale != crate::i18n::Locale::parse(s(&db["locale"])) {
+            let mut translated = db.clone();
+            crate::data::localize(&mut translated, locale);
+            analyze_local(&translated, det, p)
+        } else {
+            analyze_local(db, det, p)
+        }
+    })
+}
+fn analyze_local(db: &V, det: &V, p: &V) -> V {
     let ctx = Context::new(db, det, p);
     let picked = ids(&p["picked"]);
     let mut seen = picked.iter().copied().collect::<HashSet<_>>();

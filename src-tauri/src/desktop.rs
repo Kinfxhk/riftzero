@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use crate::{App, Shared, data::*, platform, store::Config};
 use serde_json::json;
 use std::sync::atomic::Ordering;
@@ -260,7 +261,7 @@ pub fn start_scan(app: &App, light: bool) {
                 );
             }
         } else if !light {
-            let _ = app.emit_to("main", "notice", "請在海克斯大亂鬥對戰中掃描");
+            let _ = app.emit_to("main", "notice", tr("請在海克斯大亂鬥對戰中掃描"));
         }
         st.scanning.store(false, Ordering::Release);
     });
@@ -339,9 +340,9 @@ pub async fn hud(app: App, label: String, payload: V, interactive: bool) -> Resu
     let is_cards = label == "overlay-augment";
     let is_map = label == "overlay-minimap";
     if !is_cards && !is_map && label != "overlay-shop" {
-        return Err("未知視窗".into());
+        return Err(tr("未知視窗").into());
     }
-    let win = app.get_webview_window(&label).ok_or("找不到浮窗")?;
+    let win = app.get_webview_window(&label).ok_or(tr("找不到浮窗"))?;
     let mut hud = st.hud.lock().await;
     if is_cards {
         let count = list(&payload["cards"]).len().min(4);
@@ -366,7 +367,7 @@ pub async fn hud(app: App, label: String, payload: V, interactive: bool) -> Resu
             )
         })
     });
-    let (x, y, w, h) = view.ok_or("無法取得螢幕範圍")?;
+    let (x, y, w, h) = view.ok_or(tr("無法取得螢幕範圍"))?;
     let viewport = Viewport { x, y, w, h };
     let cfg = st.config.read().await.clone();
     let collapsed = !is_cards && payload["collapsed"] == true;

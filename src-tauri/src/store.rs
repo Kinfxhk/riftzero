@@ -13,6 +13,7 @@ use tokio::sync::Mutex;
 #[derive(Serialize, Deserialize, Clone)]
 #[serde(default)]
 pub struct Config {
+    pub locale: String,
     pub check_updates: bool,
     pub dismissed_version: String,
     pub offmeta_policy: String,
@@ -43,6 +44,7 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Self {
+            locale: "zh-TW".into(),
             check_updates: true,
             dismissed_version: String::new(),
             offmeta_policy: "balanced".into(),
@@ -172,6 +174,27 @@ impl Cache {
             } else {
                 serde_json::from_slice(&bytes)?
             };
+            let value = if file.starts_with("tooltips-") {
+                // Keep only augment descriptions in the on-disk cache.
+                Value::Object(
+                    value["entries"]
+                        .as_object()
+                        .context("missing game strings")?
+                        .iter()
+                        .filter(|(k, _)| {
+                            k.starts_with("kiwi_")
+                                || k.starts_with("cherry_")
+                                || k.starts_with("augment_")
+                                || k.starts_with("aram_")
+                                || k.ends_with("_desc")
+                                || k.ends_with("_description")
+                        })
+                        .map(|(k, v)| (k.clone(), v.clone()))
+                        .collect(),
+                )
+            } else {
+                value
+            };
             ensure!(valid(&value), "invalid schema");
             if let Err(e) = atomic(&path, &serde_json::to_vec(&value)?) {
                 tracing::warn!(%e,"cache write")
@@ -199,6 +222,7 @@ mod tests {
     fn legacy_overlay_defaults() {
         let c: Config =
             serde_json::from_str(r#"{"flash":"D","shop_hud":false,"hud_key":"Alt+M"}"#).unwrap();
+        assert_eq!(c.locale, "zh-TW");
         assert_eq!(c.offmeta_policy, "balanced");
         assert!(c.check_updates && c.dismissed_version.is_empty());
         assert!(c.custom_styles.is_empty());

@@ -1,4 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod i18n;
+use i18n::{Locale, tr};
 mod advisor;
 mod combos;
 mod comp;
@@ -41,6 +43,7 @@ struct HealthKey {
     id: u64,
     catalog: String,
     algorithm: u8,
+    locale: String,
 }
 impl HealthKey {
     fn new(db: &V, id: u64, mayhem: bool) -> Self {
@@ -51,6 +54,7 @@ impl HealthKey {
             id,
             catalog: format!("{}-{}", s(&db["dd"]), db["catalogLive"]),
             algorithm: 1,
+            locale: s(&db["locale"]).into(),
         }
     }
 }
@@ -159,13 +163,19 @@ fn object_stats(d: &V) -> bool {
 }
 async fn refresh(app: App) {
     let st = app.state::<Shared>();
-    let (m, mut db) = data::load(&st.cache).await;
-    let seed = &snapshot()["db"];
-    let mut fallback = vec![];
+    let locale = Locale::parse(&st.config.read().await.locale);
+    let (m, mut db) = data::load(&st.cache, locale).await;
+    let mut seed = snapshot()["db"].clone();
+    data::localize(&mut seed, locale);
+    let mut fallback = list(&db["fallback"])
+        .iter()
+        .map(s)
+        .map(str::to_owned)
+        .collect::<Vec<_>>();
     for k in ["patch", "dd", "champ", "aug", "item", "rune", "spell"] {
         if db[k].is_null() || db[k] == "" || db[k].as_object().is_some_and(|obj| obj.is_empty()) {
             db[k] = seed[k].clone();
-            fallback.push(k)
+            fallback.push(k.into())
         }
     }
     let live_items = db["catalogLive"] == true || db["catalogStale"] == true;
@@ -180,7 +190,9 @@ async fn refresh(app: App) {
                     "champ" => &[
                         "mayhem", "aram", "damage", "balance", "tags", "mana", "range",
                     ][..],
-                    "aug" => &["mech", "text", "tier", "pickRate", "cn", "en"][..],
+                    "aug" => &[
+                        "mech", "text", "tier", "pickRate", "tw", "cn", "en", "ko", "ja",
+                    ][..],
                     "item" => &["crit", "ap", "ad", "as", "hp", "armor", "mr", "tags"][..],
                     _ => &[][..],
                 } {
@@ -192,6 +204,10 @@ async fn refresh(app: App) {
         }
     }
     db["fallback"] = json!(fallback);
+    let cfg = st.config.read().await;
+    if cfg.locale != locale.tag() {
+        return;
+    }
     *st.manifest.write().await = Arc::new(m);
     {
         let mut current = st.db.write().await;
@@ -207,11 +223,12 @@ async fn bootstrap(state: State<'_, Shared>) -> Result<V, String> {
     let frame = state.frame.read().await.clone();
     let ok = state.capture_safe.load(Ordering::Acquire);
     let warnings = state.hotkey_warnings.read().await.clone();
-    let lang = tauri::async_runtime::spawn_blocking(platform::diagnostic)
+    let locale = Locale::parse(&cfg.locale);
+    let lang = tauri::async_runtime::spawn_blocking(move || platform::diagnostic(locale))
         .await
         .unwrap_or_else(|e| e.to_string());
     Ok(
-        json!({"appVersion":env!("CARGO_PKG_VERSION"),"config":cfg,"frame":frame,"ocr":lang,"capture":ok,"offmetaIndex":advisor::offmeta::index(),"warnings":warnings}),
+        json!({"appVersion":env!("CARGO_PKG_VERSION"),"config":cfg,"frame":frame,"ocr":lang,"capture":ok,"offmetaIndex":advisor::offmeta::index(locale),"warnings":warnings}),
     )
 }
 #[tauri::command]
@@ -262,9 +279,9 @@ async fn health_cache(
     if *cancel.borrow() != session {
         return Ok(result);
     }
-    let id = *ids.first().ok_or("缺少英雄")?;
+    let id = *ids.first().ok_or(tr("缺少英雄"))?;
     if !db["champ"][id.to_string()].is_object() {
-        return Err("找不到英雄".into());
+        return Err(tr("找不到英雄").into());
     }
     tokio::select! {
         biased;
@@ -306,9 +323,12 @@ async fn demo(state: State<'_, Shared>, on: bool) -> Result<(), String> {
     Ok(())
 }
 #[tauri::command]
-async fn save(app: App, config: Config) -> Result<(), String> {
+async fn save(app: App, mut config: Config) -> Result<(), String> {
     let st = app.state::<Shared>();
     let mut prev = st.config.write().await;
+    let locale = Locale::parse(&config.locale);
+    config.locale = locale.tag().into();
+    let changed = prev.locale != config.locale;
     if prev.scan_key != config.scan_key
         || prev.guide_key != config.guide_key
         || prev.hud_key != config.hud_key
@@ -331,6 +351,25 @@ async fn save(app: App, config: Config) -> Result<(), String> {
     config.save(&st.dir).map_err(|e| e.to_string())?;
     st.tray_enabled.store(config.tray, Ordering::Release);
     *prev = config;
+    if changed {
+        locale.select();
+        {
+            let mut db = st.db.write().await;
+            data::localize(Arc::make_mut(&mut db), locale);
+            st.details.write().await.clear();
+            st.health.write().await.clear();
+            st.explorer.send_replace(String::new());
+        }
+        if let Some(tray) = app.tray_by_id("rz") {
+            if let Ok(menu) = tray_menu(&app) {
+                let _ = tray.set_menu(Some(menu));
+            }
+            let connected = st.frame.read().await["connected"] == true;
+            let _ = tray.set_tooltip(Some(tray_title(connected)));
+        }
+        let _ = app.emit_to("main", "refresh", ());
+        tauri::async_runtime::spawn(refresh(app.clone()));
+    }
     Ok(())
 }
 #[tauri::command]
@@ -341,6 +380,22 @@ async fn export_log(state: State<'_, Shared>, logs: Vec<String>) -> Result<Strin
     ));
     store::atomic(&file, logs.join("\n").as_bytes()).map_err(|e| e.to_string())?;
     Ok(file.display().to_string())
+}
+fn tray_menu(app: &App) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
+    MenuBuilder::new(app)
+        .text("open", tr("開啟 RiftZero"))
+        .text("exit", tr("結束"))
+        .build()
+}
+fn tray_title(connected: bool) -> String {
+    format!(
+        "RiftZero · {}",
+        if connected {
+            tr("已連線")
+        } else {
+            tr("待機")
+        }
+    )
 }
 fn show(app: &App) {
     if let Some(w) = app.get_webview_window("main") {
@@ -374,8 +429,12 @@ fn main() {
     let _ = lcu::provider().install_default();
     let dir = default_data_dir();
     let _ = std::fs::create_dir_all(&dir);
-    let config = Config::read(&dir);
+    let mut config = Config::read(&dir);
+    let locale = Locale::parse(&config.locale);
+    config.locale = locale.tag().into();
+    locale.select();
     let mut db = snapshot()["db"].clone();
+    data::localize(&mut db, locale);
     db["fallback"] = json!(["snapshot"]);
     db["catalogLive"] = json!(false);
     let cache = Cache::new(dir.join("cache")).expect("cache directory");
@@ -470,15 +529,12 @@ fn main() {
                 }
                 win.show()?;
             }
-            let menu = MenuBuilder::new(&app)
-                .text("open", "開啟 RiftZero")
-                .text("exit", "結束")
-                .build()?;
+            let menu = tray_menu(&app)?;
             TrayIconBuilder::with_id("rz")
                 .icon(tauri::image::Image::from_bytes(include_bytes!(
                     "../icons/32x32.png"
                 ))?)
-                .tooltip("RiftZero")
+                .tooltip(tray_title(false))
                 .menu(&menu)
                 .on_tray_icon_event(|tray, event| match event {
                     TrayIconEvent::Click {

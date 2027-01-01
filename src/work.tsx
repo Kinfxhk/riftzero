@@ -1,3 +1,4 @@
+import { t as translate, locale } from "./i18n";
 import { useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import {
@@ -91,11 +92,13 @@ export function Idle({ u }: { u: Ready }) {
       <div className="row spread queue-head">
         <h1 className="page-title">
           <Swords />
-          極地大亂鬥
+          {translate(locale, "aramLabel")}
         </h1>
         <div className="rule" />
         <span className="muted">
-          {frame.connected ? "已連線 · 等待進入選角" : "等候 League Client"}
+          {frame.connected
+            ? translate(locale, "connectedWaitingForDraft")
+            : translate(locale, "waitingForLeagueClient")}
         </span>
       </div>
       <div className="split idle">
@@ -103,17 +106,17 @@ export function Idle({ u }: { u: Ready }) {
           <div className="row spread">
             <h2>
               <Swords />
-              版本英雄
+              {translate(locale, "topChampions")}
             </h2>
             <ModeToggle value={mode} change={setMode} />
           </div>
           <div className="table idle-rank">
             <div className="thead">
-              <span>排名</span>
-              <span>英雄</span>
-              <span>級別</span>
-              <span>勝率</span>
-              <span>選用率</span>
+              <span>{translate(locale, "rank")}</span>
+              <span>{translate(locale, "champions")}</span>
+              <span>{translate(locale, "tierLabel")}</span>
+              <span>{translate(locale, "winRate")}</span>
+              <span>{translate(locale, "pickRate")}</span>
             </div>
             {ranked.map((c, i) => (
               <button
@@ -144,14 +147,15 @@ export function Idle({ u }: { u: Ready }) {
               u.setPage("tiers");
             }}
           >
-            完整排行榜 <ArrowRight />
+            {translate(locale, "fullRankings") + " "}
+            <ArrowRight />
           </button>
         </section>
         <div className="stack">
           <section className="training">
             <div className="training-art" />
             <div className="training-content">
-              <div className="eyebrow">PRACTICE　/　{queue(mode)}</div>
+              <div className="eyebrow">PRACTICE / {queue(mode)}</div>
               <h2>{modeName(mode)}</h2>
               <div className="row">
                 <button
@@ -159,11 +163,11 @@ export function Idle({ u }: { u: Ready }) {
                   onClick={() => void u.enter("select", 3, mode)}
                 >
                   <MonitorPlay />
-                  模擬選角
+                  {translate(locale, "draft")}
                 </button>
                 <button onClick={() => void u.enter("live")}>
                   <Hexagon />
-                  模擬海克斯
+                  {translate(locale, "augmentsLabel")}
                 </button>
               </div>
             </div>
@@ -172,35 +176,36 @@ export function Idle({ u }: { u: Ready }) {
             <div className="row spread">
               <h2>
                 <CloudCog />
-                對戰準備
+                {translate(locale, "matchSetup")}
               </h2>
               <button className="link" onClick={() => u.setPage("settings")}>
-                調整設定 <ArrowRight />
+                {translate(locale, "settingsLabel") + " "}
+                <ArrowRight />
               </button>
             </div>
             {[
               [
                 ShoppingBag,
-                "自訂裝備配置",
-                "選角及換角時自動同步",
+                translate(locale, "itemSets"),
+                translate(locale, "autoSyncOnPickOrSwap"),
                 u.config.auto_sync,
               ],
               [
                 Layers,
-                "開啟商店分頁",
-                "自訂裝備 · Tab 2",
+                translate(locale, "openShopTab"),
+                translate(locale, "itemSetsTab"),
                 u.config.auto_switch_shop_tab,
               ],
               [
                 Zap,
-                "符文及召喚師技能",
-                "閃現鍵位 · " + u.config.flash,
+                translate(locale, "runesSpells"),
+                translate(locale, "flash") + " " + u.config.flash,
                 u.config.auto_runes && u.config.auto_spells,
               ],
               [
                 ScanLine,
-                "自動辨識海克斯",
-                u.config.scan_key + " 手動掃描",
+                translate(locale, "autoDetectAugments"),
+                u.config.scan_key + (" " + translate(locale, "manualScan")),
                 u.config.watch,
               ],
             ].map(([I, name, desc, on], i) => {
@@ -215,7 +220,9 @@ export function Idle({ u }: { u: Ready }) {
                     <small>{String(desc)}</small>
                   </div>
                   <span className={on ? "ok" : "muted"}>
-                    {on ? "已開啟" : "未全開"}
+                    {on
+                      ? translate(locale, "enabled")
+                      : translate(locale, "partial")}
                   </span>
                 </div>
               );
@@ -223,13 +230,16 @@ export function Idle({ u }: { u: Ready }) {
           </section>
           <section className="row spread shortcuts">
             <span>
-              <kbd>{u.config.scan_key}</kbd> 掃描
+              <kbd>{u.config.scan_key}</kbd>
+              {" " + translate(locale, "scan")}
             </span>
             <span>
-              <kbd>{u.config.hud_key}</kbd> 商店
+              <kbd>{u.config.hud_key}</kbd>
+              {" " + translate(locale, "shop")}
             </span>
             <span>
-              <kbd>{u.config.guide_key}</kbd> 選卡
+              <kbd>{u.config.guide_key}</kbd>
+              {" " + translate(locale, "picksLabel")}
             </span>
           </section>
         </div>
@@ -257,8 +267,10 @@ export function Hero({
       <div className="art" style={{ backgroundImage: "url(" + image + ")" }} />
       <div className="hero-copy">
         <div className="eyebrow">
-          {modeName(u.activeMode)}　/　{queue(u.activeMode)}　·　
-          {manual ? "英雄資料" : "你的英雄"}
+          {modeName(u.activeMode)} / {queue(u.activeMode)} ·{" "}
+          {manual
+            ? translate(locale, "championDetails")
+            : translate(locale, "yourChampion")}
         </div>
         <div className="row identity">
           <Icon data={c} size={56} />
@@ -268,16 +280,18 @@ export function Hero({
               <Tier value={stats?.tier} />
             </div>
             <span>
-              {c.title}　/　{c.alias}
+              {c.title} / {c.alias}
             </span>
           </div>
         </div>
         <div className="row metric">
           <div>
-            勝率 <b>{pct(stats?.winRate)}</b>
+            {translate(locale, "winRate") + " "}
+            <b>{pct(stats?.winRate)}</b>
           </div>
           <div>
-            選用率 <b>{pct(stats?.pickRate)}</b>
+            {translate(locale, "pickRate") + " "}
+            <b>{pct(stats?.pickRate)}</b>
           </div>
         </div>
         <Balance c={c} />
@@ -293,7 +307,7 @@ export function Hero({
                 }
                 onClick={u.applyToMatch}
               >
-                套用至本場
+                {translate(locale, "useThisMatch")}
               </button>
             )
           ) : (
@@ -309,7 +323,7 @@ export function Hero({
                 onClick={() => void u.act("shop")}
               >
                 <RefreshCw />
-                立即同步至遊戲商店
+                {translate(locale, "syncToShop")}
               </button>
               <button
                 disabled={
@@ -319,17 +333,17 @@ export function Hero({
                 }
                 onClick={() => void u.act("runes")}
               >
-                套用符文
+                {translate(locale, "applyRunes")}
               </button>
               <button disabled={u.pending} onClick={() => void u.act("spells")}>
-                套用技能
+                {translate(locale, "applySpells")}
               </button>
             </>
           )}
           {u.activeMode === "mayhem" && (
             <button onClick={() => u.labFor(c.id)}>
               <Hexagon />
-              海克斯指南
+              {translate(locale, "augmentGuideLabel")}
             </button>
           )}
         </div>
@@ -352,7 +366,10 @@ function Factors({
         <span
           className={kind}
           key={kind + label}
-          title={label + " · 以五五波為基準的單項影響，百分點不可直接相加"}
+          title={
+            label +
+            (" " + translate(locale, "individualEffectsAssumeABaselineAnd"))
+          }
         >
           {compact ? label.split(" · ")[0] : label} <b>{pp(deltaPp)}</b>
         </span>
@@ -367,7 +384,7 @@ function TeamEstimate({ model }: { model: TeamComp }) {
   return (
     <div className="team-estimate" aria-live="polite">
       <div className="row spread">
-        <strong>整隊預估勝率</strong>
+        <strong>{translate(locale, "projectedTeamWinRate")}</strong>
         <div className="row">
           <b className={"estimate " + (grade === "D" ? "bad" : "accent")}>
             {pct(estimatedWr)}
@@ -377,15 +394,23 @@ function TeamEstimate({ model }: { model: TeamComp }) {
       </div>
       <div className="row spread wrap">
         <span>
-          個人均勝 {pct(naiveAvgWr)} · 陣容修正{" "}
+          {translate(locale, "avgSoloWr") + " "}
+          {pct(naiveAvgWr)}
+          {" " + translate(locale, "teamAdjustment")}{" "}
           <b className={compDeltaPp < 0 ? "bad" : "ok"}>{pp(compDeltaPp)}</b>
         </span>
-        <small>模型推算 · 隊友換角即時重算</small>
+        <small>{translate(locale, "estimateUpdatesOnSwaps")}</small>
       </div>
       <Factors items={factors} compact />
       <div className="row spread">
-        <span className="accent">物傷 {ad}%</span>
-        <span className="ap-share">魔傷 {100 - ad}%</span>
+        <span className="accent">
+          {translate(locale, "physical") + " "}
+          {ad}%
+        </span>
+        <span className="ap-share">
+          {translate(locale, "magicLabel") + " "}
+          {100 - ad}%
+        </span>
       </div>
       <div className="damage-track">
         <div style={{ width: damageSplit.adPct + "%" }} />
@@ -400,7 +425,11 @@ function Team({ u }: { u: Ready }) {
   const values = composition(list);
   const alerts = values
     .map((n, i) =>
-      !n ? "欠" + axes[i] : n >= 4 && i < 2 ? n + " 位" + axes[i] : "",
+      !n
+        ? translate(locale, "needs", [axes()[i]])
+        : n >= 4 && i < 2
+          ? translate(locale, "compExcess", [n, axes()[i]])
+          : "",
     )
     .filter(Boolean);
   return (
@@ -408,9 +437,12 @@ function Team({ u }: { u: Ready }) {
       <div className="row spread">
         <h2>
           <Users />
-          陣容診斷
+          {translate(locale, "teamAnalysis")}
         </h2>
-        <small>己方 {list.length}/5</small>
+        <small>
+          {translate(locale, "allies") + " "}
+          {list.length}/5
+        </small>
       </div>
       {u.teamPlan?.teamComp && <TeamEstimate model={u.teamPlan.teamComp} />}
       <div className="row portraits">
@@ -421,7 +453,7 @@ function Team({ u }: { u: Ready }) {
       <Radar values={values} />
       {!u.teamPlan?.teamComp && (
         <div className={"diagnosis " + (alerts.length ? "warn" : "ok")}>
-          {alerts.join(" · ") || "傷害及功能分佈均衡"}
+          {alerts.join(" · ") || translate(locale, "balancedDamageAndUtility")}
         </div>
       )}
     </section>
@@ -440,10 +472,10 @@ export function SyncStatus({ u }: { u: Ready }) {
         {result?.error ??
           (result?.method
             ? (result.method === "DEMO"
-                ? "模擬同步"
+                ? translate(locale, "simulatedSync")
                 : u.game.phase === "live"
-                  ? "本局即時出裝請看浮窗"
-                  : "已儲存開局裝備頁") +
+                  ? translate(locale, "seeHudForLiveBuild")
+                  : translate(locale, "openingSetSaved")) +
               " · " +
               (u.db.champ[u.current]?.name ?? "") +
               " · " +
@@ -453,8 +485,8 @@ export function SyncStatus({ u }: { u: Ready }) {
               " " +
               result.time
             : u.pending
-              ? "同步中…"
-              : "尚未核實裝備配置")}
+              ? translate(locale, "syncing")
+              : translate(locale, "itemSetUnverified"))}
       </div>
       <div className="row spread">
         <span
@@ -463,43 +495,64 @@ export function SyncStatus({ u }: { u: Ready }) {
           }
         >
           {result?.tab === "ok"
-            ? "商店分頁已設為「自訂裝備」Tab 2"
+            ? translate(locale, "shopSetToItemSetsTab")
             : result?.tab === "local"
-              ? "本機商店已設為「裝備配置」Tab 2（進場若開推薦頁，按 Ctrl+Tab）"
+              ? translate(locale, "localItemSetsTabCtrlTab")
               : result?.tab ||
                 (!u.config.auto_switch_shop_tab
-                  ? "自動切換已關閉"
-                  : "尚未確認商店分頁")}
+                  ? translate(locale, "autoSwitchOff")
+                  : translate(locale, "tabUnverified"))}
         </span>
         <button className="link" onClick={() => void u.act("tab")}>
-          切換預設分頁
+          {translate(locale, "switchDefaultTab")}
         </button>
       </div>
       {(result?.spells || result?.runes) && (
         <small>
-          {[
-            ["符文", result.runes],
-            ["技能", result.spells],
-          ]
-            .map(([k, v]) => (v ? k + (v === "ok" ? "已套用" : " · " + v) : ""))
-            .join("　")}
+          {(
+            [
+              [translate(locale, "runes"), result.runes],
+              [translate(locale, "spells"), result.spells],
+            ] as const
+          )
+            .map(([k, v]) =>
+              v
+                ? v === "ok"
+                  ? translate(locale, "appliedPair", [k])
+                  : k + " · " + v
+                : "",
+            )
+            .filter(Boolean)
+            .join(" · ")}
         </small>
       )}
     </div>
   );
 }
 const healthText = {
-  strong: "強勢",
-  viable: "可用",
-  weak: "偏弱",
-  unobserved: "娛樂",
-  invalid: "失效",
+  get strong() {
+    return translate(locale, "meta");
+  },
+  get viable() {
+    return translate(locale, "viable");
+  },
+  get weak() {
+    return translate(locale, "weakLabel");
+  },
+  get unobserved() {
+    return translate(locale, "lowData");
+  },
+  get invalid() {
+    return translate(locale, "invalid");
+  },
 };
 export function HealthBadge({ health: h }: { health?: StyleHealth }) {
   if (!h) return null;
-  const data = { live: "即時資料", snapshot: "離線快照", stale: "舊版資料" }[
-    h.freshness
-  ];
+  const data = {
+    live: translate(locale, "liveData"),
+    snapshot: translate(locale, "offlineSnapshot"),
+    stale: translate(locale, "staleData"),
+  }[h.freshness];
   return (
     <small
       className={"style-health " + h.status}
@@ -540,14 +593,20 @@ export function PlaystyleSelector({ u }: { u: Ready }) {
   const h = active.health;
   const risk = h?.status === "weak" || h?.status === "unobserved";
   return (
-    <div className="playstyle-strip" role="group" aria-label="出裝流派">
+    <div
+      className="playstyle-strip"
+      role="group"
+      aria-label={translate(locale, "buildStyle")}
+    >
       {playstyles.length > 1 ? (
         <div className="playstyle-options">
           <button
             aria-pressed={selected === "auto"}
             onClick={() => u.selectStyle("auto")}
           >
-            {selected === "auto" ? "自動 · " + active.label : "自動"}
+            {selected === "auto"
+              ? translate(locale, "autoLabelShort") + " " + active.label
+              : translate(locale, "auto")}
           </button>
           {playstyles
             .filter((st) => showAll || !hidden.includes(st))
@@ -560,7 +619,9 @@ export function PlaystyleSelector({ u }: { u: Ready }) {
               >
                 {style.label}
                 {style.offmeta && style.curated && (
-                  <span className="tech-tag">黑科技</span>
+                  <span className="tech-tag">
+                    {translate(locale, "offMeta")}
+                  </span>
                 )}
                 <HealthBadge health={style.health} />
               </button>
@@ -570,7 +631,9 @@ export function PlaystyleSelector({ u }: { u: Ready }) {
               aria-expanded={showAll}
               onClick={() => setExpanded(showAll ? "" : key)}
             >
-              {showAll ? "收起玩法" : "更多玩法 (+" + hidden.length + ")"}
+              {showAll
+                ? translate(locale, "showLess")
+                : translate(locale, "more") + hidden.length + ")"}
             </button>
           )}
         </div>
@@ -585,38 +648,48 @@ export function PlaystyleSelector({ u }: { u: Ready }) {
         <button
           className="style-pin"
           aria-pressed={pinned}
-          title={pinned ? "已釘選預設 · 取消" : "設為本英雄預設"}
+          title={
+            pinned
+              ? translate(locale, "unpinDefault")
+              : translate(locale, "pinForThisChampion")
+          }
           disabled={
             u.evaluated === false || (!pinned && h?.syncAllowed === false)
           }
           onClick={togglePin}
         >
           <Pin />
-          {pinned ? "已設為預設" : "設為預設"}
+          {pinned ? translate(locale, "pinned") : translate(locale, "pin")}
         </button>
       )}
       {h && h.freshness !== "live" && (
         <small className="muted">
-          {h.patch} · {h.freshness === "snapshot" ? "快照" : "舊版資料"}
+          {h.patch} ·{" "}
+          {h.freshness === "snapshot"
+            ? translate(locale, "snapshot")
+            : translate(locale, "staleData")}
         </small>
       )}
       {risk && (
         <div className="style-risk">
           {h.summary}
           {h.status === "weak" && h.deltaBest != null && h.deltaBest < 0
-            ? "（較最佳流派約 " + h.deltaBest.toFixed(1) + " 個百分點）"
+            ? translate(locale, "vsBestBuildDelta", [h.deltaBest.toFixed(1)])
             : ""}{" "}
-          · 仍可自由遊玩並同步商店
+          {translate(locale, "availableForPlayAndSync")}
         </div>
       )}
       {h?.status === "invalid" && (
-        <div className="style-risk invalid">{h.summary} · 無法同步</div>
+        <div className="style-risk invalid">
+          {h.summary}
+          {" " + translate(locale, "cannotSync")}
+        </div>
       )}
       {(active.scalingNote || keys.length > 0) && (
         <div className="style-note">
           <span>{active.scalingNote}</span>
           {keys.length > 0 && (
-            <div className="row" aria-label="流派核心海克斯">
+            <div className="row" aria-label={translate(locale, "keyAugments")}>
               {keys.map((id) => (
                 <Icon key={id} size={22} data={u.db.aug[id]} />
               ))}
@@ -647,10 +720,11 @@ export function BuildPanel({ u, full = false }: { u: Ready; full?: boolean }) {
       <div className="row spread">
         <h2>
           <ShoppingBag />
-          商店配置
+          {translate(locale, "itemSet")}
         </h2>
         <small>
-          {b?.source} {u.detail?.offline ? "· 離線快照" : ""}
+          {b?.source}{" "}
+          {u.detail?.offline ? translate(locale, "offlineLabel") : ""}
         </small>
       </div>
       {b ? (
@@ -658,7 +732,7 @@ export function BuildPanel({ u, full = false }: { u: Ready; full?: boolean }) {
           <PlaystyleSelector u={u} />
           <div className="loadout">
             <div>
-              <small>起手 · 1,400 G</small>
+              <small>{translate(locale, "startG")}</small>
               <div className="row">
                 {b.starter.map((i, j) => (
                   <Icon data={db.item[i]} size={36} square key={j} />
@@ -666,7 +740,7 @@ export function BuildPanel({ u, full = false }: { u: Ready; full?: boolean }) {
               </div>
             </div>
             <div>
-              <small>鞋子</small>
+              <small>{translate(locale, "boots")}</small>
               <div className="row">
                 {b.boots.slice(0, full ? 3 : 1).map((i) => (
                   <Icon key={i} square size={30} data={db.item[i]} />
@@ -674,7 +748,7 @@ export function BuildPanel({ u, full = false }: { u: Ready; full?: boolean }) {
               </div>
             </div>
             <div>
-              <small>技能主點</small>
+              <small>{translate(locale, "skillPriority")}</small>
               <div className="row">
                 {b.skills.map((key) => (
                   <kbd key={key}>{key}</kbd>
@@ -682,7 +756,10 @@ export function BuildPanel({ u, full = false }: { u: Ready; full?: boolean }) {
               </div>
             </div>
             <div>
-              <small>召喚師技能 · {b.spellMode}</small>
+              <small>
+                {translate(locale, "spellsLabel") + " "}
+                {b.spellMode}
+              </small>
               <div className="row">
                 {spellOrder(b.spells, config.flash).map((id, i) => (
                   <span className="spell" key={i}>
@@ -696,7 +773,10 @@ export function BuildPanel({ u, full = false }: { u: Ready; full?: boolean }) {
           <Path steps={u.steps.slice(0, full ? 6 : 4)} />
           <Decisions cards={u.analysis.build.decisions} />
           <div className="row runes">
-            <small>符文 · {queue(u.activeMode)}</small>
+            <small>
+              {translate(locale, "runesLabel") + " "}
+              {queue(u.activeMode)}
+            </small>
             {b.runes.selectedPerkIds.slice(0, 6).map((id, i) => (
               <Icon key={i} data={db.rune[id]} size={i ? 24 : 30} />
             ))}
@@ -705,13 +785,20 @@ export function BuildPanel({ u, full = false }: { u: Ready; full?: boolean }) {
             <>
               {b.games && (
                 <small>
-                  {b.single ? "熱門裝備參考" : "核心組合勝率"} {pct(b.coreWr)} ·{" "}
-                  {num(b.games)} 場
+                  {b.single
+                    ? translate(locale, "popularItem")
+                    : translate(locale, "coreWinRate")}{" "}
+                  {pct(b.coreWr)} · {num(b.games)}
+                  {" " + translate(locale, "games")}
                 </small>
               )}
               {[b.late, b.counter].map((items, i) => (
                 <div key={i} className="row wrap">
-                  <small>{i ? "局勢" : "延伸"}</small>
+                  <small>
+                    {i
+                      ? translate(locale, "situational")
+                      : translate(locale, "lateGame")}
+                  </small>
                   {items.map((id) => (
                     <Icon data={db.item[id]} square key={id} size={30} />
                   ))}
@@ -722,7 +809,7 @@ export function BuildPanel({ u, full = false }: { u: Ready; full?: boolean }) {
           {u.page !== "tiers" && <SyncStatus u={u} />}
         </>
       ) : (
-        <p className="muted">正在整理出裝…</p>
+        <p className="muted">{translate(locale, "preparingBuild")}</p>
       )}
     </section>
   );
@@ -731,7 +818,7 @@ function Select({ u }: { u: Ready }) {
   const { teamPlan } = u;
   const candidates = rankBench(u.db, u.game, teamPlan);
   const c = u.db.champ[u.game.id];
-  if (!c) return <section>等待選擇英雄…</section>;
+  if (!c) return <section>{translate(locale, "waitingForPick")}</section>;
   return (
     <div className="stack">
       <div className="split top">
@@ -745,24 +832,28 @@ function Select({ u }: { u: Ready }) {
           <div className="row spread">
             <h2>
               <ArrowLeftRight />
-              候選區分析
+              {translate(locale, "benchAnalysis")}
             </h2>
             <small className={teamPlan?.shouldSwap ? "ok" : ""}>
               {teamPlan
                 ? teamPlan.shouldSwap
-                  ? "建議交換 · " + u.db.champ[teamPlan.bestId]?.name
-                  : "建議保留目前英雄"
-                : "等待整隊勝率推算"}
+                  ? translate(locale, "swapTo") +
+                    " " +
+                    u.db.champ[teamPlan.bestId]?.name
+                  : translate(locale, "keepYourChampion")
+                : translate(locale, "estimatingTeamWinRate")}
             </small>
           </div>
           <div className="table bench">
             <div className="thead">
-              <span title="模型推算 · 較目前陣容增加至少 1.5 個百分點才建議交換">
-                換後整隊勝率 / 變化
+              <span
+                title={translate(locale, "estimateSwapSuggestedOnlyForGains")}
+              >
+                {translate(locale, "teamWrChange")}
               </span>
-              <span>英雄</span>
-              <span>個人勝率</span>
-              <span>陣容與技能聯動</span>
+              <span>{translate(locale, "champions")}</span>
+              <span>{translate(locale, "soloWr")}</span>
+              <span>{translate(locale, "compCombos")}</span>
               <span />
             </div>
             {candidates.map(({ c, reasons, ranking }) => (
@@ -773,7 +864,12 @@ function Select({ u }: { u: Ready }) {
                 <div className="bench-score">
                   <b
                     className="accent"
-                    title={ranking && "模型推算 · " + ranking.projectedGrade}
+                    title={
+                      ranking &&
+                      translate(locale, "estimate") +
+                        " " +
+                        ranking.projectedGrade
+                    }
                   >
                     {pct(ranking?.projectedTeamWr)}
                   </b>
@@ -810,13 +906,13 @@ function Select({ u }: { u: Ready }) {
                   </div>
                 )}
                 {c.id === u.current ? (
-                  <small className="ok">使用中</small>
+                  <small className="ok">{translate(locale, "current")}</small>
                 ) : (
                   <button
                     disabled={u.pending}
                     onClick={() => void u.act("swap", c.id)}
                   >
-                    交換
+                    {translate(locale, "swap")}
                   </button>
                 )}
               </div>
@@ -831,7 +927,10 @@ function Select({ u }: { u: Ready }) {
 export function Picks({ u }: { u: Ready }) {
   return (
     <div className="row wrap picked">
-      <small>已記錄 {u.picks.length}/4</small>
+      <small>
+        {translate(locale, "logged") + " "}
+        {u.picks.length}/4
+      </small>
       {u.picks.map((id) => (
         <button
           key={id}
@@ -842,7 +941,7 @@ export function Picks({ u }: { u: Ready }) {
           <X size={13} />
         </button>
       ))}
-      {!u.picks.length && <small>尚未選擇</small>}
+      {!u.picks.length && <small>{translate(locale, "noneSelected")}</small>}
     </div>
   );
 }
@@ -853,21 +952,29 @@ export function EnemyPanel({ u }: { u: Ready }) {
       <div className="row spread wrap">
         <h2>
           <ShieldCheck />
-          敵方針對與海克斯威脅
+          {translate(locale, "countersAugmentThreats")}
         </h2>
         <small>
           {e
-            ? `AP ${e.apPct ?? "—"}% · 坦克 ${e.tankCount} · 疊血 ${e.hpStackers} · 物防 ${e.armorStackers} · 魔防 ${e.mrStackers} · 回復 ${e.healCount} · 護盾 ${e.shieldCount}`
-            : "等待敵方資料"}
+            ? translate(locale, "apTanksHpArmorMrHeals", [
+                e.apPct ?? "—",
+                e.tankCount,
+                e.hpStackers,
+                e.armorStackers,
+                e.mrStackers,
+                e.healCount,
+                e.shieldCount,
+              ])
+            : translate(locale, "waitingForEnemies")}
         </small>
         {u.game.mode === "mayhem" && (
           <div className="row wrap">
             {(
               [
-                ["giant", "敵方巨人/疊血"],
-                ["heal", "敵方吸血海克斯"],
-                ["shield", "敵方厚盾海克斯"],
-                ["resist", "敵方雙防海克斯"],
+                ["giant", translate(locale, "giantHpStacking")],
+                ["heal", translate(locale, "lifestealAugment")],
+                ["shield", translate(locale, "shieldAugment")],
+                ["resist", translate(locale, "resistAugment")],
               ] as const
             ).map(([key, label]) => (
               <button
@@ -912,8 +1019,15 @@ function MatchupPanel({ u }: { u: Ready }) {
           ))}
         </div>
         <span>
-          AD {ad}% / AP {100 - ad}% · 前排 {frontline} · 開戰 {hardEngage} ·
-          切坦 {tankShred} · 等級 {comp.grade}
+          AD {ad}% / AP {100 - ad}
+          {translate(locale, "frontLabel") + " "}
+          {frontline}
+          {" " + translate(locale, "engageLabel") + " "}
+          {hardEngage}
+          {" " + translate(locale, "tankShred") + " "}
+          {tankShred}
+          {" " + translate(locale, "grade") + " "}
+          {comp.grade}
         </span>
       </div>
     );
@@ -923,16 +1037,18 @@ function MatchupPanel({ u }: { u: Ready }) {
       <div className="row spread wrap">
         <h2>
           <Swords />
-          雙方陣容勝率對比
+          {translate(locale, "teamMatchup")}
         </h2>
-        <small>模型推算 · 依版本勝率、陣容結構、425 組連招與雙方克制計算</small>
+        <small>{translate(locale, "estimateBasedOnPatchStatsTeam")}</small>
       </div>
       <div className="row spread matchup-odds">
         <strong>
-          我方 <b>{m.allyWinPct.toFixed(1)}%</b>
+          {translate(locale, "alliesLabel") + " "}
+          <b>{m.allyWinPct.toFixed(1)}%</b>
         </strong>
         <strong>
-          <b>{m.enemyWinPct.toFixed(1)}%</b> 敵方
+          <b>{m.enemyWinPct.toFixed(1)}%</b>
+          {" " + translate(locale, "enemies")}
         </strong>
       </div>
       <div className="match-track">
@@ -944,17 +1060,25 @@ function MatchupPanel({ u }: { u: Ready }) {
       </div>
       <Factors items={m.matchupFactors} />
       <div className="opening">
-        <strong>開局打法提示</strong>
+        <strong>{translate(locale, "openingPlan")}</strong>
         {m.gameplan}
       </div>
     </section>
   );
 }
 const slotLabels = {
-  blue_inner: "藍內",
-  blue_outer: "藍外",
-  red_outer: "紅外",
-  red_inner: "紅內",
+  get blue_inner() {
+    return translate(locale, "blueInner");
+  },
+  get blue_outer() {
+    return translate(locale, "blueOuter");
+  },
+  get red_outer() {
+    return translate(locale, "redOuter");
+  },
+  get red_inner() {
+    return translate(locale, "redInner");
+  },
 };
 export function TimerStrip({
   timers,
@@ -964,15 +1088,21 @@ export function TimerStrip({
   log: (message: string) => void;
 }) {
   return (
-    <section className="map-timers" aria-label="地圖物件計時（兵營 ＆ 補血包）">
+    <section
+      className="map-timers"
+      aria-label={translate(locale, "inhibitorRelicTimers")}
+    >
       <strong>
-        地圖物件計時<small>兵營 ＆ 補血包</small>
+        {translate(locale, "mapTimers")}
+        <small>{translate(locale, "inhibitorsRelics")}</small>
       </strong>
       {timers.inhibs.map((t) => (
         <span key={t.key} className={t.key === "inhib_blue" ? "blue" : "red"}>
-          {t.key === "inhib_blue" ? "藍方兵營" : "紅方兵營"}
+          {t.key === "inhib_blue"
+            ? translate(locale, "blueInhib")
+            : translate(locale, "redInhib")}
           <b className="mono">
-            {t.remaining > 0 ? countdown(t.remaining) : "存活"}
+            {t.remaining > 0 ? countdown(t.remaining) : translate(locale, "up")}
           </b>
         </span>
       ))}
@@ -982,10 +1112,10 @@ export function TimerStrip({
           disabled={t.state === "initial"}
           title={
             t.state === "initial"
-              ? "等待首次生成"
+              ? translate(locale, "notSpawned")
               : t.state === "ready"
-                ? "記錄拾取，開始 92.5 秒倒數"
-                : "清除倒數，標記為就緒"
+                ? translate(locale, "startSTimer")
+                : translate(locale, "resetToReady")
           }
           onClick={() =>
             void invoke("trigger_relic", { slot: t.slot }).catch((e) =>
@@ -995,7 +1125,9 @@ export function TimerStrip({
         >
           {slotLabels[t.slot]}
           <b className="mono">
-            {t.remaining > 0 ? countdown(t.remaining) : "就緒"}
+            {t.remaining > 0
+              ? countdown(t.remaining)
+              : translate(locale, "ready")}
           </b>
         </button>
       ))}
@@ -1011,8 +1143,10 @@ function Live({ u }: { u: Ready }) {
           <Icon data={db.champ[game.id]} size={50} />
           <div>
             <small>
-              {modeName(game.mode)}　·　
-              {game.loading ? "對戰載入中" : "LV " + game.level}
+              {modeName(game.mode)} ·{" "}
+              {game.loading
+                ? translate(locale, "loadingMatch")
+                : "LV " + game.level}
             </small>
             <h2>{db.champ[game.id]?.name}</h2>
           </div>
@@ -1026,16 +1160,21 @@ function Live({ u }: { u: Ready }) {
             </span>
           )}
           <button onClick={() => u.setShop(!u.shop)}>
-            {u.shop ? <Check /> : <ShoppingBag />}商店浮窗
+            {u.shop ? <Check /> : <ShoppingBag />}
+            {translate(locale, "shopHudLabel")}
           </button>
           {u.demo && (
             <>
               <button onClick={u.toggleDemoLife}>
-                {game.dead ? "模擬存活精簡" : "模擬死亡展開"}
+                {game.dead
+                  ? translate(locale, "previewCompact")
+                  : translate(locale, "previewExpanded")}
               </button>
               <button onClick={() => u.setPreview(!u.preview)}>
                 <MonitorPlay />
-                {u.preview ? "收起原生浮窗" : "預覽原生浮窗"}
+                {u.preview
+                  ? translate(locale, "hideOverlays")
+                  : translate(locale, "previewOverlays")}
               </button>
             </>
           )}
@@ -1052,7 +1191,7 @@ function Live({ u }: { u: Ready }) {
           <div className="row spread">
             <h2>
               <Compass />
-              海克斯選卡比較
+              {translate(locale, "compareAugments")}
             </h2>
             <div className="row">
               {u.demo ? (
@@ -1063,19 +1202,24 @@ function Live({ u }: { u: Ready }) {
                       className={u.options.length === n ? "selected" : ""}
                       onClick={() => void u.enter("live", n)}
                     >
-                      {n} 選 1
+                      {translate(locale, "offerChoices", [n])}
                     </button>
                   ))}
                 </>
               ) : (
                 <button onClick={() => void invoke("scan", { light: false })}>
                   <ScanLine />
-                  {u.config.scan_key} 掃描
+                  {u.config.scan_key}
+                  {" " + translate(locale, "scan")}
                 </button>
               )}
-              <button onClick={() => u.labFor(game.id)}>手動選卡</button>
+              <button onClick={() => u.labFor(game.id)}>
+                {translate(locale, "manualPick")}
+              </button>
               {u.options.length > 0 && (
-                <button onClick={u.dismiss}>收起</button>
+                <button onClick={u.dismiss}>
+                  {translate(locale, "collapse")}
+                </button>
               )}
             </div>
           </div>
@@ -1084,8 +1228,9 @@ function Live({ u }: { u: Ready }) {
             <Cards data={u.data} confirm={u.confirm} />
           ) : (
             <p className="muted">
-              等待選卡畫面 · {u.config.scan_key} 可即時掃描，Alt +
-              數字鍵記錄實際選擇。
+              {translate(locale, "waitingForCards") + " "}
+              {u.config.scan_key}
+              {" " + translate(locale, "toScanLogWithAltNumber")}
             </p>
           )}
         </section>
@@ -1096,10 +1241,10 @@ function Live({ u }: { u: Ready }) {
           <div className="row spread">
             <h2>
               <ShoppingBag />
-              即時出裝
+              {translate(locale, "liveBuild")}
             </h2>
             <div className="row">
-              <small>按持有散件計算差額</small>
+              <small>{translate(locale, "costAfterComponents")}</small>
               {!u.config.auto_sync && (
                 <button
                   disabled={
@@ -1111,15 +1256,17 @@ function Live({ u }: { u: Ready }) {
                   onClick={() => void u.act("shop")}
                 >
                   <RefreshCw />
-                  同步商店
+                  {translate(locale, "syncShop")}
                 </button>
               )}
             </div>
           </div>
           {game.mode === "aram" && <PlaystyleSelector u={u} />}
           <small>
-            本局即時出裝請看浮窗
-            {game.mode === "mayhem" ? "（選卡後按 Alt+1–4 記錄以連動）" : ""}
+            {translate(locale, "seeHudForLiveBuild")}
+            {game.mode === "mayhem"
+              ? translate(locale, "logViaAltAfterPicking")
+              : ""}
           </small>
           <Path steps={u.steps.slice(0, 6)} live />
           <Decisions cards={a.build.decisions} />
@@ -1131,7 +1278,7 @@ function Live({ u }: { u: Ready }) {
             ))}
           </div>
           <div className="row wrap">
-            <small>持有物品</small>
+            <small>{translate(locale, "inventory")}</small>
             {game.owned?.map((id, i) => (
               <Icon key={i} data={db.item[id]} size={28} square />
             ))}
@@ -1141,7 +1288,9 @@ function Live({ u }: { u: Ready }) {
         <section className="stack">
           <h2>
             <ShieldCheck />
-            {u.demo && u.shop ? "商店浮窗預覽" : "敵方概況"}
+            {u.demo && u.shop
+              ? translate(locale, "shopPreview")
+              : translate(locale, "enemyOverview")}
           </h2>
           {d && (u.demo && u.shop ? <ShopHUD data={d} /> : <Threat data={d} />)}
           <div className="row">
@@ -1149,7 +1298,9 @@ function Live({ u }: { u: Ready }) {
               <Icon data={db.champ[x.id]} key={i} />
             ))}
           </div>
-          <small>傷害傾向按英雄、裝備、等級及戰績估算</small>
+          <small>
+            {translate(locale, "damageEstimatesUseChampionsItemsLevels")}
+          </small>
         </section>
       </div>
     </div>

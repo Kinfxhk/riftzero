@@ -9,13 +9,19 @@
 [![Modes](https://img.shields.io/badge/Modes-ARAM%20450%20%7C%20Mayhem%202400-1e282d?style=flat-square)](#核心特色)
 [![Stack](https://img.shields.io/badge/Stack-Tauri%202%20%C2%B7%20Rust%20%C2%B7%20React%2019-785a28?style=flat-square)](#從原始碼建置)
 
-**RiftZero v2.10.0** 提供 Windows x64 安裝版與免安裝版。已公開版本請見 [GitHub Releases](https://github.com/Kinfxhk/riftzero/releases)。
+**RiftZero v3.0.0** 提供 Windows x64 安裝版與免安裝版。已公開版本請見 [GitHub Releases](https://github.com/Kinfxhk/riftzero/releases)。
 
 ---
 
 ## 核心特色
 
-### 海克斯選卡與購裝（v2.10.0）
+### 五種語言（v3.0.0）
+
+從頂列或設定選擇繁體中文（預設）、简体中文、English、한국어、日本語。主視窗、三種浮窗與系統匣共用語言設定。英雄、道具、符文、召喚師技能取自 Riot Data Dragon。海克斯採用 CommunityDragon 的 Riot 名稱與說明。離線資料由 `node scripts/riot-locales.mjs` 產生。ARAMGG 統計固定使用 zh-TW，切換語言不會更換樣本。
+
+執行 `pnpm verify:layout` 會建置前端並以 Chromium 檢查五種語言的桌面及浮窗尺寸。可用 `CHROMIUM_PATH` 指定本機 Chromium 執行檔。
+
+### 海克斯選卡與購裝
 - 244 張卡按機制分類，選卡預覽與 81 套自訂流派共用出裝規則。戰爭交響曲解除攻速上限，雙重命中、寶石手鍊和雙響炮各計入 25% 暴擊。
 - 輸出流派已有約 60 技能加速時，優先考慮直傷與穿透。加速按已選海克斯估算，控制與治護英雄等另計。選到一片歌手則優先堆加速，每 10 點提高指定技能 7.5% 傷害。
 - 幻影武器依流派選擇命中裝，見縫插針可配合法術灼燒及坦克獻祭。基本功夫排除大絕裝，溺者贈禮及玻璃大砲排除心之鋼與好戰者。
@@ -72,7 +78,7 @@
 
 ### 4. 海克斯大亂鬥三卡／四卡本機 OCR ＆ 選後路線推演
 - **拔劍吧與射程卡**。近戰化會移除颶風箭，依英雄優先安排死亡之舞、殞落王者之劍或護盾與暴擊裝。配搭射程強化改造、超狙武器或頂狙武器，近戰普攻射程分別達 275、350 或 450。選卡提示會區分強化普攻與固定技能距離。
-- **純本機 WinRT OCR**：無須上傳截圖或額外模型，自動偵測或按 `F8` 辨識三選一／四選一海克斯卡（支援繁體中文、簡體中文、英文多語別名）。
+- **純本機 WinRT OCR**：無須上傳截圖或額外模型，自動偵測或按 `F8` 辨識三選一／四選一海克斯卡（支援繁體中文、簡體中文、英文、韓文、日文多語別名）。
 - **同稀有度 P65 重骰判斷**：嚴格對比相同稀有度且未選過的卡池第 65 百分位，避免銀／金／稜鏡混算誤判；支援實戰三卡組合 `EXODIA` 標示與暴擊溢出／攻速 2.5 上限警示。
 - **每張候選卡獨立推演「選後最優路線」**：每張卡即時預覽選擇後的流派轉換（青色高亮）、前三件核心裝備順序與實戰未來搭檔。
 
@@ -105,10 +111,10 @@
 - **遊戲視窗設定**：請在《英雄聯盟》局內設定 → 影像 → 視窗模式選用 **「無邊框視窗 (Borderless)」**（獨佔全螢幕無法顯示置頂透明浮窗及擷取畫面）
 
 ### 方式 A：安裝版（推薦）
-1. 在 v2.10.0 交付檔案中找到 **`RiftZero_2.10.0_x64-setup.exe`**。
+1. 在 v3.0.0 交付檔案中找到 **`RiftZero_3.0.0_x64-setup.exe`**。
 2. （建議）使用隨附的 `SHA256SUMS.txt`，於 PowerShell 核對雜湊值：
    ```powershell
-   Get-FileHash .\RiftZero_2.10.0_x64-setup.exe -Algorithm SHA256
+   Get-FileHash .\RiftZero_3.0.0_x64-setup.exe -Algorithm SHA256
    ```
 3. 執行安裝程式即可自動建立桌面與開始功能表捷徑（安裝於目前使用者目錄 `%LOCALAPPDATA%\RiftZero`，無需系統管理員權限）。
 
@@ -116,12 +122,12 @@
 > 目前發佈檔尚未購買商業程式碼簽署憑證。若 Windows Defender SmartScreen 顯示「Windows 已保護您的電腦」，確認檔案來自本倉庫 Releases 且 SHA-256 吻合後，點選 **「其他資訊」 → 「仍要執行」** 即可繼續安裝。
 
 ### 方式 B：可攜免安裝版（Portable ZIP）
-1. 在 v2.10.0 交付檔案中找到 **`RiftZero-v2.10.0-Windows-x64.zip`**。
+1. 在 v3.0.0 交付檔案中找到 **`RiftZero-v3.0.0-Windows-x64.zip`**。
 2. 解壓縮至任意資料夾，直接執行 `riftzero.exe`。
 
 ### 前置設定（首次使用只需做一次）
-1. **安裝繁體中文 OCR 語言包（僅海克斯大亂鬥自動辨識需要）**：
-   進入 RiftZero **「設定」** 查看 OCR 診斷狀態；若提示缺少 `zh-TW`，以 **系統管理員身分** 開啟 PowerShell 執行一次並重啟 RiftZero：
+1. **安裝所選語言的 OCR 語言包（僅海克斯大亂鬥自動辨識需要）**：
+   進入 RiftZero **「設定」** 查看 OCR 診斷狀態；若提示缺少語言包（以下以 `zh-TW` 為例，請複製設定頁中的對應指令），以 **系統管理員身分** 開啟 PowerShell 執行一次並重啟 RiftZero：
    ```powershell
    Add-WindowsCapability -Online -Name "Language.OCR~~~zh-TW~0.0.1.0"
    ```

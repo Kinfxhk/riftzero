@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 #[cfg(any(windows, test))]
 mod matcher;
 #[cfg(windows)]
@@ -12,12 +13,12 @@ pub fn sample_minimap_relics(
     None
 }
 #[cfg(not(windows))]
-pub fn diagnostic() -> String {
-    "Windows 專用 · 可使用模擬預覽".into()
+pub fn diagnostic(locale: crate::i18n::Locale) -> String {
+    locale.translate("Windows 專用 · 可使用模擬預覽").into()
 }
 #[cfg(not(windows))]
 pub fn scan(_: &serde_json::Value, _: bool) -> Result<serde_json::Value, String> {
-    Err("僅 Windows 支援螢幕辨識".into())
+    Err(tr("僅 Windows 支援螢幕辨識").into())
 }
 #[cfg(not(windows))]
 pub fn viewport() -> Option<(i32, i32, u32, u32)> {
@@ -47,7 +48,7 @@ impl Instance {
         let guard = Self(raw);
         anyhow::ensure!(
             unsafe { GetLastError() } != ERROR_ALREADY_EXISTS,
-            "RiftZero 已在執行"
+            tr("RiftZero 已在執行")
         );
         Ok(guard)
     }
