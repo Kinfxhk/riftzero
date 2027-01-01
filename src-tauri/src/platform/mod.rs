@@ -5,6 +5,13 @@ mod ocr_win;
 #[cfg(windows)]
 pub use ocr_win::*;
 #[cfg(not(windows))]
+pub fn sample_minimap_relics(
+    _: crate::desktop::HudLayout,
+    _: &[(f64, f64); 4],
+) -> Option<[crate::timers::RelicSample; 4]> {
+    None
+}
+#[cfg(not(windows))]
 pub fn diagnostic() -> String {
     "Windows 專用 · 可使用模擬預覽".into()
 }

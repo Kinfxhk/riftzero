@@ -3,10 +3,16 @@ import { afterEach, beforeEach, it, expect, vi } from "vitest";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { invoke } from "@tauri-apps/api/core";
-import { PlaystyleSelector, Hero, Work } from "./work";
-import { LazyExplorer, StyleSettings } from "./pages";
+import { TimerStrip, PlaystyleSelector, Hero, Work } from "./work";
+import { MinimapHUD } from "./visuals";
+import { Settings, LazyExplorer, StyleSettings } from "./pages";
 import { useRift, type Ready } from "./useRift";
-import { selectDemo, type StyleHealth, type StyleId } from "./domain";
+import {
+  selectDemo,
+  type MapTimers,
+  type StyleHealth,
+  type StyleId,
+} from "./domain";
 import seed from "../src-tauri/snapshot.json";
 import catalog from "../src-tauri/src/advisor/offmeta.json";
 vi.mock("@tauri-apps/api/event", () => ({ listen: async () => () => {} }));
@@ -485,4 +491,193 @@ it("clicking a demo bench swap recomputes the roster locally without an LCU acti
   expect(vi.mocked(invoke).mock.calls.some(([cmd]) => cmd === "action")).toBe(
     false,
   );
+});
+
+const timers: MapTimers = {
+  minimapScale: 1,
+  flipLeft: false,
+  inhibs: [
+    { key: "inhib_blue", u: 0.245, v: 0.755, state: "alive", remaining: 0 },
+    {
+      key: "inhib_red",
+      u: 0.76,
+      v: 0.255,
+      state: "respawning",
+      remaining: 14.1,
+    },
+  ],
+  relics: [
+    {
+      key: "relic_blue_inner",
+      slot: "blue_inner",
+      u: 0.382,
+      v: 0.695,
+      state: "initial",
+      remaining: 45,
+    },
+    {
+      key: "relic_blue_outer",
+      slot: "blue_outer",
+      u: 0.485,
+      v: 0.61,
+      state: "ready",
+      remaining: 0,
+    },
+    {
+      key: "relic_red_outer",
+      slot: "red_outer",
+      u: 0.56,
+      v: 0.545,
+      state: "respawning",
+      remaining: 92.5,
+    },
+    {
+      key: "relic_red_inner",
+      slot: "red_inner",
+      u: 0.695,
+      v: 0.382,
+      state: "respawning",
+      remaining: 9,
+    },
+  ],
+};
+
+it("renders active minimap badges only, with independent imminent colors and exact coordinates", async () => {
+  await render(<MinimapHUD data={timers} />);
+  expect(node.querySelectorAll("g")).toHaveLength(4);
+  expect(node.querySelector('[data-key="inhib_blue"]')).toBeNull();
+  expect(node.querySelector('[data-key="relic_blue_outer"]')).toBeNull();
+  expect(node.querySelector('[data-phase="critical"]')?.textContent).toBe(
+    "0:15",
+  );
+  expect(node.querySelector('[data-phase="imminent"]')?.textContent).toBe(
+    "0:09",
+  );
+  expect(
+    node
+      .querySelector('[data-key="relic_red_outer"]')
+      ?.getAttribute("transform"),
+  ).toBe("translate(560 545)");
+  expect(node.textContent).toContain("1:33");
+  const data = {
+    ...timers,
+    inhibs: timers.inhibs.map((t, i) => ({
+      ...t,
+      state: "respawning" as const,
+      remaining: i ? 15 : 30,
+    })),
+  };
+  await render(<MinimapHUD data={data} />);
+  expect(node.querySelector('[data-phase="warning"]')?.textContent).toBe(
+    "0:15",
+  );
+  expect(
+    node.querySelector('[data-key="inhib_blue"]')?.getAttribute("data-phase"),
+  ).toBe("normal");
+  const rects = Array.from(node.querySelectorAll("g")).map((g) => {
+    const [x, y] = g
+      .getAttribute("transform")!
+      .match(/[\d.]+/g)!
+      .map(Number);
+    const r = g.querySelector("rect")!;
+    return {
+      x,
+      y,
+      w: Number(r.getAttribute("width")),
+      h: Number(r.getAttribute("height")),
+    };
+  });
+  for (const [i, a] of rects.entries())
+    for (const b of rects.slice(i + 1)) {
+      expect(
+        Math.abs(a.x - b.x) > (a.w + b.w) / 2 ||
+          Math.abs(a.y - b.y) > (a.h + b.h) / 2,
+      ).toBe(true);
+    }
+});
+it("keeps all six objectives on desktop and sends manual pickups and clears by slot", async () => {
+  vi.mocked(invoke).mockResolvedValue(undefined);
+  await render(<TimerStrip timers={timers} log={vi.fn()} />);
+  expect(node.textContent).toContain("存活");
+  expect(node.textContent).toContain("就緒");
+  expect(node.textContent).toContain("1:33");
+  expect(node.querySelectorAll("button")).toHaveLength(4);
+  expect(button("藍內").disabled).toBe(true);
+  click("藍外");
+  click("紅內");
+  expect(invoke).toHaveBeenNthCalledWith(1, "trigger_relic", {
+    slot: "blue_outer",
+  });
+  expect(invoke).toHaveBeenNthCalledWith(2, "trigger_relic", {
+    slot: "red_inner",
+  });
+});
+it("saves minimap position, timer toggle and keyboard scale adjustments", async () => {
+  const u = state();
+  u.frame = selectDemo;
+  u.logs = [];
+  Object.assign(u.config, {
+    minimap_flip: "auto",
+    minimap_timers: true,
+    minimap_scale_override: 1.25,
+    overlay_scale: 1,
+  });
+  await render(<Settings u={u} />);
+  const toggle = node.querySelector<HTMLButtonElement>(
+    '[aria-label="小地圖計時浮窗（兵營＋補血包）"]',
+  )!;
+  expect(toggle.getAttribute("aria-checked")).toBe("true");
+  act(() => toggle.click());
+  expect(u.update).toHaveBeenCalledWith({ minimap_timers: false });
+  click("左下");
+  expect(u.update).toHaveBeenCalledWith({ minimap_flip: "left" });
+  const range = node.querySelector<HTMLInputElement>('input[type="range"]')!;
+  expect([range.min, range.max, range.value]).toEqual(["0.6", "3", "1.25"]);
+  act(() => {
+    range.value = "1.75";
+    range.dispatchEvent(
+      new KeyboardEvent("keyup", { bubbles: true, key: "ArrowRight" }),
+    );
+  });
+  expect(u.update).toHaveBeenCalledWith({ minimap_scale_override: 1.75 });
+  click("自動讀取遊戲設定");
+  expect(u.update).toHaveBeenCalledWith({ minimap_scale_override: 0 });
+});
+
+it("routes live timers to a click-through overlay, then hides it independently of the desktop", async () => {
+  const data = state();
+  vi.mocked(invoke).mockImplementation(async (cmd) => {
+    if (cmd === "bootstrap")
+      return {
+        config: { ...data.config, minimap_timers: true, shop_hud: false },
+        frame: { ...data.game, phase: "live", timers },
+        offmetaIndex: catalog,
+      };
+    if (cmd === "catalog") return seed.db;
+    if (cmd === "detail") return seed.details[22];
+    if (cmd === "evaluate")
+      return { ...data.analysis, build: { path: [3032], notes: [] } };
+    return {};
+  });
+  let u!: Ready;
+  function View() {
+    u = useRift() as Ready;
+    return u.game.timers ? (
+      <TimerStrip timers={u.game.timers} log={u.log} />
+    ) : null;
+  }
+  await render(<View />);
+  const sent = () =>
+    vi
+      .mocked(invoke)
+      .mock.calls.filter(
+        ([cmd, args]) =>
+          cmd === "hud" &&
+          (args as { label: string }).label === "overlay-minimap",
+      )
+      .at(-1)?.[1];
+  expect(sent()).toMatchObject({ interactive: false, payload: timers });
+  await act(async () => u.update({ minimap_timers: false }));
+  expect(sent()).toMatchObject({ interactive: false, payload: null });
+  expect(node.textContent).toContain("就緒");
 });

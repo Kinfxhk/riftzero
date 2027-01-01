@@ -78,12 +78,48 @@ pub fn compute_augment_layout(v: Viewport, dpi: f64, scale: f64) -> HudLayout {
     HudLayout::physical(v.x + ((v.w - w) / 2) as i32, v.y + dy as i32, w, h).at_dpi(dpi, None)
 }
 
+pub fn compute_minimap_layout(
+    v: Viewport,
+    dpi: f64,
+    minimap_scale: f64,
+    flip_left: bool,
+) -> HudLayout {
+    let (vw, vh) = (v.w as f64, v.h as f64);
+    let margin = (vh * 0.0115).round();
+    let ratio = 0.190 + 0.052 * minimap_scale.clamp(0., 3.5);
+    let side = (vh * ratio.clamp(0.16, 0.48)).min(vw * 0.38).round();
+    let x = if flip_left {
+        margin
+    } else {
+        vw - margin - side
+    };
+    HudLayout::physical(
+        v.x + x as i32,
+        v.y + (vh - margin - side) as i32,
+        side as u32,
+        side as u32,
+    )
+    .at_dpi(dpi, None)
+}
+
 pub fn compute_shop_layout(
     v: Viewport,
     dpi: f64,
     scale: f64,
     anchor: &str,
     collapsed: bool,
+) -> HudLayout {
+    // Reserve the largest map until live preferences are available.
+    shop_with_map(v, dpi, scale, anchor, collapsed, 3.5)
+}
+
+fn shop_with_map(
+    v: Viewport,
+    dpi: f64,
+    scale: f64,
+    anchor: &str,
+    collapsed: bool,
+    map_scale: f64,
 ) -> HudLayout {
     let (vw, vh) = (v.w as f64, v.h as f64);
     let s = vh / 1080. * scale.clamp(0.85, 1.15);
@@ -114,8 +150,12 @@ pub fn compute_shop_layout(
     if anchor == "bottom_hud" {
         // Pocket between the bottom-center item/gold HUD and bottom-right minimap controls.
         let gap_left = (vw * 0.5 + vh * 0.352).ceil();
-        let gap_right = (vw - vh * 0.304).floor();
-        let gap_w = (gap_right - gap_left).max(120.);
+        let map = compute_minimap_layout(v, dpi, map_scale, false);
+        let gap_right = ((map.x - v.x) as f64 - (vh * 0.006).ceil()).min((vw - vh * 0.304).floor());
+        let gap_w = gap_right - gap_left;
+        if gap_w < 96. {
+            return compute_shop_layout(v, dpi, scale, "top_left", collapsed);
+        }
         let bottom_pad = (vh * 0.010).ceil();
         let (mut w, mut h) = if collapsed {
             (
@@ -297,7 +337,8 @@ pub fn offer_keys(app: &App, key: &str, old: usize, new: usize) {
 pub async fn hud(app: App, label: String, payload: V, interactive: bool) -> Result<(), String> {
     let st = app.state::<Shared>();
     let is_cards = label == "overlay-augment";
-    if !is_cards && label != "overlay-shop" {
+    let is_map = label == "overlay-minimap";
+    if !is_cards && !is_map && label != "overlay-shop" {
         return Err("未知視窗".into());
     }
     let win = app.get_webview_window(&label).ok_or("找不到浮窗")?;
@@ -329,17 +370,37 @@ pub async fn hud(app: App, label: String, payload: V, interactive: bool) -> Resu
     let viewport = Viewport { x, y, w, h };
     let cfg = st.config.read().await.clone();
     let collapsed = !is_cards && payload["collapsed"] == true;
-    let anchor = cfg.overlay_anchor.as_str();
+    let map = if is_map {
+        &payload
+    } else {
+        &payload["minimap"]
+    };
+    let flip = map["flipLeft"] == true;
+    let map_scale = map["minimapScale"].as_f64().unwrap_or(1.);
+    let anchor = if flip && cfg.overlay_anchor == "bottom_left" {
+        "bottom_hud"
+    } else {
+        cfg.overlay_anchor.as_str()
+    };
     let scale = cfg.overlay_scale;
     let rect_key = format!("{label}_rect");
-    let rect = json!([x, y, w, h, collapsed, anchor, scale]);
+    let rect = json!([x, y, w, h, collapsed, anchor, scale, map_scale, flip]);
     let previous = &hud[&rect_key];
     let mut dpi = win.scale_factor().unwrap_or(1.);
     let changed = was_hidden || previous["rect"] != rect || previous["dpi"] != dpi;
     let mut layout = if is_cards {
         compute_augment_layout(viewport, dpi, scale)
+    } else if is_map {
+        compute_minimap_layout(viewport, dpi, map_scale, flip)
     } else {
-        compute_shop_layout(viewport, dpi, scale, anchor, collapsed)
+        shop_with_map(
+            viewport,
+            dpi,
+            scale,
+            anchor,
+            collapsed,
+            if flip { 1. } else { map_scale },
+        )
     };
     if changed {
         // Move first: WebView2 adopts the destination monitor's DPI on move.
@@ -348,7 +409,7 @@ pub async fn hud(app: App, label: String, payload: V, interactive: bool) -> Resu
         dpi = win.scale_factor().unwrap_or(dpi);
         layout = layout.at_dpi(
             dpi,
-            (!is_cards).then_some((collapsed, anchor == "bottom_hud")),
+            (!is_cards && !is_map).then_some((collapsed, anchor == "bottom_hud")),
         );
         win.set_size(PhysicalSize::new(layout.w, layout.h))
             .map_err(|e| e.to_string())?;
@@ -404,6 +465,56 @@ mod tests {
         (3840, 2160, 2.),
         (3440, 1440, 1.),
     ];
+    #[test]
+    fn minimap_and_shop_do_not_intersect() {
+        for (w, h, dpi) in MATRIX {
+            let v = Viewport {
+                x: -3840,
+                y: -300,
+                w,
+                h,
+            };
+            for scale in [0., 0.5, 0.85, 1., 2., 3., 3.5] {
+                for left in [false, true] {
+                    let m = compute_minimap_layout(v, dpi, scale, left);
+                    assert_eq!(m.w, m.h);
+                    assert_eq!(m.css_w, m.w as f64 / dpi);
+                    assert_eq!(m.w, (h as f64 * (0.190 + 0.052 * scale)).round() as u32);
+                    let margin = (h as f64 * 0.0115).round() as i32;
+                    assert_eq!(m.y + m.h as i32, v.y + h as i32 - margin);
+                    assert_eq!(
+                        m.x - v.x,
+                        if left {
+                            margin
+                        } else {
+                            (w - m.w) as i32 - margin
+                        }
+                    );
+                    for size in [0.85, 1., 1.15] {
+                        for collapsed in [false, true] {
+                            for shop in [
+                                compute_shop_layout(v, dpi, size, "bottom_hud", collapsed),
+                                shop_with_map(
+                                    v,
+                                    dpi,
+                                    size,
+                                    "bottom_hud",
+                                    collapsed,
+                                    if left { 1. } else { scale },
+                                ),
+                            ] {
+                                assert!(
+                                    shop.x + shop.w as i32 <= m.x || m.x + m.w as i32 <= shop.x,
+                                    "{m:?} {shop:?}"
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     #[test]
     fn crown_strip() {
         for (w, h, dpi) in MATRIX {

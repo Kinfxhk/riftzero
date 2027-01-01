@@ -17,6 +17,10 @@ fn key(a: &V) -> String {
         .trim_start_matches("ARAM_")
         .to_ascii_lowercase();
     match (n(&a["id"]), k.as_str()) {
+        (1134, _) => "drawyoursword".into(),
+        (1115, _) => "scopiestweapons".into(),
+        (1071, _) => "scopierweapons".into(),
+        (1170, _) => "scopedweapons".into(),
         (3049, _) | (_, "armoredimpact") => "armorcrash".into(),
         (1353, _) => "tankengine".into(),
         (1041, _) => "goliath".into(),
@@ -50,6 +54,13 @@ fn crit(a: &V, ap: f64) -> f64 {
             .unwrap_or(ratio)
 }
 fn family(a: &V, b: &V) -> Option<&'static str> {
+    // The explicit range partnership replaces the generic basic-attack bonus.
+    if matches!(
+        (n(&a["id"]), n(&b["id"])),
+        (1134, 1115 | 1071 | 1170) | (1115 | 1071 | 1170, 1134)
+    ) {
+        return None;
+    }
     let bits = n(&a["mech"]["tags"]) & n(&b["mech"]["tags"]);
     for (bit, name) in [
         (64, "雪球開戰"),
@@ -123,6 +134,49 @@ fn generic_synergy(a: &V, picks: &[&V], notes: &mut Vec<String>) -> f64 {
             points
         })
         .sum()
+}
+
+// (melee range, synergy points), in increasing rarity.
+fn scope_bonus(k: &str) -> Option<(u64, u8)> {
+    match k {
+        "scopedweapons" => Some((75, 6)),
+        "scopierweapons" => Some((150, 10)),
+        "scopiestweapons" => Some((250, 14)),
+        _ => None,
+    }
+}
+fn sword_note(cid: u64) -> Option<&'static str> {
+    Some(match cid {
+        360 => "貼臉爆發吃滿近戰死舞 30%＋免費吸血",
+        51 => "650 滿檔雙倍屬性＋夾子爆頭維持 1300 射程",
+        523 => "斷魄近身吸血，折鏡貼身加快回收飛輪",
+        81 => "Q 維持 1200 射程並吃近戰特效",
+        42 => "飛彈保留遠距消耗，近身 E 接普攻吃高物攻",
+        104 => "貼臉散彈爆發吃滿近戰死舞 30%＋免費吸血",
+        110 => "Q 保留遠距消耗，近戰殞落 9% 配合普攻疊層",
+        6 => "W 維持固定 350 射程＋解鎖近戰死舞／血手",
+        119 => "接斧強化普攻吃高物攻與吸血，貼身換血",
+        29 => "R 仍額外 +300 射程，開大後再現身輸出",
+        4 => "遠程風箏／黃牌失靈 · 拔劍風險極高",
+        96 => "W 輸出距離縮短，失去遠程風箏空間 · 拔劍風險極高",
+        429 => "跳躍風箏空間受限 · 拔劍風險極高",
+        145 => "普攻疊電漿需貼身，難以安全風箏 · 拔劍風險極高",
+        _ => return None,
+    })
+}
+fn melee_note(cid: u64) -> Option<(&'static str, bool)> {
+    let note = match cid {
+        23 => "質變射程 · 大招 5 秒無法被風箏，暴擊無限刷 E",
+        48 => "質變射程 · Q 強化普攻隨射程延伸，站樁啃咬",
+        75 => "質變射程 · Q 汲魂痛擊隨射程延伸（最高 425–650）",
+        164 => "質變射程 · Q2 真傷隨射程延伸，遠距安全換血",
+        904 => "質變射程 · 近戰普攻型輸出核心，拉滿輸出空間",
+        157 | 777 | 82 | 875 | 895 | 234 | 122 | 56 => {
+            return Some(("技能距離不隨普攻延伸 · 實戰偏向娛樂", true));
+        }
+        _ => return None,
+    };
+    Some((note, false))
 }
 
 #[derive(Clone)]
@@ -425,9 +479,63 @@ impl<'a> Context<'a> {
                 notes.insert(0, note.into());
             }
         }
+        let cid = n(&self.champ["id"]);
+        let sword = k == "drawyoursword";
+        let scope = scope_bonus(&k);
+        let mut sword_combo = false;
+        if sword || scope.is_some() {
+            let range = f(&self.champ["range"]);
+            if sword {
+                let mult = 1. + ((range - 500.) / 150.).clamp(0., 1.);
+                notes.insert(
+                    0,
+                    format!(
+                        "近戰 200 射程 · 物攻／生命 +{:.0}% · 攻速／跑速／吸血 +{:.0}%",
+                        24. * mult,
+                        20. * mult
+                    ),
+                );
+                if let Some(note) = sword_note(cid) {
+                    notes.insert(0, note.into());
+                }
+            } else if range > 0.
+                && range <= 300.
+                && let Some((note, trap)) = melee_note(cid)
+            {
+                notes.insert(0, note.into());
+                if trap
+                    && (n(&st["games"]) == 0
+                        || !st["winRate"].is_number()
+                        || self.det["mayhemOffline"] == true
+                        || self.det["offline"] == true)
+                {
+                    score -= 4.;
+                }
+            }
+            let scopes = self.picks.iter().filter_map(|p| scope_bonus(&key(p)));
+            // When picking the sword last, count each range increase but award
+            // only the strongest partnership once.
+            let bonus = if sword {
+                scopes.clone().map(|(_, pts)| pts).max()
+            } else if self.picks.iter().any(|p| key(p) == "drawyoursword") {
+                scope.map(|(_, pts)| pts)
+            } else {
+                None
+            };
+            if let Some(pts) = bonus {
+                let distance = 200 + scopes.chain(scope).map(|(r, _)| r).sum::<u64>();
+                sword_combo = true;
+                synergy = true;
+                score += f64::from(pts);
+                notes.insert(
+                    0,
+                    format!("拔劍＋射程聯動 · 保留滿額近戰加成且恢復射程（{distance}）"),
+                );
+            }
+        }
         let tier = if conflict.is_some() {
             "避雷"
-        } else if trio.is_some() {
+        } else if sword_combo || trio.is_some() {
             "EXODIA"
         } else if score >= 80. {
             "S+"
@@ -634,6 +742,104 @@ mod tests {
         let data = crate::snapshot();
         analyze(&data["db"], &data["details"]["222"], &p)
     }
+    #[test]
+    fn sword_pivots_by_class_and_preserves_openers() {
+        for (cid, expected) in [
+            (360, vec![6333, 6692, 3053]),
+            (6, vec![6333, 6610, 3748, 3053]),
+            (81, vec![6333, 6610, 3748]),
+            (104, vec![6333, 6610, 3748]),
+            (110, vec![3153, 6333, 6672]),
+            (29, vec![3153, 6333, 6672]),
+            (51, vec![6333, 6673, 3031, 3072]),
+            (523, vec![6333, 6673, 3031, 3072]),
+        ] {
+            let db = &crate::snapshot()["db"];
+            let det = json!({"id":cid,"aram":{"core":[3032,3085,3031]},"mayhem":{"core":[3032,3085,3031]}});
+            let a = analyze(db, &det, &json!({"picked":[1134],"style":"crit"}));
+            let path = ids(&a["build"]["path"]);
+            assert_eq!(path.first(), Some(&3032), "{cid} {path:?}");
+            assert!(path[1..].starts_with(&expected), "{cid} {path:?}");
+            assert!(!path.contains(&3085));
+            assert!(s(&a["build"]["notes"][0]).contains("移除颶風箭"));
+            let normal = analyze(db, &det, &json!({"mode":"aram","picked":[1134]}));
+            assert!(ids(&normal["build"]["path"]).contains(&3085));
+        }
+    }
+
+    #[test]
+    fn sword_range_exodia_both_orders_and_all_tiers() {
+        let db = &crate::snapshot()["db"];
+        let det = json!({"id":51});
+        for (scope, range, bonus) in [(1115, "450", 14.), (1071, "350", 10.), (1170, "275", 6.)] {
+            for (picked, offer) in [(scope, 1134), (1134, scope)] {
+                let card = &db["aug"][offer.to_string()];
+                let base = Context::new(db, &det, &json!({})).score(card);
+                let paired = Context::new(db, &det, &json!({"picked":[picked]})).score(card);
+                assert_eq!(paired["tier"], "EXODIA");
+                assert_eq!(paired["synergy"], true);
+                assert!(paired["trio"].is_null());
+                assert!(s(&paired["notes"][0]).contains("拔劍＋射程聯動"));
+                assert!(s(&paired["notes"][0]).contains(range));
+                assert_eq!(f(&paired["score"]) - f(&base["score"]), bonus);
+            }
+        }
+    }
+
+    #[test]
+    fn sword_tactical_notes_and_risks() {
+        let db = &crate::snapshot()["db"];
+        for (cid, hint) in [
+            (360, "30%"),
+            (51, "1300"),
+            (523, "飛輪"),
+            (81, "1200"),
+            (42, "飛彈"),
+            (104, "散彈"),
+            (110, "9%"),
+            (6, "350"),
+            (119, "接斧"),
+            (29, "+300"),
+            (4, "黃牌"),
+            (96, "風險極高"),
+            (429, "風險極高"),
+            (145, "風險極高"),
+        ] {
+            let det = json!({"id":cid});
+            let c = Context::new(db, &det, &json!({})).score(&db["aug"]["1134"]);
+            assert!(s(&c["notes"][0]).contains(hint), "{cid} {c}");
+            if cid == 51 {
+                assert!(s(&c["notes"][1]).contains("48%"));
+                assert!(s(&c["notes"][1]).contains("40%"));
+            }
+        }
+    }
+
+    #[test]
+    fn melee_range_breakpoints_and_offline_traps() {
+        let db = &crate::snapshot()["db"];
+        for cid in [
+            23, 48, 904, 75, 164, 157, 777, 82, 875, 895, 234, 122, 56, 51,
+        ] {
+            for id in ["1115", "1071", "1170"] {
+                let det = json!({"id":cid,"stats":{id:{"games":1000,"winRate":0.5}}});
+                let mut offline = det.clone();
+                offline["mayhemOffline"] = json!(true);
+                let score = |d| Context::new(db, d, &json!({})).score(&db["aug"][id]);
+                let live = score(&det);
+                let note = s(&live["notes"][0]);
+                match cid {
+                    51 => assert!(!note.contains("質變射程") && !note.contains("技能距離")),
+                    23 | 48 | 904 | 75 | 164 => assert!(note.contains("質變射程")),
+                    _ => {
+                        assert!(note.contains("技能距離不隨普攻延伸"));
+                        assert_eq!(f(&live["score"]) - f(&score(&offline)["score"]), 4.);
+                    }
+                }
+            }
+        }
+    }
+
     #[test]
     fn real_trio_preserves_order() {
         let v = run(json!({"picked":[1071],"offer":[1047,1081,1225,1002],"crit":1.0}));

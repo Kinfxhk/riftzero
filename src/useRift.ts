@@ -558,6 +558,10 @@ export function useRift() {
     visible && shop && state !== "hidden" && cached
       ? {
           ...cached,
+          minimap: game.timers && {
+            flipLeft: game.timers.flipLeft,
+            minimapScale: game.timers.minimapScale,
+          },
           // A cached build must never keep an expired decision alive.
           decisionCallout,
           updateVersion: updateAlert?.latest,
@@ -571,6 +575,15 @@ export function useRift() {
       : null;
   useHud("overlay-augment", hudCards, config, interactive, log);
   useHud("overlay-shop", hudShop, config, false, log);
+  const timers = game.timers;
+  const hudMap =
+    visible &&
+    config?.minimap_timers &&
+    timers &&
+    [...timers.inhibs, ...timers.relics].some((t) => t.remaining > 0)
+      ? timers
+      : null;
+  useHud("overlay-minimap", hudMap, config, false, log);
   // The backend owns initial champ-select sync. Resync the build only after the
   // matching evaluation has arrived, never from a different hero or an offline lab.
   const syncKey = JSON.stringify([

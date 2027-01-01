@@ -9,6 +9,7 @@ mod lcu;
 mod lockfile;
 mod platform;
 mod store;
+mod timers;
 mod updates;
 use data::*;
 use desktop::*;
@@ -67,6 +68,7 @@ struct Shared {
     explorer: tokio::sync::watch::Sender<String>,
     workers: tokio::sync::Semaphore,
     frame: RwLock<V>,
+    timers: Mutex<timers::Timers>,
     // Serialize writes and retain manual overrides until the selection changes.
     writes: Mutex<engine::ManualWrites>,
     demo: AtomicBool,
@@ -391,6 +393,7 @@ fn main() {
         explorer: tokio::sync::watch::channel(String::new()).0,
         workers: tokio::sync::Semaphore::new(2),
         local,
+        timers: Default::default(),
         frame: RwLock::new(json!({"phase":"idle","id":0,"mode":"mayhem"})),
         demo: AtomicBool::new(false),
         writes: Default::default(),
@@ -537,6 +540,7 @@ fn main() {
             evaluate,
             team_plan,
             action,
+            engine::trigger_relic,
             save,
             demo,
             export_log,

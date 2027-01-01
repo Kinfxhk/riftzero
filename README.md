@@ -4,12 +4,12 @@
 >
 > 即時推算選角換人後的整隊勝率，載入時比較雙方 5v5 陣容，依版本表現推薦流派、按英雄與模式釘選個人預設、自動切換遊戲內商店分頁、81 套 Wiki 覆核冷門黑科技流派、425 組量化隊伍技能連招與時間軸、本機 WinRT OCR 海克斯選卡推演，以及針對 720p～4K 精調的零遮擋 Hextech 浮窗。
 
-[![Latest Release](https://img.shields.io/github/v/release/Kinfxhk/riftzero?label=Release&color=c8aa6e&style=flat-square)](https://github.com/Kinfxhk/riftzero/releases/tag/v2.8.0)
+[![Latest Release](https://img.shields.io/github/v/release/Kinfxhk/riftzero?label=Release&color=c8aa6e&style=flat-square)](https://github.com/Kinfxhk/riftzero/releases)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0ac8b9?style=flat-square)](#快速安裝指南)
 [![Modes](https://img.shields.io/badge/Modes-ARAM%20450%20%7C%20Mayhem%202400-1e282d?style=flat-square)](#核心特色)
 [![Stack](https://img.shields.io/badge/Stack-Tauri%202%20%C2%B7%20Rust%20%C2%B7%20React%2019-785a28?style=flat-square)](#從原始碼建置)
 
-**立即下載最新版本**：前往 [GitHub Releases (`v2.8.0`)](https://github.com/Kinfxhk/riftzero/releases/tag/v2.8.0) 取得 Windows 安裝檔或免安裝可攜版。
+**RiftZero v2.9.0** 提供 Windows x64 安裝版與免安裝版。已公開版本請見 [GitHub Releases](https://github.com/Kinfxhk/riftzero/releases)。
 
 ---
 
@@ -66,17 +66,20 @@
 - 桌面保留決策詳情。商店只在展開時顯示單行限時提示，與更新提示共用一行。提示按時間、等級和裝備推算，並不代表已偵測到實際綁定、變身或進化。程式不會代為執行。
 
 ### 4. 海克斯大亂鬥三卡／四卡本機 OCR ＆ 選後路線推演
+- **拔劍吧與射程卡**。近戰化會移除颶風箭，依英雄優先安排死亡之舞、殞落王者之劍或護盾與暴擊裝。配搭射程強化改造、超狙武器或頂狙武器，近戰普攻射程分別達 275、350 或 450。選卡提示會區分強化普攻與固定技能距離。
 - **純本機 WinRT OCR**：無須上傳截圖或額外模型，自動偵測或按 `F8` 辨識三選一／四選一海克斯卡（支援繁體中文、簡體中文、英文多語別名）。
 - **同稀有度 P65 重骰判斷**：嚴格對比相同稀有度且未選過的卡池第 65 百分位，避免銀／金／稜鏡混算誤判；支援實戰三卡組合 `EXODIA` 標示與暴擊溢出／攻速 2.5 上限警示。
 - **每張候選卡獨立推演「選後最優路線」**：每張卡即時預覽選擇後的流派轉換（青色高亮）、前三件核心裝備順序與實戰未來搭檔。
 
 ### 5. 零遮擋 ARAM 智能浮窗 ＆ 720p / 1080p / 2K / 4K / 21:9 自適應
+- **小地圖物件倒數**。雙方兵營按 Live Client 事件計算 300 秒。外側補血包於 1:45、內側於 2:30 首次生成。Windows 前景遊戲的小地圖經 GDI 縮放為 256×256，在四個位置檢查綠色十字與角色遮擋。拾取後估算 92.5 秒，偵測可能受遮擋或配色影響。在對戰頁點擊補血包可開始或清除倒數。
+- **小地圖設定**。預設從 `PersistedSettings.json` 或 `game.cfg` 唯讀取得位置和縮放，可改用左下、右下及 0.6–3.0 倍手動微調。浮窗只顯示倒數，關閉後停止小地圖取樣，桌面仍可手動計時。
 - **ARAM 智慧雙態出裝浮窗**：
   - **存活打團中（45 秒後）**：自動收折成超薄半透明 **Hextech 微型條（佔畫面 `< 1%`）**，停靠於嚎哭深淵左上深淵空域（避開敵方目標框、斜向橋面與左下聊天室），一眼掌握下一件裝與差額。
   - **開局 45 秒內／死亡回泉／按 `Alt+B`**：自動展開三段式橫向出裝面板，無捲軸、不擋操作。
   - 支援於「設定」切換 **智慧折疊／僅購裝時／固定精簡／固定展開**、**停靠安全區（左上／右上／左中／左下／右下縫隙）**、**縮放 (`85%/100%/115%`)** 及 **不透明度 (`75%/88%/100%`)**，並附即時安全區示意圖。
 - **海克斯頂冠標牌 (Crown Plate)**：嚴格定位於遊戲卡片正上方 `y = 1.2% ~ 17.4%`，底部黃銅指標對準每張卡，**0px 遮擋遊戲卡面與圖示**，預設點擊穿透。
-- **全解析度與高 DPI 銳利適配**：通過 **720p、1080p、2K、4K、3440×1440** × **100%–200% DPI** 共 12 組幾何防重疊測試與 252 項渲染核對；主視窗啟動時亦自動依螢幕工作區縮放置中。
+- **全解析度與高 DPI 銳利適配**：通過 **720p、1080p、2K、4K、3440×1440** × **100%–200% DPI** 共 12 組幾何防重疊測試；主視窗啟動時亦自動依螢幕工作區縮放置中。
 - **純粹 LoL Hextech 視覺**：提供深藍黃銅與淺色羊皮紙雙主題，零廣告、零彈窗干擾。
 
 | 遊戲解析度 | 海克斯頂冠位置 & 尺寸 (物理 px) | 存活微型條 (`< 1%`) | 死亡／開局展開面板 |
@@ -97,10 +100,10 @@
 - **遊戲視窗設定**：請在《英雄聯盟》局內設定 → 影像 → 視窗模式選用 **「無邊框視窗 (Borderless)」**（獨佔全螢幕無法顯示置頂透明浮窗及擷取畫面）
 
 ### 方式 A：安裝版（推薦）
-1. 前往 [Releases 最新版本](https://github.com/Kinfxhk/riftzero/releases/tag/v2.8.0) 下載 **`RiftZero_2.8.0_x64-setup.exe`**。
-2. （建議）下載同頁的 `SHA256SUMS.txt`，於 PowerShell 核對雜湊值：
+1. 在 v2.9.0 交付檔案中找到 **`RiftZero_2.9.0_x64-setup.exe`**。
+2. （建議）使用隨附的 `SHA256SUMS.txt`，於 PowerShell 核對雜湊值：
    ```powershell
-   Get-FileHash .\RiftZero_2.8.0_x64-setup.exe -Algorithm SHA256
+   Get-FileHash .\RiftZero_2.9.0_x64-setup.exe -Algorithm SHA256
    ```
 3. 執行安裝程式即可自動建立桌面與開始功能表捷徑（安裝於目前使用者目錄 `%LOCALAPPDATA%\RiftZero`，無需系統管理員權限）。
 
@@ -108,7 +111,7 @@
 > 目前發佈檔尚未購買商業程式碼簽署憑證。若 Windows Defender SmartScreen 顯示「Windows 已保護您的電腦」，確認檔案來自本倉庫 Releases 且 SHA-256 吻合後，點選 **「其他資訊」 → 「仍要執行」** 即可繼續安裝。
 
 ### 方式 B：可攜免安裝版（Portable ZIP）
-1. 前往 [Releases 最新版本](https://github.com/Kinfxhk/riftzero/releases/tag/v2.8.0) 下載 **`RiftZero-v2.8.0-Windows-x64.zip`**。
+1. 在 v2.9.0 交付檔案中找到 **`RiftZero-v2.9.0-Windows-x64.zip`**。
 2. 解壓縮至任意資料夾，直接執行 `riftzero.exe`。
 
 ### 前置設定（首次使用只需做一次）
@@ -156,7 +159,7 @@
   - [League Wiki](https://wiki.leagueoflegends.com/en-us/Module:ChampionData/data?action=raw)：ARAM 平衡修正與 200+ 技能模板數值覆核（[spells.json](src-tauri/src/combos/spells.json)、[offmeta.json](src-tauri/src/advisor/offmeta.json)）。
 - **離線快照**：內附 16.24.6 本機快照（173 位英雄、244 張 KIWI 卡、16 份英雄詳情與 81 套黑科技配置），無網路或首次開啟仍可正常運作。
 - **零侵入安全原則**：
-  - 僅使用本機 LCU REST / WebSocket（限回環介面 並以公開 Riot 根憑證驗證 TLS）、Live Client（本機連接埠 2999） 與本機 Windows WinRT OCR。
+  - 僅使用本機 LCU REST / WebSocket（限回環介面 並以公開 Riot 根憑證驗證 TLS）、Live Client（本機連接埠 2999） 與本機 Windows WinRT OCR 與 GDI 小地圖取樣。
   - **絕不**讀取遊戲記憶體、**絕不**注入 DLL、**絕不**模擬鍵鼠巨集、**絕不**上傳或保存任何遊戲截圖。
 - **Riot Games 政策聲明**：
   - 依 [Riot 開發者政策](https://developer.riotgames.com/docs/lol#use-cases-for-production-keys)，介面不直接展示海克斯增幅裝置勝率，改以綜合契合度評分、排名與樣本量呈現。

@@ -389,6 +389,54 @@ fn parse_tab(v: &V) -> Option<(u64, bool)> {
             .map(|s| (s, true))
     }
 }
+/// Read only the game HUD section. Missing or invalid individual values fall
+/// back to game.cfg, without depending on the shop-tab write path.
+pub fn read_minimap_prefs(install_dir: &Path) -> (f64, bool) {
+    let dir = install_dir.join("Config");
+    let mut scale = None;
+    let mut flip = None;
+    let mut apply = |k: &str, value: &str| {
+        let v = value.trim().trim_matches('"');
+        if k.trim().eq_ignore_ascii_case("MinimapScale") {
+            if let Ok(x) = v.parse::<f64>()
+                && x.is_finite()
+            {
+                scale = Some(x.clamp(0., 3.5));
+            }
+        } else if k.trim().eq_ignore_ascii_case("FlipMiniMap") {
+            match v.to_ascii_lowercase().as_str() {
+                "true" | "1" => flip = Some(true),
+                "false" | "0" => flip = Some(false),
+                _ => {}
+            }
+        }
+    };
+    if let Ok(raw) = std::fs::read_to_string(dir.join("game.cfg")) {
+        let mut hud = false;
+        for line in raw.trim_start_matches('\u{feff}').lines().map(str::trim) {
+            if line.starts_with('[') {
+                hud = line.eq_ignore_ascii_case("[HUD]");
+            } else if hud && let Some((k, v)) = line.split_once('=') {
+                apply(k, v);
+            }
+        }
+    }
+    if let Ok(raw) = std::fs::read_to_string(dir.join("PersistedSettings.json"))
+        && let Ok(doc) = serde_json::from_str::<V>(raw.trim_start_matches('\u{feff}'))
+    {
+        for setting in list(&doc["files"])
+            .iter()
+            .filter(|f| s(&f["name"]).eq_ignore_ascii_case("Game.cfg"))
+            .flat_map(|f| list(&f["sections"]))
+            .filter(|sec| s(&sec["name"]).eq_ignore_ascii_case("HUD"))
+            .flat_map(|sec| list(&sec["settings"]))
+        {
+            apply(s(&setting["name"]), &setting["value"].to_string());
+        }
+    }
+    (scale.unwrap_or(1.), flip.unwrap_or(false))
+}
+
 fn patch_persisted_settings(path: &Path) -> Result<bool> {
     if !path.exists() {
         return Ok(false);
@@ -632,6 +680,35 @@ mod tests {
                 .pop_front()
                 .context("transport error")
         }
+    }
+    #[test]
+    fn hud_prefs_are_read_only_and_fallback_per_setting() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("Config");
+        std::fs::create_dir(&dir).unwrap();
+        let read = || read_minimap_prefs(root.path());
+        assert_eq!(read(), (1., false));
+        let ini = "[HUD]\nMinimapScale=2.25\nFlipMiniMap=1\n[General]\nMinimapScale=0";
+        std::fs::write(dir.join("game.cfg"), ini).unwrap();
+        assert_eq!(read(), (2.25, true));
+        let doc = dir.join("PersistedSettings.json");
+        std::fs::write(&doc, "broken").unwrap();
+        assert_eq!(read(), (2.25, true));
+        for (value, expected) in [
+            (json!("0.85"), 0.85),
+            (json!(6), 3.5),
+            (json!(-1), 0.),
+            (json!("NaN"), 2.25),
+        ] {
+            let raw = json!({"files":[{"name":"Game.cfg","sections":[{"name":"HUD","settings":[
+                {"name":"MinimapScale","value":value},{"name":"FlipMiniMap","value":false}
+            ]}]}]})
+            .to_string();
+            std::fs::write(&doc, &raw).unwrap();
+            assert_eq!(read(), (expected, false));
+            assert_eq!(std::fs::read_to_string(&doc).unwrap(), raw);
+        }
+        assert_eq!(std::fs::read_to_string(dir.join("game.cfg")).unwrap(), ini);
     }
     fn sample() -> V {
         let x = crate::snapshot();

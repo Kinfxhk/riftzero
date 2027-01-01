@@ -1,8 +1,11 @@
 use crate::{
     App, Shared, advisor,
     data::*,
+    desktop::{Viewport, compute_minimap_layout},
     lcu::{self, Api, Lcu},
-    lockfile,
+    lockfile, platform,
+    store::Config,
+    timers,
 };
 use anyhow::{Context, Result, ensure};
 use serde_json::json;
@@ -242,6 +245,37 @@ fn match_scope(prev: &V, frame: &V, generation: u64) -> u64 {
         generation
     }
 }
+fn minimap_prefs(cfg: &Config, (scale, left): (f64, bool)) -> (f64, bool) {
+    let scale = if cfg.minimap_scale_override > 0. {
+        cfg.minimap_scale_override.clamp(0.6, 3.)
+    } else {
+        scale
+    };
+    (
+        scale,
+        match cfg.minimap_flip.as_str() {
+            "right" => false,
+            "left" => true,
+            _ => left,
+        },
+    )
+}
+
+#[tauri::command]
+pub async fn trigger_relic(app: App, slot: String) -> Result<(), String> {
+    let state = app.state::<Shared>();
+    let mut frame = state.frame.write().await;
+    if state.demo.load(Ordering::Acquire)
+        || frame["phase"] != "live"
+        || !frame["timers"].is_object()
+    {
+        return Err("目前沒有進行中的對戰".into());
+    }
+    frame["timers"] = state.timers.lock().await.trigger(&slot)?;
+    app.emit_to("main", "match", &*frame)
+        .map_err(|e| e.to_string())
+}
+
 pub async fn monitor(app: App) {
     let state = app.state::<Shared>();
     let wake = Arc::new(Notify::new());
@@ -249,6 +283,8 @@ pub async fn monitor(app: App) {
     let mut ws = None::<tokio::task::JoinHandle<()>>;
     let mut prev = V::Null;
     let mut generation = 0;
+    let mut prefs = (1., false);
+    let mut read_prefs_at = tokio::time::Instant::now();
     let mut misses = 0;
     let mut accepted = false;
     let mut next = tokio::time::Instant::now();
@@ -263,6 +299,7 @@ pub async fn monitor(app: App) {
                 ws = Some(tokio::spawn(lcu::websocket(c, wake.clone())));
                 tokio::time::sleep(Duration::from_millis(60)).await
             }
+            read_prefs_at = tokio::time::Instant::now();
             last = creds.clone();
         }
         let mut frame = json!({"phase":"idle","id":0});
@@ -325,8 +362,9 @@ pub async fn monitor(app: App) {
                 probe = !connected
             }
         }
+        let mut events = None;
         if probe {
-            if let Some(v) = live_data(&state).await
+            if let Some(mut v) = live_data(&state).await
                 && let Some(m) = {
                     let live_mode = mode(&v["gameData"]);
                     if live_mode == Some("mayhem") {
@@ -339,6 +377,13 @@ pub async fn monitor(app: App) {
             {
                 queue = Some(m);
                 frame = data;
+                if frame["time"].is_number() {
+                    events = Some(
+                        v.pointer_mut("/events/Events")
+                            .map(V::take)
+                            .unwrap_or_default(),
+                    );
+                }
                 misses = 0;
             } else if let Some(data) = loading
                 .filter(|_| prev["phase"] != "live" || prev["loading"] == true || misses >= 2)
@@ -374,9 +419,53 @@ pub async fn monitor(app: App) {
         }
         frame["generation"] = json!(generation);
         frame["matchScope"] = json!(match_scope(&prev, &frame, generation));
+        let observation = events.map(|events| {
+            if tokio::time::Instant::now() >= read_prefs_at {
+                let dir = creds
+                    .as_ref()
+                    .map(|c| c.install_dir.clone())
+                    .unwrap_or_else(|| cfg.folder.trim().into());
+                prefs = if dir.as_os_str().is_empty() {
+                    (1., false)
+                } else {
+                    lcu::read_minimap_prefs(&dir)
+                };
+                read_prefs_at = tokio::time::Instant::now() + Duration::from_secs(5);
+            }
+            let (scale, left) = minimap_prefs(&cfg, prefs);
+            let now = f(&frame["time"]);
+            let samples =
+                if cfg.minimap_timers && now >= 105. && !state.demo.load(Ordering::Acquire) {
+                    platform::viewport().and_then(|(x, y, w, h)| {
+                        let rect = compute_minimap_layout(Viewport { x, y, w, h }, 1., scale, left);
+                        platform::sample_minimap_relics(rect, &timers::RELIC_COORDS)
+                    })
+                } else {
+                    None
+                };
+            (events, now, samples, (scale, left))
+        });
+        {
+            // Serialize ticks and manual corrections in the same lock order.
+            let mut published = state.frame.write().await;
+            if let Some((events, now, samples, prefs)) = observation {
+                frame["timers"] = state.timers.lock().await.tick(
+                    n(&frame["matchScope"]),
+                    now,
+                    &events,
+                    samples,
+                    prefs,
+                );
+            } else if frame["timers"].is_object() {
+                state.timers.lock().await.miss();
+                frame["timers"] = published["timers"].clone();
+            }
+            if *published != frame {
+                *published = frame.clone();
+                let _ = app.emit_to("main", "match", &frame);
+            }
+        }
         if frame != prev {
-            *state.frame.write().await = frame.clone();
-            let _ = app.emit_to("main", "match", frame.clone());
             if changed {
                 tracing::info!(
                     phase = s(&frame["phase"]),
@@ -413,8 +502,13 @@ pub async fn monitor(app: App) {
             }
             prev = frame;
         }
-        next = (next + Duration::from_millis(1500))
-            .max(tokio::time::Instant::now() + Duration::from_millis(100));
+        next = (next
+            + Duration::from_millis(if prev["timers"].is_object() {
+                1000
+            } else {
+                1500
+            }))
+        .max(tokio::time::Instant::now() + Duration::from_millis(100));
         tokio::select! {_=tokio::time::sleep_until(next)=>{},_=wake.notified()=>{sleep(Duration::from_millis(45)).await;next=tokio::time::Instant::now()}}
     }
 }
@@ -602,6 +696,18 @@ pub async fn perform(st: &Shared, cmd: &str, p: V) -> Result<V> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn minimap_defaults_and_overrides() {
+        let mut cfg: Config = serde_json::from_value(json!({"shop_hud":false})).unwrap();
+        assert!(cfg.minimap_timers);
+        assert_eq!(minimap_prefs(&cfg, (0.85, true)), (0.85, true));
+        cfg.minimap_flip = "right".into();
+        cfg.minimap_scale_override = 4.;
+        assert_eq!(minimap_prefs(&cfg, (1., true)), (3., false));
+        cfg.minimap_flip = "left".into();
+        cfg.minimap_scale_override = 0.4;
+        assert_eq!(minimap_prefs(&cfg, (2., false)), (0.6, true));
+    }
 
     #[test]
     fn use_matching_page_or_fallback_on_incomplete_data() {

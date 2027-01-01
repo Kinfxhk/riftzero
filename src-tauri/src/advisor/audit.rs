@@ -71,6 +71,13 @@ fn roster_audit() {
             let route = ctx.route(a);
             assert!(!ids(&route["core"]).contains(&3041));
             let preview = ids(&route["core"]);
+            if a["id"] == 1134 {
+                assert!(!preview.contains(&3085), "{cid}");
+                let plan = Context::new(db, &det, &json!({"picked":[1134]})).pivot();
+                for field in ["starter", "boots", "core", "late", "counter", "path"] {
+                    assert!(!ids(&plan[field]).contains(&3085), "{cid} {field}");
+                }
+            }
             assert_ne!(preview.first(), Some(&3089), "{cid} {}", a["id"]);
             assert!(
                 !preview

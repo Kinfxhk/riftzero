@@ -670,11 +670,21 @@ const switches: [keyof Config, string][] = [
   ["auto_spells", "自動套用召喚師技能"],
   ["auto_accept", "自動接受對戰 · 單中 / 海克斯大亂鬥"],
   ["watch", "自動偵測海克斯選卡"],
+  ["minimap_timers", "小地圖計時浮窗（兵營＋補血包）"],
   ["shop_hud", "進入對戰時開啟商店浮窗"],
   ["tray", "關閉主視窗時縮到系統匣"],
   ["light", "淺色紙墨主題"],
 ];
 const hudOptions = [
+  [
+    "minimap_flip",
+    "小地圖位置",
+    [
+      ["auto", "自動偵測"],
+      ["right", "右下"],
+      ["left", "左下"],
+    ],
+  ],
   [
     "overlay_mode",
     "商店顯示",
@@ -723,6 +733,8 @@ function HudSettings({ u }: { u: Ready }) {
     overlay_scale: scale,
     overlay_opacity: opacity,
   } = u.config;
+  const manual = u.config.minimap_scale_override || 0;
+  const [adjust, setAdjust] = useState(manual || 1);
   const pill = mode === "pill";
   const bottomHud = anchor === "bottom_hud";
   const bottomLeft = anchor === "bottom_left";
@@ -766,6 +778,50 @@ function HudSettings({ u }: { u: Ready }) {
             </div>
           </div>
         ))}
+        <div className="row spread setting">
+          小地圖縮放微調
+          <div className="switch">
+            <button
+              aria-pressed={!manual}
+              className={!manual ? "selected" : ""}
+              onClick={() => void u.update({ minimap_scale_override: 0 })}
+            >
+              自動讀取遊戲設定
+            </button>
+            <button
+              aria-pressed={!!manual}
+              className={manual ? "selected" : ""}
+              onClick={() => void u.update({ minimap_scale_override: adjust })}
+            >
+              手動
+            </button>
+          </div>
+        </div>
+        {!!manual && (
+          <label className="row setting">
+            <input
+              className="grow"
+              type="range"
+              min="0.6"
+              max="3"
+              step="0.05"
+              aria-label="小地圖縮放微調"
+              value={adjust}
+              onChange={(e) => setAdjust(e.currentTarget.valueAsNumber)}
+              onPointerUp={(e) =>
+                void u.update({
+                  minimap_scale_override: e.currentTarget.valueAsNumber,
+                })
+              }
+              onKeyUp={(e) =>
+                void u.update({
+                  minimap_scale_override: e.currentTarget.valueAsNumber,
+                })
+              }
+            />
+            <output className="mono">{adjust.toFixed(2)}×</output>
+          </label>
+        )}
         <small>
           {mode === "smart" || mode === "dead_only"
             ? "開局 45 秒內或死亡時展開，存活時" +
@@ -775,9 +831,9 @@ function HudSettings({ u }: { u: Ready }) {
               " 固定展開或恢復自動。"
             : "按 " + u.config.hud_key + " 顯示或隱藏商店浮窗。"}
           {bottomHud
-            ? " 右下縫隙位於技能列與小地圖之間；若調大遊戲小地圖，可將浮窗設為 85%。"
+            ? " 右下縫隙會預留小地圖空間。"
             : bottomLeft
-              ? " 左下角位於技能列左側，未開啟聊天時完全不擋畫面。"
+              ? " 小地圖靠左時，商店會移到右下縫隙。"
               : ""}
         </small>
       </div>

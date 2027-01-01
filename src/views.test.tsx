@@ -295,6 +295,34 @@ describe("Offline demo views with the embedded catalogue", () => {
     expect(active.match(/記錄此卡/g)).toHaveLength(4);
     expect(active).not.toContain("disabled");
   });
+  it("shows sword and scope mechanics, including warnings without exposing raw rates", () => {
+    const notes = [
+      "拔劍＋射程聯動 · 保留滿額近戰加成且恢復射程（450）",
+      "質變射程 · Q 強化普攻隨射程延伸",
+      "技能距離不隨普攻延伸 · 實戰偏向娛樂",
+      "遠程風箏／黃牌失靈 · 拔劍風險極高",
+    ];
+    const data = offerData(db, {
+      ...analysis,
+      best: 1115,
+      cards: [1115, 1170, 1071, 1134].map((id, i) => ({
+        ...analysis.cards[i]!,
+        id,
+        notes: [notes[i]],
+        tier: i ? "A" : "EXODIA",
+        winRate: 0.9234,
+      })),
+    });
+    for (const hud of [false, true]) {
+      const html = renderToStaticMarkup(
+        <Cards hud={hud} data={data} confirm={() => {}} />,
+      );
+      for (const hint of notes) expect(html).toContain(hint);
+      expect(html).toContain("EXODIA");
+      expect(html).not.toMatch(/92\.34|92\.3%|0\.9234|勝率/);
+      if (!hud) expect(html.match(/class="bad"/g)).toHaveLength(2);
+    }
+  });
   it("keeps one EXODIA marker, reroll and the route on compact crowns", () => {
     const data = offerData(db, { ...analysis, reroll: true });
     data.cards[3]!.stat = { ...data.cards[3]!.stat, tier: "EXODIA" };
@@ -386,6 +414,8 @@ describe("Offline demo views with the embedded catalogue", () => {
           config: {
             ...state.config,
             overlay_mode: "smart",
+            minimap_flip: "auto",
+            minimap_scale_override: 0,
             overlay_anchor: "top_right",
             overlay_scale: 1,
             overlay_opacity: 0.88,
@@ -414,10 +444,10 @@ describe("Offline demo views with the embedded catalogue", () => {
       'data-anchor="top_right"',
     ])
       expect(html).toContain(label);
-    expect(html.match(/aria-pressed="true"/g)).toHaveLength(5);
+    expect(html.match(/aria-pressed="true"/g)).toHaveLength(7);
     for (const [anchor, note] of [
-      ["bottom_hud", "技能列與小地圖之間"],
-      ["bottom_left", "未開啟聊天時完全不擋畫面"],
+      ["bottom_hud", "預留小地圖空間"],
+      ["bottom_left", "小地圖靠左時，商店會移到右下縫隙"],
     ] as const) {
       const rendered = renderToStaticMarkup(
         <Settings

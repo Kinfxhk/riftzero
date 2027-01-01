@@ -45,6 +45,8 @@ import {
   queue,
   rankBench,
   type TeamComp,
+  type MapTimers,
+  countdown,
   type CompFactor,
   type Decision,
   spellOrder,
@@ -948,6 +950,58 @@ function MatchupPanel({ u }: { u: Ready }) {
     </section>
   );
 }
+const slotLabels = {
+  blue_inner: "藍內",
+  blue_outer: "藍外",
+  red_outer: "紅外",
+  red_inner: "紅內",
+};
+export function TimerStrip({
+  timers,
+  log,
+}: {
+  timers: MapTimers;
+  log: (message: string) => void;
+}) {
+  return (
+    <section className="map-timers" aria-label="地圖物件計時（兵營 ＆ 補血包）">
+      <strong>
+        地圖物件計時<small>兵營 ＆ 補血包</small>
+      </strong>
+      {timers.inhibs.map((t) => (
+        <span key={t.key} className={t.key === "inhib_blue" ? "blue" : "red"}>
+          {t.key === "inhib_blue" ? "藍方兵營" : "紅方兵營"}
+          <b className="mono">
+            {t.remaining > 0 ? countdown(t.remaining) : "存活"}
+          </b>
+        </span>
+      ))}
+      {timers.relics.map((t) => (
+        <button
+          key={t.key}
+          disabled={t.state === "initial"}
+          title={
+            t.state === "initial"
+              ? "等待首次生成"
+              : t.state === "ready"
+                ? "記錄拾取，開始 92.5 秒倒數"
+                : "清除倒數，標記為就緒"
+          }
+          onClick={() =>
+            void invoke("trigger_relic", { slot: t.slot }).catch((e) =>
+              log(String(e)),
+            )
+          }
+        >
+          {slotLabels[t.slot]}
+          <b className="mono">
+            {t.remaining > 0 ? countdown(t.remaining) : "就緒"}
+          </b>
+        </button>
+      ))}
+    </section>
+  );
+}
 function Live({ u }: { u: Ready }) {
   const { db, game, shopPayload: d, analysis: a } = u;
   return (
@@ -987,6 +1041,9 @@ function Live({ u }: { u: Ready }) {
           )}
         </div>
       </section>
+      {!game.loading && game.timers && (
+        <TimerStrip timers={game.timers} log={u.log} />
+      )}
       <PermanentDecisions db={db} plan={u.teamPlan} />
       <MatchupPanel u={u} />
       <EnemyPanel u={u} />

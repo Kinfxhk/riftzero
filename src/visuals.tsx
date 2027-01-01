@@ -19,6 +19,8 @@ import {
   type Aug,
   type Step,
   type Frame,
+  type MapTimers,
+  countdown,
   type Analysis,
   type Card,
   type Route,
@@ -649,7 +651,11 @@ export function Cards({
                   <span
                     key={i}
                     className={
-                      v.conflict || t?.includes("溢出") || t?.includes("不合")
+                      v.conflict ||
+                      t?.includes("溢出") ||
+                      t?.includes("不合") ||
+                      t?.includes("風險極高") ||
+                      t?.includes("偏向娛樂")
                         ? "bad"
                         : "accent"
                     }
@@ -953,15 +959,70 @@ export function ShopHUD({ data: d }: { data: ShopData }) {
     </div>
   );
 }
+// The closest two relics differ by 65 units vertically on this 1000-unit
+// square. Keep their badges below that height at every monitor DPI.
+export function MinimapHUD({ data }: { data: MapTimers }) {
+  return (
+    <svg
+      className="minimap-hud"
+      viewBox="0 0 1000 1000"
+      aria-label="小地圖計時"
+    >
+      {[...data.inhibs, ...data.relics].map((t) => {
+        if (t.remaining <= 0 || t.state === "ready" || t.state === "alive")
+          return null;
+        const relic = "slot" in t;
+        const phase =
+          t.remaining < 15
+            ? relic
+              ? "imminent"
+              : "critical"
+            : !relic && t.remaining < 30
+              ? "warning"
+              : "normal";
+        const w = relic ? 140 : 154;
+        return (
+          <g
+            key={t.key}
+            data-key={t.key}
+            data-phase={phase}
+            className={
+              relic ? "relic" : t.key === "inhib_blue" ? "blue" : "red"
+            }
+            transform={`translate(${t.u * 1000} ${t.v * 1000})`}
+          >
+            <rect
+              x={-w / 2}
+              y="-27"
+              width={w}
+              height="54"
+              rx="15"
+              vectorEffect="non-scaling-stroke"
+            />
+            <text
+              y="17"
+              textAnchor="middle"
+              textLength={w - 22}
+              lengthAdjust="spacingAndGlyphs"
+            >
+              {countdown(t.remaining)}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+type OverlayData = OfferData | ShopData | MapTimers | null;
 export function Overlay() {
-  const [data, set] = useState<OfferData | ShopData | null>(null);
+  const [data, set] = useState<OverlayData>(null);
   useEffect(() => {
-    const sub = listen<OfferData | ShopData | null>(
-      location.hash.slice(1),
-      (e) => set(e.payload),
+    const sub = listen<OverlayData>(location.hash.slice(1), (e) =>
+      set(e.payload),
     );
     void sub
-      .then(() => invoke<OfferData | ShopData | null>("read_hud"))
+      .then(() => invoke<OverlayData>("read_hud"))
       .then(set)
       .catch(() => {});
     return () => {
@@ -969,6 +1030,7 @@ export function Overlay() {
     };
   }, []);
   if (!data) return null;
+  if ("relics" in data) return <MinimapHUD data={data} />;
   return (
     <div
       className="overlay"

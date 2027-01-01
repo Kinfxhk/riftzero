@@ -231,7 +231,22 @@ export type AllyState = {
   level?: number;
 };
 export type Enemy = AllyState;
+type Objective = { key: string; u: number; v: number; remaining: number };
+export type MapTimers = {
+  minimapScale: number;
+  flipLeft: boolean;
+  inhibs: (Objective & { state: "alive" | "respawning" })[];
+  relics: (Objective & {
+    slot: "blue_inner" | "blue_outer" | "red_outer" | "red_inner";
+    state: "initial" | "ready" | "respawning";
+  })[];
+};
+export function countdown(seconds: number) {
+  const t = Math.max(0, Math.ceil(seconds));
+  return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
+}
 export type Frame = {
+  timers?: MapTimers;
   tag?: string;
   phase: "idle" | "live" | "select";
   mode: Mode;
@@ -420,6 +435,9 @@ export type Config = {
   auto_accept: boolean;
   watch: boolean;
   shop_hud: boolean;
+  minimap_timers: boolean;
+  minimap_flip: "auto" | "left" | "right";
+  minimap_scale_override: number;
   overlay_mode: "smart" | "dead_only" | "pill" | "expanded";
   overlay_anchor:
     "top_left" | "top_right" | "mid_left" | "bottom_left" | "bottom_hud";

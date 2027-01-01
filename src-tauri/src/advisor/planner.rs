@@ -243,6 +243,23 @@ impl Queue {
         let keys = c.picks.iter().map(|a| key(a)).collect::<Vec<_>>();
         let has = |v: &str| keys.iter().any(|k| k == v);
         let mana = c.champ["mana"] == "魔力";
+        if has("drawyoursword") {
+            let melee: &[u64] = match n(&c.champ["id"]) {
+                6 | 81 | 104 => &[6333, 6610, 3748, 3053],
+                360 | 42 => &[6333, 6692, 3053],
+                110 | 29 | 145 | 67 => &[3153, 6333, 6672],
+                51 | 523 | 119 | 18 | 236 => &[6333, 6673, 3031, 3072],
+                _ if style == Onhit => &[3153, 6333, 6672],
+                _ if style == Crit => &[6333, 6673, 3031, 3072],
+                _ if style.physical() => &[6333, 6692, 3053],
+                _ => &[],
+            };
+            self.schedule(2, 2, melee);
+            self.notes.insert(
+                0,
+                "拔劍吧（近戰化）· 啟用近戰 30% 死舞／9% 殞落，移除颶風箭".into(),
+            );
+        }
         if mana && (has("overflow") || has("mindtomatter")) {
             self.schedule(
                 1,
@@ -473,10 +490,12 @@ pub(super) fn build_plan(c: &Context) -> V {
     }
     q.synergies(c, style, &base);
     let has = |k: &str| c.picks.iter().any(|a| key(a) == k);
+    let sword = has("drawyoursword");
     let stack_mana = has("overflow") || has("mindtomatter");
     let no_ult = has("backtobasics");
     let legal = |id| {
         id != 3041
+            && !(sword && id == 3085)
             && health::legal(c.db, id)
             && !(no_ult && matches!(id, 3118 | 6696))
             && (mana || !matches!(id, 3004 | 3003 | 3119 | 3110 | 6657 | 6655 | 2503 | 3118))
@@ -495,7 +514,7 @@ pub(super) fn build_plan(c: &Context) -> V {
     if n(&c.champ["id"]) == 69 {
         boots.clear()
     }
-    boots.retain(|i| health::legal(c.db, *i));
+    boots.retain(|i| legal(*i));
     let mut budget = (c.limit - c.used).max(0.);
     if c.used > 0. || c.limit < 1. {
         q.notes.push(format!(
@@ -645,7 +664,7 @@ pub(super) fn build_plan(c: &Context) -> V {
     let starter = recipe
         .map_or_else(|| buy_ids(&b["starter"]), |r| r.starter.clone())
         .into_iter()
-        .filter(|i| health::legal(c.db, *i))
+        .filter(|i| legal(*i))
         .collect::<Vec<_>>();
     json!({"starter":starter,"skills":recipe.map_or_else(||b["skills"].clone(),|r|json!(r.skills)),
         "runes":recipe.map_or(&b["runes"],|r|&r.runes),"core":core,"late":late,"path":path,"boots":boots,"counter":counter,

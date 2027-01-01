@@ -6,41 +6,68 @@ use windows_sys::Win32::Graphics::Gdi::{
     SetBrushOrgEx, SetStretchBltMode, StretchBlt,
 };
 fn capture_center_band_bgra(light: bool) -> Result<(Vec<u8>, i32, i32), String> {
+    let vr = game_rect(false).ok_or("找不到執行中的遊戲視窗（或已最小化）")?;
+    let vw = vr.right - vr.left;
+    let vh = vr.bottom - vr.top;
+    if vw <= 0 || vh <= 0 {
+        return Err("無法取得遊戲視窗解析度".into());
+    }
+
+    // OCR centres and the crown plates must use the same horizontal reference.
+    let band_w = crate::desktop::compute_augment_layout(
+        crate::desktop::Viewport {
+            x: 0,
+            y: 0,
+            w: vw as u32,
+            h: vh as u32,
+        },
+        1.,
+        1.,
+    )
+    .w as i32;
+    let src_x = vr.left + ((vw - band_w) / 2).max(0);
+    let src_y = vr.top + (vh as f32 * 0.16) as i32;
+    let src_w = band_w.max(320).min(vw);
+    let src_h = ((vh as f32 * if light { 0.42 } else { 0.52 }) as i32)
+        .max(200)
+        .min((vh - (src_y - vr.top)).max(1));
+
+    let scale = if src_w > 1600 {
+        1600.0 / src_w as f32
+    } else {
+        1.0
+    };
+    let dst_w = ((src_w as f32 * scale) as i32).max(640);
+    let dst_h = ((src_h as f32 * scale) as i32).max(280);
+
+    capture_bgra(src_x, src_y, src_w, src_h, dst_w, dst_h)
+}
+
+pub fn sample_minimap_relics(
+    rect: crate::desktop::HudLayout,
+    coords: &[(f64, f64); 4],
+) -> Option<[crate::timers::RelicSample; 4]> {
+    let game = game_rect(true)?;
+    if rect.x < game.left
+        || rect.y < game.top
+        || rect.x + rect.w as i32 > game.right
+        || rect.y + rect.h as i32 > game.bottom
+    {
+        return None;
+    }
+    let (buf, _, _) = capture_bgra(rect.x, rect.y, rect.w as i32, rect.h as i32, 256, 256).ok()?;
+    crate::timers::sample_bgra(&buf, coords)
+}
+
+fn capture_bgra(
+    src_x: i32,
+    src_y: i32,
+    src_w: i32,
+    src_h: i32,
+    dst_w: i32,
+    dst_h: i32,
+) -> Result<(Vec<u8>, i32, i32), String> {
     unsafe {
-        let vr = game_rect(false).ok_or("找不到執行中的遊戲視窗（或已最小化）")?;
-        let vw = vr.right - vr.left;
-        let vh = vr.bottom - vr.top;
-        if vw <= 0 || vh <= 0 {
-            return Err("無法取得遊戲視窗解析度".into());
-        }
-
-        // OCR centres and the crown plates must use the same horizontal reference.
-        let band_w = crate::desktop::compute_augment_layout(
-            crate::desktop::Viewport {
-                x: 0,
-                y: 0,
-                w: vw as u32,
-                h: vh as u32,
-            },
-            1.,
-            1.,
-        )
-        .w as i32;
-        let src_x = vr.left + ((vw - band_w) / 2).max(0);
-        let src_y = vr.top + (vh as f32 * 0.16) as i32;
-        let src_w = band_w.max(320).min(vw);
-        let src_h = ((vh as f32 * if light { 0.42 } else { 0.52 }) as i32)
-            .max(200)
-            .min((vh - (src_y - vr.top)).max(1));
-
-        let scale = if src_w > 1600 {
-            1600.0 / src_w as f32
-        } else {
-            1.0
-        };
-        let dst_w = ((src_w as f32 * scale) as i32).max(640);
-        let dst_h = ((src_h as f32 * scale) as i32).max(280);
-
         let hdc_screen = GetDC(std::ptr::null_mut());
         if hdc_screen.is_null() {
             return Err("GetDC 失敗".into());
