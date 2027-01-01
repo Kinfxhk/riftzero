@@ -39,13 +39,18 @@ impl HudLayout {
     }
 
     // DPI changes only logical units. The game coordinates stay physical.
-    fn at_dpi(mut self, dpi: f64, shop: Option<bool>) -> Self {
+    fn at_dpi(mut self, dpi: f64, shop: Option<(bool, bool)>) -> Self {
         self.css_w = self.w as f64 / dpi;
         self.css_h = self.h as f64 / dpi;
         self.ui_scale = match shop {
             None => (self.css_h / 166.).clamp(0.72, 2.05),
-            Some(collapsed) => {
-                let (w, h) = if collapsed { (232., 48.) } else { (316., 224.) };
+            Some((collapsed, bottom)) => {
+                let (w, h) = match (collapsed, bottom) {
+                    (true, true) => (232., 46.),
+                    (true, false) => (232., 48.),
+                    (false, true) => (252., 190.),
+                    (false, false) => (316., 224.),
+                };
                 (self.css_w / w).min(self.css_h / h)
             }
         };
@@ -82,6 +87,61 @@ pub fn compute_shop_layout(
 ) -> HudLayout {
     let (vw, vh) = (v.w as f64, v.h as f64);
     let s = vh / 1080. * scale.clamp(0.85, 1.15);
+    if anchor == "bottom_left" {
+        // Bottom-left pocket beside the Mayhem augment slots / champion portrait (ideal when chat is off).
+        let margin = (vw * 0.008).ceil();
+        let max_w = (vw * 0.5 - vh * 0.565 - margin).floor().max(150.);
+        let bottom_pad = (vh * 0.010).ceil();
+        let (mut w, mut h) = if collapsed {
+            (
+                (232. * s).round().max(168.).min(max_w),
+                (48. * s).round().max(36.).min((vh * 0.068).floor()),
+            )
+        } else {
+            (
+                (316. * s).round().max(216.).min(max_w),
+                (224. * s).round().max(154.).min((vh * 0.25).floor()),
+            )
+        };
+        w = w.min(max_w).max(0.);
+        if collapsed && w > 0. {
+            h = h.min((vw * vh * 0.01 / w).ceil() - 1.);
+        }
+        let dy = (vh - bottom_pad - h).max((vh * 0.74).ceil());
+        return HudLayout::physical(v.x + margin as i32, v.y + dy as i32, w as u32, h as u32)
+            .at_dpi(dpi, Some((collapsed, false)));
+    }
+    if anchor == "bottom_hud" {
+        // Pocket between the bottom-center item/gold HUD and bottom-right minimap controls.
+        let gap_left = (vw * 0.5 + vh * 0.352).ceil();
+        let gap_right = (vw - vh * 0.304).floor();
+        let gap_w = (gap_right - gap_left).max(120.);
+        let bottom_pad = (vh * 0.010).ceil();
+        let (mut w, mut h) = if collapsed {
+            (
+                (232. * s).round().max(156.).min(gap_w),
+                (46. * s).round().max(34.).min((vh * 0.062).floor()),
+            )
+        } else {
+            (
+                (248. * s).round().max(162.).min(gap_w),
+                (182. * s).round().max(120.).min((vh * 0.21).floor()),
+            )
+        };
+        w = w.min(gap_w).max(0.);
+        if collapsed && w > 0. {
+            h = h.min((vw * vh * 0.01 / w).ceil() - 1.);
+        }
+        // Center on 16:9; on ultrawide, dock right beside the item/gold bar for minimal eye travel.
+        let dx = if gap_w > w * 1.6 {
+            gap_left + (vh * 0.012).round()
+        } else {
+            gap_left + ((gap_w - w) / 2.).floor()
+        };
+        let dy = (vh - bottom_pad - h).max((vh * 0.77).ceil());
+        return HudLayout::physical(v.x + dx as i32, v.y + dy as i32, w as u32, h as u32)
+            .at_dpi(dpi, Some((collapsed, true)));
+    }
     let margin = (vw * 0.008).ceil();
     let (w, h) = if collapsed {
         (
@@ -112,7 +172,7 @@ pub fn compute_shop_layout(
         (vh * 0.105).ceil()
     };
     HudLayout::physical(v.x + dx as i32, v.y + dy as i32, w as u32, h as u32)
-        .at_dpi(dpi, Some(collapsed))
+        .at_dpi(dpi, Some((collapsed, false)))
 }
 
 pub fn fit_main_window(work_w: f64, work_h: f64) -> (f64, f64) {
@@ -286,7 +346,10 @@ pub async fn hud(app: App, label: String, payload: V, interactive: bool) -> Resu
         win.set_position(PhysicalPosition::new(layout.x, layout.y))
             .map_err(|e| e.to_string())?;
         dpi = win.scale_factor().unwrap_or(dpi);
-        layout = layout.at_dpi(dpi, (!is_cards).then_some(collapsed));
+        layout = layout.at_dpi(
+            dpi,
+            (!is_cards).then_some((collapsed, anchor == "bottom_hud")),
+        );
         win.set_size(PhysicalSize::new(layout.w, layout.h))
             .map_err(|e| e.to_string())?;
     }
@@ -389,38 +452,96 @@ mod tests {
                 h,
             };
             for scale in [0.85, 1., 1.15] {
-                for anchor in ["top_left", "top_right", "mid_left"] {
+                for anchor in [
+                    "top_left",
+                    "top_right",
+                    "mid_left",
+                    "bottom_left",
+                    "bottom_hud",
+                ] {
                     for collapsed in [false, true] {
                         let a = compute_shop_layout(v, dpi, scale, anchor, collapsed);
-                        let x = (a.x - v.x) as f64 / w as f64;
-                        let y = (a.y - v.y) as f64 / h as f64;
-                        let r = (a.x - v.x + a.w as i32) as f64 / w as f64;
-                        let b = (a.y - v.y + a.h as i32) as f64 / h as f64;
-                        assert!(x >= 0.008 && r <= 0.992 && y >= 0.105);
-                        if anchor == "top_right" {
-                            assert!(x >= 0.77 && b <= 0.41);
+                        let px = (a.x - v.x) as f64;
+                        let py = (a.y - v.y) as f64;
+                        let pr = px + a.w as f64;
+                        let pb = py + a.h as f64;
+                        let x = px / w as f64;
+                        let y = py / h as f64;
+                        let r = pr / w as f64;
+                        let b = pb / h as f64;
+                        if anchor == "bottom_left" {
+                            // Strictly left of the bottom-center augment/portrait HUD and below left team frames.
+                            let hud_left = (w as f64 * 0.5 - h as f64 * 0.565) / w as f64;
+                            assert!(x >= 0.008 && pr <= w as f64 * 0.5 - h as f64 * 0.565 + 0.5);
+                            assert!(y >= 0.74 && b <= 0.995, "{v:?} {a:?}");
+                            for (left, top, right, bottom) in [
+                                (0.005, 0.005, 0.17, 0.095),
+                                (0., 0.14, 0.05, 0.48), // optional left-side team frames
+                                (hud_left, 0.80, 0.72, 1.),
+                                (0.78, 0.55, 1., 1.),
+                            ] {
+                                assert!(
+                                    r <= left + 1e-6
+                                        || x >= right - 1e-6
+                                        || b <= top + 1e-6
+                                        || y >= bottom - 1e-6,
+                                    "{v:?} {a:?} {anchor}"
+                                );
+                            }
+                        } else if anchor == "bottom_hud" {
+                            // Strictly inside the pocket between the bottom-center HUD and minimap controls.
+                            let hud_right = (w as f64 * 0.5 + h as f64 * 0.352) / w as f64;
+                            let map_left = (w as f64 - h as f64 * 0.304) / w as f64;
+                            assert!(px >= w as f64 * 0.5 + h as f64 * 0.352, "{v:?} {a:?}");
+                            assert!(pr <= w as f64 - h as f64 * 0.304 + 0.5, "{v:?} {a:?}");
+                            assert!(y >= 0.77 && b <= 0.995, "{v:?} {a:?}");
+                            for (left, top, right, bottom) in [
+                                (0.005, 0.005, 0.17, 0.095),
+                                (0.78, 0., 1., 0.10),
+                                (0.005, 0.58, 0.30, 0.82),
+                                (0.22, 0.80, hud_right, 1.),
+                                (map_left, 0.70, 1., 1.),
+                            ] {
+                                assert!(
+                                    r <= left + 1e-6
+                                        || x >= right - 1e-6
+                                        || b <= top + 1e-6
+                                        || y >= bottom - 1e-6,
+                                    "{v:?} {a:?} {anchor}"
+                                );
+                            }
                         } else {
-                            assert!(r <= 0.23 && b <= 0.56);
-                        }
-                        assert_eq!(y >= 0.23, anchor == "mid_left");
-                        for (left, top, right, bottom) in [
-                            (0.005, 0.005, 0.17, 0.095),
-                            (0.78, 0., 1., 0.10), // target, KDA
-                            (0.81, 0.42, 0.995, 0.60),
-                            (0.005, 0.58, 0.30, 0.82), // notices, chat
-                            (0.22, 0.80, 0.72, 1.),
-                            (0.78, 0.55, 1., 1.),     // abilities, map
-                            (0.24, 0.18, 0.76, 0.80), // bridge
-                        ] {
-                            assert!(
-                                r <= left || x >= right || b <= top || y >= bottom,
-                                "{v:?} {a:?} {anchor}"
-                            );
+                            assert!(x >= 0.008 && r <= 0.992 && y >= 0.105);
+                            if anchor == "top_right" {
+                                assert!(x >= 0.77 && b <= 0.41);
+                            } else {
+                                assert!(r <= 0.23 && b <= 0.56);
+                            }
+                            assert_eq!(y >= 0.23, anchor == "mid_left");
+                            for (left, top, right, bottom) in [
+                                (0.005, 0.005, 0.17, 0.095),
+                                (0.78, 0., 1., 0.10), // target, KDA
+                                (0.81, 0.42, 0.995, 0.60),
+                                (0.005, 0.58, 0.30, 0.82), // notices, chat
+                                (0.22, 0.80, 0.72, 1.),
+                                (0.78, 0.55, 1., 1.),     // abilities, map
+                                (0.24, 0.18, 0.76, 0.80), // bridge
+                            ] {
+                                assert!(
+                                    r <= left || x >= right || b <= top || y >= bottom,
+                                    "{v:?} {a:?} {anchor}"
+                                );
+                            }
                         }
                         if collapsed {
                             assert!(100 * a.w * a.h < w * h);
                         }
-                        let (base_w, base_h) = if collapsed { (232., 48.) } else { (316., 224.) };
+                        let (base_w, base_h) = match (collapsed, anchor == "bottom_hud") {
+                            (true, true) => (232., 46.),
+                            (true, false) => (232., 48.),
+                            (false, true) => (252., 190.),
+                            (false, false) => (316., 224.),
+                        };
                         assert!(
                             a.ui_scale > 0.
                                 && a.ui_scale * base_w <= a.css_w + 1e-6

@@ -391,10 +391,36 @@ describe("Offline demo views with the embedded catalogue", () => {
       "小地圖",
       "聊天",
       "技能與金幣",
+      "左下",
+      "右下縫隙",
       'data-anchor="top_right"',
     ])
       expect(html).toContain(label);
     expect(html.match(/aria-pressed="true"/g)).toHaveLength(5);
+    for (const [anchor, note] of [
+      ["bottom_hud", "技能列與小地圖之間"],
+      ["bottom_left", "未開啟聊天時完全不擋畫面"],
+    ] as const) {
+      const rendered = renderToStaticMarkup(
+        <Settings
+          u={{
+            ...state,
+            frame: selectDemo,
+            logs: [],
+            config: {
+              ...state.config,
+              overlay_mode: "smart",
+              overlay_anchor: anchor,
+              overlay_scale: 1,
+              overlay_opacity: 0.88,
+              hud_key: "Alt+B",
+            },
+          }}
+        />,
+      );
+      expect(rendered).toContain(`data-anchor="${anchor}"`);
+      expect(rendered).toContain(note);
+    }
   });
   it("offers the opposite life state in demo mode", () => {
     for (const dead of [true, false]) {

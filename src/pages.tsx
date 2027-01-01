@@ -691,6 +691,8 @@ const hudOptions = [
       ["top_left", "左上"],
       ["top_right", "右上"],
       ["mid_left", "左中"],
+      ["bottom_left", "左下"],
+      ["bottom_hud", "右下縫隙"],
     ],
   ],
   [
@@ -721,10 +723,25 @@ function HudSettings({ u }: { u: Ready }) {
     overlay_opacity: opacity,
   } = u.config;
   const pill = mode === "pill";
-  const w = (pill ? 39 : 53) * scale,
-    h = (pill ? 8 : 37) * scale;
-  const x = anchor === "top_right" ? 317 - w : 3;
-  const y = anchor === "mid_left" ? 43 : 19;
+  const bottomHud = anchor === "bottom_hud";
+  const bottomLeft = anchor === "bottom_left";
+  const w = bottomHud
+    ? Math.min(39, (pill ? 36 : 39) * Math.min(scale, 1.05))
+    : bottomLeft
+      ? Math.min(54, (pill ? 39 : 51) * scale)
+      : (pill ? 39 : 53) * scale;
+  const h = bottomHud
+    ? Math.min(35, (pill ? 8 : 30) * scale)
+    : bottomLeft
+      ? Math.min(38, (pill ? 8 : 34) * scale)
+      : (pill ? 8 : 37) * scale;
+  const x = bottomHud
+    ? 224 + (41 - w) / 2
+    : anchor === "top_right"
+      ? 317 - w
+      : 3;
+  const y =
+    bottomHud || bottomLeft ? 177 - h : anchor === "mid_left" ? 43 : 19;
   return (
     <section className="hud-settings">
       <div>
@@ -757,6 +774,11 @@ function HudSettings({ u }: { u: Ready }) {
               u.config.hud_key +
               " 固定展開或恢復自動。"
             : "按 " + u.config.hud_key + " 顯示或隱藏商店浮窗。"}
+          {bottomHud
+            ? " 右下縫隙位於技能列與小地圖之間；若調大遊戲小地圖，可將浮窗設為 85%。"
+            : bottomLeft
+              ? " 左下角位於技能列左側，未開啟聊天時完全不擋畫面。"
+              : ""}
         </small>
       </div>
       <svg
@@ -771,9 +793,9 @@ function HudSettings({ u }: { u: Ready }) {
         <g fill="#192739" stroke="#3b5060">
           <rect x="3" y="2" width="50" height="14" />
           <rect x="250" y="2" width="67" height="14" />
-          <rect x="3" y="105" width="91" height="41" />
-          <rect x="72" y="148" width="156" height="29" />
-          <rect x="252" y="104" width="65" height="73" />
+          <rect x="3" y="102" width="84" height="36" />
+          <rect x="62" y="148" width="160" height="29" />
+          <rect x="267" y="122" width="50" height="55" />
           <rect x="261" y="76" width="56" height="23" />
         </g>
         <g fill="#b8ccda" fontSize="9" textAnchor="middle">
@@ -783,13 +805,13 @@ function HudSettings({ u }: { u: Ready }) {
           <text x="284" y="12">
             KDA / 時間
           </text>
-          <text x="48" y="128">
+          <text x="45" y="123">
             聊天
           </text>
-          <text x="150" y="166">
+          <text x="142" y="166">
             技能與金幣
           </text>
-          <text x="284" y="144">
+          <text x="292" y="152">
             小地圖
           </text>
           <text x="289" y="91">

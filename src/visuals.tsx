@@ -857,6 +857,7 @@ export function Overlay() {
     <div
       className="overlay"
       data-compact={data.hudMeta?.compact}
+      data-anchor={data.hudMeta?.anchor}
       style={
         {
           "--hud-scale": data.hudMeta?.uiScale ?? 1,

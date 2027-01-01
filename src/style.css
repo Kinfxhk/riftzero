@@ -2248,6 +2248,36 @@ main > .content {
   grid-template-rows: 27% 47% 26%;
   padding-inline: calc(13 * var(--u)) calc(10 * var(--u));
 }
+.overlay[data-anchor="bottom_hud"] .tactical-drawer {
+  --icon: 25;
+  padding-inline: calc(8 * var(--u)) calc(7 * var(--u));
+}
+.overlay[data-anchor="bottom_hud"] .shop-head,
+.overlay[data-anchor="bottom_hud"] .shop-callout,
+.overlay[data-anchor="bottom_hud"] .shop-items,
+.overlay[data-anchor="bottom_hud"] .shop-tactics {
+  gap: calc(4 * var(--u));
+}
+.overlay[data-anchor="bottom_hud"] .shop-head .display {
+  font-size: calc(14 * var(--u));
+}
+.overlay[data-anchor="bottom_hud"] .shop-hero strong {
+  font-size: calc(12.5 * var(--u));
+}
+.overlay[data-anchor="bottom_hud"] .shop-hero span,
+.overlay[data-anchor="bottom_hud"] .shop-tactics {
+  font-size: calc(10 * var(--u));
+}
+.overlay[data-anchor="bottom_hud"] .buy-phase {
+  font-size: calc(9.5 * var(--u));
+  padding: calc(2 * var(--u)) calc(4 * var(--u));
+}
+.overlay[data-anchor="bottom_hud"] .shop-callout {
+  font-size: calc(12 * var(--u));
+}
+.overlay[data-anchor="bottom_hud"] .shop-counters {
+  --icon: 16;
+}
 .shop-head,
 .shop-callout,
 .shop-items,

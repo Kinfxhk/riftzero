@@ -283,7 +283,12 @@ export type Config = {
   watch: boolean;
   shop_hud: boolean;
   overlay_mode: "smart" | "dead_only" | "pill" | "expanded";
-  overlay_anchor: "top_left" | "top_right" | "mid_left";
+  overlay_anchor:
+    | "top_left"
+    | "top_right"
+    | "mid_left"
+    | "bottom_left"
+    | "bottom_hud";
   overlay_scale: 0.85 | 1 | 1.15;
   overlay_opacity: 0.75 | 0.88 | 1;
   tray: boolean;

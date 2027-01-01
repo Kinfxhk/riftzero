@@ -4,12 +4,12 @@
 >
 > 依版本表現推薦流派、按英雄與模式釘選個人預設、自動切換遊戲內商店分頁、81 套 Wiki 覆核冷門黑科技流派、412 組量化隊伍技能連招與時間軸、本機 WinRT OCR 海克斯選卡推演，以及針對 720p～4K 精調的零遮擋 Hextech 浮窗。
 
-[![Latest Release](https://img.shields.io/github/v/release/Kinfxhk/riftzero?label=Release&color=c8aa6e&style=flat-square)](https://github.com/Kinfxhk/riftzero/releases/tag/v2.5.0)
+[![Latest Release](https://img.shields.io/github/v/release/Kinfxhk/riftzero?label=Release&color=c8aa6e&style=flat-square)](https://github.com/Kinfxhk/riftzero/releases/tag/v2.5.1)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0ac8b9?style=flat-square)](#快速安裝指南)
 [![Modes](https://img.shields.io/badge/Modes-ARAM%20450%20%7C%20Mayhem%202400-1e282d?style=flat-square)](#核心特色)
 [![Stack](https://img.shields.io/badge/Stack-Tauri%202%20%C2%B7%20Rust%20%C2%B7%20React%2019-785a28?style=flat-square)](#從原始碼建置)
 
-**立即下載最新版本**：前往 [GitHub Releases (`v2.5.0`)](https://github.com/Kinfxhk/riftzero/releases/tag/v2.5.0) 取得 Windows 安裝檔或免安裝可攜版。
+**立即下載最新版本**：前往 [GitHub Releases (`v2.5.1`)](https://github.com/Kinfxhk/riftzero/releases/tag/v2.5.1) 取得 Windows 安裝檔或免安裝可攜版。
 
 ---
 
@@ -62,7 +62,7 @@
 - **ARAM 智慧雙態出裝浮窗**：
   - **存活打團中（45 秒後）**：自動收折成超薄半透明 **Hextech 微型條（佔畫面 `< 1%`）**，停靠於嚎哭深淵左上深淵空域（避開敵方目標框、斜向橋面與左下聊天室），一眼掌握下一件裝與差額。
   - **開局 45 秒內／死亡回泉／按 `Alt+B`**：自動展開三段式橫向出裝面板，無捲軸、不擋操作。
-  - 支援於「設定」切換 **智慧折疊／僅購裝時／固定精簡／固定展開**、**停靠安全區（左上／右上／左中）**、**縮放 (`85%/100%/115%`)** 及 **不透明度 (`75%/88%/100%`)**，並附即時安全區示意圖。
+  - 支援於「設定」切換 **智慧折疊／僅購裝時／固定精簡／固定展開**、**停靠安全區（左上／右上／左中／左下／右下縫隙）**、**縮放 (`85%/100%/115%`)** 及 **不透明度 (`75%/88%/100%`)**，並附即時安全區示意圖。
 - **海克斯頂冠標牌 (Crown Plate)**：嚴格定位於遊戲卡片正上方 `y = 1.2% ~ 17.4%`，底部黃銅指標對準每張卡，**0px 遮擋遊戲卡面與圖示**，預設點擊穿透。
 - **全解析度與高 DPI 銳利適配**：通過 **720p、1080p、2K、4K、3440×1440** × **100%–200% DPI** 共 12 組幾何防重疊測試與 252 項渲染核對；主視窗啟動時亦自動依螢幕工作區縮放置中。
 - **純粹 LoL Hextech 視覺**：提供深藍黃銅與淺色羊皮紙雙主題，零廣告、零彈窗干擾。
@@ -85,10 +85,10 @@
 - **遊戲視窗設定**：請在《英雄聯盟》局內設定 → 影像 → 視窗模式選用 **「無邊框視窗 (Borderless)」**（獨佔全螢幕無法顯示置頂透明浮窗及擷取畫面）
 
 ### 方式 A：安裝版（推薦）
-1. 前往 [Releases 最新版本](https://github.com/Kinfxhk/riftzero/releases/tag/v2.5.0) 下載 **`RiftZero_2.5.0_x64-setup.exe`**。
+1. 前往 [Releases 最新版本](https://github.com/Kinfxhk/riftzero/releases/tag/v2.5.1) 下載 **`RiftZero_2.5.1_x64-setup.exe`**。
 2. （建議）下載同頁的 `SHA256SUMS.txt`，於 PowerShell 核對雜湊值：
    ```powershell
-   Get-FileHash .\RiftZero_2.5.0_x64-setup.exe -Algorithm SHA256
+   Get-FileHash .\RiftZero_2.5.1_x64-setup.exe -Algorithm SHA256
    ```
 3. 執行安裝程式即可自動建立桌面與開始功能表捷徑（安裝於目前使用者目錄 `%LOCALAPPDATA%\RiftZero`，無需系統管理員權限）。
 
@@ -96,7 +96,7 @@
 > 目前發佈檔尚未購買商業程式碼簽署憑證。若 Windows Defender SmartScreen 顯示「Windows 已保護您的電腦」，確認檔案來自本倉庫 Releases 且 SHA-256 吻合後，點選 **「其他資訊」 → 「仍要執行」** 即可繼續安裝。
 
 ### 方式 B：可攜免安裝版（Portable ZIP）
-1. 前往 [Releases 最新版本](https://github.com/Kinfxhk/riftzero/releases/tag/v2.5.0) 下載 **`RiftZero-v2.5.0-Windows-x64.zip`**。
+1. 前往 [Releases 最新版本](https://github.com/Kinfxhk/riftzero/releases/tag/v2.5.1) 下載 **`RiftZero-v2.5.1-Windows-x64.zip`**。
 2. 解壓縮至任意資料夾（例如 `D:\Tools\RiftZero`），直接執行 `riftzero.exe`。
 
 ### 前置設定（首次使用只需做一次）
