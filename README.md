@@ -166,6 +166,7 @@
 
 ```sh
 pnpm install --frozen-lockfile
+pnpm verify:drift     # 比對 DDragon、CDragon kiwi.bin（含未公告暗改）、Wiki 光環與勝率突變
 pnpm verify:offmeta   # 實時比對 DDragon 16.24 與 81 套 Riot Wiki 黑科技係數
 pnpm verify:combos    # 實時比對 122 組 Riot Wiki 技能連招模板
 pnpm typecheck
@@ -174,6 +175,16 @@ pnpm build
 (cd src-tauri && cargo fmt --check && cargo test && cargo clippy --all-targets -- -D warnings)
 pnpm tauri dev
 ```
+
+### 自動化官方改動與暗改監察（GitHub Actions）
+
+本倉庫已配置 [`.github/workflows/patch-watchdog.yml`](.github/workflows/patch-watchdog.yml)，每日 `02:00 UTC`（`10:00 HKT`）及手動觸發時自動比對 [`data/patch-baseline.json`](data/patch-baseline.json)：
+
+- **Riot Data Dragon**：偵測版本號更新、新英雄上線，以及 110 件追蹤裝備的 Map 12 可用性、價格、屬性與被動文案改動。
+- **CommunityDragon 原始客戶端檔案（`kiwi.bin.json` ＆ `v1/items.json`）**：直接比對 244 張海克斯增幅裝置的原始二進位數值（`DataValues`）與客戶端裝備文案，可捕捉 **未寫入更新公告的客戶端暗改／熱修**。
+- **League Wiki 實時核對**：比對 160 位英雄 ARAM 平衡光環、155 項 ARAM 專屬覆寫、81 套黑科技技能係數及 122 組隊伍連招模板。
+- **勝率突變異常偵測**：監察 OP.GG（450，樣本 ≥ 5,000）與 ARAMGG（2400）勝率單日大幅波動（±2.5～3.0 pp），輔助識別純伺服器端無公告改動。
+- **不洗版去重通知**：偵測到實質改動時自動建立或更新單一 `patch-drift` Issue 並列出待覆核檔案清單；修正完畢後執行 `pnpm watchdog:update` 即可刷新基線。
 
 ### 在 macOS 交叉編譯 Windows x64 安裝版與可攜版
 

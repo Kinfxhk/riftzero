@@ -1,0 +1,8219 @@
+{
+  "schemaVersion": 1,
+  "ddVersion": "16.24.1",
+  "cdBuild": "16.24.8469498+branch.releases-16-24.content.release",
+  "aramggGamePatch": "16.24",
+  "aramggDataVersion": "16.24.6",
+  "championCount": 173,
+  "champions": {
+    "1": {
+      "alias": "Annie",
+      "name": "Annie",
+      "partype": "Mana"
+    },
+    "2": {
+      "alias": "Olaf",
+      "name": "Olaf",
+      "partype": "Mana"
+    },
+    "3": {
+      "alias": "Galio",
+      "name": "Galio",
+      "partype": "Mana"
+    },
+    "4": {
+      "alias": "TwistedFate",
+      "name": "Twisted Fate",
+      "partype": "Mana"
+    },
+    "5": {
+      "alias": "XinZhao",
+      "name": "Xin Zhao",
+      "partype": "Mana"
+    },
+    "6": {
+      "alias": "Urgot",
+      "name": "Urgot",
+      "partype": "Mana"
+    },
+    "7": {
+      "alias": "Leblanc",
+      "name": "LeBlanc",
+      "partype": "Mana"
+    },
+    "8": {
+      "alias": "Vladimir",
+      "name": "Vladimir",
+      "partype": "Crimson Rush"
+    },
+    "9": {
+      "alias": "Fiddlesticks",
+      "name": "Fiddlesticks",
+      "partype": "Mana"
+    },
+    "10": {
+      "alias": "Kayle",
+      "name": "Kayle",
+      "partype": "Mana"
+    },
+    "11": {
+      "alias": "MasterYi",
+      "name": "Master Yi",
+      "partype": "Mana"
+    },
+    "12": {
+      "alias": "Alistar",
+      "name": "Alistar",
+      "partype": "Mana"
+    },
+    "13": {
+      "alias": "Ryze",
+      "name": "Ryze",
+      "partype": "Mana"
+    },
+    "14": {
+      "alias": "Sion",
+      "name": "Sion",
+      "partype": "Mana"
+    },
+    "15": {
+      "alias": "Sivir",
+      "name": "Sivir",
+      "partype": "Mana"
+    },
+    "16": {
+      "alias": "Soraka",
+      "name": "Soraka",
+      "partype": "Mana"
+    },
+    "17": {
+      "alias": "Teemo",
+      "name": "Teemo",
+      "partype": "Mana"
+    },
+    "18": {
+      "alias": "Tristana",
+      "name": "Tristana",
+      "partype": "Mana"
+    },
+    "19": {
+      "alias": "Warwick",
+      "name": "Warwick",
+      "partype": "Mana"
+    },
+    "20": {
+      "alias": "Nunu",
+      "name": "Nunu & Willump",
+      "partype": "Mana"
+    },
+    "21": {
+      "alias": "MissFortune",
+      "name": "Miss Fortune",
+      "partype": "Mana"
+    },
+    "22": {
+      "alias": "Ashe",
+      "name": "Ashe",
+      "partype": "Mana"
+    },
+    "23": {
+      "alias": "Tryndamere",
+      "name": "Tryndamere",
+      "partype": "Fury"
+    },
+    "24": {
+      "alias": "Jax",
+      "name": "Jax",
+      "partype": "Mana"
+    },
+    "25": {
+      "alias": "Morgana",
+      "name": "Morgana",
+      "partype": "Mana"
+    },
+    "26": {
+      "alias": "Zilean",
+      "name": "Zilean",
+      "partype": "Mana"
+    },
+    "27": {
+      "alias": "Singed",
+      "name": "Singed",
+      "partype": "Mana"
+    },
+    "28": {
+      "alias": "Evelynn",
+      "name": "Evelynn",
+      "partype": "Mana"
+    },
+    "29": {
+      "alias": "Twitch",
+      "name": "Twitch",
+      "partype": "Mana"
+    },
+    "30": {
+      "alias": "Karthus",
+      "name": "Karthus",
+      "partype": "Mana"
+    },
+    "31": {
+      "alias": "Chogath",
+      "name": "Cho'Gath",
+      "partype": "Mana"
+    },
+    "32": {
+      "alias": "Amumu",
+      "name": "Amumu",
+      "partype": "Mana"
+    },
+    "33": {
+      "alias": "Rammus",
+      "name": "Rammus",
+      "partype": "Mana"
+    },
+    "34": {
+      "alias": "Anivia",
+      "name": "Anivia",
+      "partype": "Mana"
+    },
+    "35": {
+      "alias": "Shaco",
+      "name": "Shaco",
+      "partype": "Mana"
+    },
+    "36": {
+      "alias": "DrMundo",
+      "name": "Dr. Mundo",
+      "partype": "None"
+    },
+    "37": {
+      "alias": "Sona",
+      "name": "Sona",
+      "partype": "Mana"
+    },
+    "38": {
+      "alias": "Kassadin",
+      "name": "Kassadin",
+      "partype": "Mana"
+    },
+    "39": {
+      "alias": "Irelia",
+      "name": "Irelia",
+      "partype": "Mana"
+    },
+    "40": {
+      "alias": "Janna",
+      "name": "Janna",
+      "partype": "Mana"
+    },
+    "41": {
+      "alias": "Gangplank",
+      "name": "Gangplank",
+      "partype": "Mana"
+    },
+    "42": {
+      "alias": "Corki",
+      "name": "Corki",
+      "partype": "Mana"
+    },
+    "43": {
+      "alias": "Karma",
+      "name": "Karma",
+      "partype": "Mana"
+    },
+    "44": {
+      "alias": "Taric",
+      "name": "Taric",
+      "partype": "Mana"
+    },
+    "45": {
+      "alias": "Veigar",
+      "name": "Veigar",
+      "partype": "Mana"
+    },
+    "48": {
+      "alias": "Trundle",
+      "name": "Trundle",
+      "partype": "Mana"
+    },
+    "50": {
+      "alias": "Swain",
+      "name": "Swain",
+      "partype": "Mana"
+    },
+    "51": {
+      "alias": "Caitlyn",
+      "name": "Caitlyn",
+      "partype": "Mana"
+    },
+    "53": {
+      "alias": "Blitzcrank",
+      "name": "Blitzcrank",
+      "partype": "Mana"
+    },
+    "54": {
+      "alias": "Malphite",
+      "name": "Malphite",
+      "partype": "Mana"
+    },
+    "55": {
+      "alias": "Katarina",
+      "name": "Katarina",
+      "partype": "None"
+    },
+    "56": {
+      "alias": "Nocturne",
+      "name": "Nocturne",
+      "partype": "Mana"
+    },
+    "57": {
+      "alias": "Maokai",
+      "name": "Maokai",
+      "partype": "Mana"
+    },
+    "58": {
+      "alias": "Renekton",
+      "name": "Renekton",
+      "partype": "Fury"
+    },
+    "59": {
+      "alias": "JarvanIV",
+      "name": "Jarvan IV",
+      "partype": "Mana"
+    },
+    "60": {
+      "alias": "Elise",
+      "name": "Elise",
+      "partype": "Mana"
+    },
+    "61": {
+      "alias": "Orianna",
+      "name": "Orianna",
+      "partype": "Mana"
+    },
+    "62": {
+      "alias": "MonkeyKing",
+      "name": "Wukong",
+      "partype": "Mana"
+    },
+    "63": {
+      "alias": "Brand",
+      "name": "Brand",
+      "partype": "Mana"
+    },
+    "64": {
+      "alias": "LeeSin",
+      "name": "Lee Sin",
+      "partype": "Energy"
+    },
+    "67": {
+      "alias": "Vayne",
+      "name": "Vayne",
+      "partype": "Mana"
+    },
+    "68": {
+      "alias": "Rumble",
+      "name": "Rumble",
+      "partype": "Heat"
+    },
+    "69": {
+      "alias": "Cassiopeia",
+      "name": "Cassiopeia",
+      "partype": "Mana"
+    },
+    "72": {
+      "alias": "Skarner",
+      "name": "Skarner",
+      "partype": "Mana"
+    },
+    "74": {
+      "alias": "Heimerdinger",
+      "name": "Heimerdinger",
+      "partype": "Mana"
+    },
+    "75": {
+      "alias": "Nasus",
+      "name": "Nasus",
+      "partype": "Mana"
+    },
+    "76": {
+      "alias": "Nidalee",
+      "name": "Nidalee",
+      "partype": "Mana"
+    },
+    "77": {
+      "alias": "Udyr",
+      "name": "Udyr",
+      "partype": "Mana"
+    },
+    "78": {
+      "alias": "Poppy",
+      "name": "Poppy",
+      "partype": "Mana"
+    },
+    "79": {
+      "alias": "Gragas",
+      "name": "Gragas",
+      "partype": "Mana"
+    },
+    "80": {
+      "alias": "Pantheon",
+      "name": "Pantheon",
+      "partype": "Mana"
+    },
+    "81": {
+      "alias": "Ezreal",
+      "name": "Ezreal",
+      "partype": "Mana"
+    },
+    "82": {
+      "alias": "Mordekaiser",
+      "name": "Mordekaiser",
+      "partype": "Shield"
+    },
+    "83": {
+      "alias": "Yorick",
+      "name": "Yorick",
+      "partype": "Mana"
+    },
+    "84": {
+      "alias": "Akali",
+      "name": "Akali",
+      "partype": "Energy"
+    },
+    "85": {
+      "alias": "Kennen",
+      "name": "Kennen",
+      "partype": "Energy"
+    },
+    "86": {
+      "alias": "Garen",
+      "name": "Garen",
+      "partype": "None"
+    },
+    "89": {
+      "alias": "Leona",
+      "name": "Leona",
+      "partype": "Mana"
+    },
+    "90": {
+      "alias": "Malzahar",
+      "name": "Malzahar",
+      "partype": "Mana"
+    },
+    "91": {
+      "alias": "Talon",
+      "name": "Talon",
+      "partype": "Mana"
+    },
+    "92": {
+      "alias": "Riven",
+      "name": "Riven",
+      "partype": "None"
+    },
+    "96": {
+      "alias": "KogMaw",
+      "name": "Kog'Maw",
+      "partype": "Mana"
+    },
+    "98": {
+      "alias": "Shen",
+      "name": "Shen",
+      "partype": "Energy"
+    },
+    "99": {
+      "alias": "Lux",
+      "name": "Lux",
+      "partype": "Mana"
+    },
+    "101": {
+      "alias": "Xerath",
+      "name": "Xerath",
+      "partype": "Mana"
+    },
+    "102": {
+      "alias": "Shyvana",
+      "name": "Shyvana",
+      "partype": "Fury"
+    },
+    "103": {
+      "alias": "Ahri",
+      "name": "Ahri",
+      "partype": "Mana"
+    },
+    "104": {
+      "alias": "Graves",
+      "name": "Graves",
+      "partype": "Mana"
+    },
+    "105": {
+      "alias": "Fizz",
+      "name": "Fizz",
+      "partype": "Mana"
+    },
+    "106": {
+      "alias": "Volibear",
+      "name": "Volibear",
+      "partype": "Mana"
+    },
+    "107": {
+      "alias": "Rengar",
+      "name": "Rengar",
+      "partype": "Ferocity"
+    },
+    "110": {
+      "alias": "Varus",
+      "name": "Varus",
+      "partype": "Mana"
+    },
+    "111": {
+      "alias": "Nautilus",
+      "name": "Nautilus",
+      "partype": "Mana"
+    },
+    "112": {
+      "alias": "Viktor",
+      "name": "Viktor",
+      "partype": "Mana"
+    },
+    "113": {
+      "alias": "Sejuani",
+      "name": "Sejuani",
+      "partype": "Mana"
+    },
+    "114": {
+      "alias": "Fiora",
+      "name": "Fiora",
+      "partype": "Mana"
+    },
+    "115": {
+      "alias": "Ziggs",
+      "name": "Ziggs",
+      "partype": "Mana"
+    },
+    "117": {
+      "alias": "Lulu",
+      "name": "Lulu",
+      "partype": "Mana"
+    },
+    "119": {
+      "alias": "Draven",
+      "name": "Draven",
+      "partype": "Mana"
+    },
+    "120": {
+      "alias": "Hecarim",
+      "name": "Hecarim",
+      "partype": "Mana"
+    },
+    "121": {
+      "alias": "Khazix",
+      "name": "Kha'Zix",
+      "partype": "Mana"
+    },
+    "122": {
+      "alias": "Darius",
+      "name": "Darius",
+      "partype": "Mana"
+    },
+    "126": {
+      "alias": "Jayce",
+      "name": "Jayce",
+      "partype": "Mana"
+    },
+    "127": {
+      "alias": "Lissandra",
+      "name": "Lissandra",
+      "partype": "Mana"
+    },
+    "131": {
+      "alias": "Diana",
+      "name": "Diana",
+      "partype": "Mana"
+    },
+    "133": {
+      "alias": "Quinn",
+      "name": "Quinn",
+      "partype": "Mana"
+    },
+    "134": {
+      "alias": "Syndra",
+      "name": "Syndra",
+      "partype": "Mana"
+    },
+    "136": {
+      "alias": "AurelionSol",
+      "name": "Aurelion Sol",
+      "partype": "Mana"
+    },
+    "141": {
+      "alias": "Kayn",
+      "name": "Kayn",
+      "partype": "Mana"
+    },
+    "142": {
+      "alias": "Zoe",
+      "name": "Zoe",
+      "partype": "Mana"
+    },
+    "143": {
+      "alias": "Zyra",
+      "name": "Zyra",
+      "partype": "Mana"
+    },
+    "145": {
+      "alias": "Kaisa",
+      "name": "Kai'Sa",
+      "partype": "Mana"
+    },
+    "147": {
+      "alias": "Seraphine",
+      "name": "Seraphine",
+      "partype": "Mana"
+    },
+    "150": {
+      "alias": "Gnar",
+      "name": "Gnar",
+      "partype": "Rage"
+    },
+    "154": {
+      "alias": "Zac",
+      "name": "Zac",
+      "partype": "None"
+    },
+    "157": {
+      "alias": "Yasuo",
+      "name": "Yasuo",
+      "partype": "Flow"
+    },
+    "161": {
+      "alias": "Velkoz",
+      "name": "Vel'Koz",
+      "partype": "Mana"
+    },
+    "163": {
+      "alias": "Taliyah",
+      "name": "Taliyah",
+      "partype": "Mana"
+    },
+    "164": {
+      "alias": "Camille",
+      "name": "Camille",
+      "partype": "Mana"
+    },
+    "166": {
+      "alias": "Akshan",
+      "name": "Akshan",
+      "partype": "Mana"
+    },
+    "200": {
+      "alias": "Belveth",
+      "name": "Bel'Veth",
+      "partype": ""
+    },
+    "201": {
+      "alias": "Braum",
+      "name": "Braum",
+      "partype": "Mana"
+    },
+    "202": {
+      "alias": "Jhin",
+      "name": "Jhin",
+      "partype": "Mana"
+    },
+    "203": {
+      "alias": "Kindred",
+      "name": "Kindred",
+      "partype": "Mana"
+    },
+    "221": {
+      "alias": "Zeri",
+      "name": "Zeri",
+      "partype": "Mana"
+    },
+    "222": {
+      "alias": "Jinx",
+      "name": "Jinx",
+      "partype": "Mana"
+    },
+    "223": {
+      "alias": "TahmKench",
+      "name": "Tahm Kench",
+      "partype": "Mana"
+    },
+    "233": {
+      "alias": "Briar",
+      "name": "Briar",
+      "partype": "Fury"
+    },
+    "234": {
+      "alias": "Viego",
+      "name": "Viego",
+      "partype": "None"
+    },
+    "235": {
+      "alias": "Senna",
+      "name": "Senna",
+      "partype": "Mana"
+    },
+    "236": {
+      "alias": "Lucian",
+      "name": "Lucian",
+      "partype": "Mana"
+    },
+    "238": {
+      "alias": "Zed",
+      "name": "Zed",
+      "partype": "Energy"
+    },
+    "240": {
+      "alias": "Kled",
+      "name": "Kled",
+      "partype": "Courage"
+    },
+    "245": {
+      "alias": "Ekko",
+      "name": "Ekko",
+      "partype": "Mana"
+    },
+    "246": {
+      "alias": "Qiyana",
+      "name": "Qiyana",
+      "partype": "Mana"
+    },
+    "254": {
+      "alias": "Vi",
+      "name": "Vi",
+      "partype": "Mana"
+    },
+    "266": {
+      "alias": "Aatrox",
+      "name": "Aatrox",
+      "partype": "Blood Well"
+    },
+    "267": {
+      "alias": "Nami",
+      "name": "Nami",
+      "partype": "Mana"
+    },
+    "268": {
+      "alias": "Azir",
+      "name": "Azir",
+      "partype": "Mana"
+    },
+    "350": {
+      "alias": "Yuumi",
+      "name": "Yuumi",
+      "partype": "Mana"
+    },
+    "360": {
+      "alias": "Samira",
+      "name": "Samira",
+      "partype": "Mana"
+    },
+    "412": {
+      "alias": "Thresh",
+      "name": "Thresh",
+      "partype": "Mana"
+    },
+    "420": {
+      "alias": "Illaoi",
+      "name": "Illaoi",
+      "partype": "Mana"
+    },
+    "421": {
+      "alias": "RekSai",
+      "name": "Rek'Sai",
+      "partype": "Rage"
+    },
+    "427": {
+      "alias": "Ivern",
+      "name": "Ivern",
+      "partype": "Mana"
+    },
+    "429": {
+      "alias": "Kalista",
+      "name": "Kalista",
+      "partype": "Mana"
+    },
+    "432": {
+      "alias": "Bard",
+      "name": "Bard",
+      "partype": "Mana"
+    },
+    "497": {
+      "alias": "Rakan",
+      "name": "Rakan",
+      "partype": "Mana"
+    },
+    "498": {
+      "alias": "Xayah",
+      "name": "Xayah",
+      "partype": "Mana"
+    },
+    "516": {
+      "alias": "Ornn",
+      "name": "Ornn",
+      "partype": "Mana"
+    },
+    "517": {
+      "alias": "Sylas",
+      "name": "Sylas",
+      "partype": "Mana"
+    },
+    "518": {
+      "alias": "Neeko",
+      "name": "Neeko",
+      "partype": "Mana"
+    },
+    "523": {
+      "alias": "Aphelios",
+      "name": "Aphelios",
+      "partype": "Mana"
+    },
+    "526": {
+      "alias": "Rell",
+      "name": "Rell",
+      "partype": "Mana"
+    },
+    "555": {
+      "alias": "Pyke",
+      "name": "Pyke",
+      "partype": "Mana"
+    },
+    "711": {
+      "alias": "Vex",
+      "name": "Vex",
+      "partype": "Mana"
+    },
+    "777": {
+      "alias": "Yone",
+      "name": "Yone",
+      "partype": "Flow"
+    },
+    "799": {
+      "alias": "Ambessa",
+      "name": "Ambessa",
+      "partype": "Energy"
+    },
+    "800": {
+      "alias": "Mel",
+      "name": "Mel",
+      "partype": "Mana"
+    },
+    "804": {
+      "alias": "Yunara",
+      "name": "Yunara",
+      "partype": "Mana"
+    },
+    "805": {
+      "alias": "Locke",
+      "name": "Locke",
+      "partype": "Mana"
+    },
+    "875": {
+      "alias": "Sett",
+      "name": "Sett",
+      "partype": "Grit"
+    },
+    "876": {
+      "alias": "Lillia",
+      "name": "Lillia",
+      "partype": "Mana"
+    },
+    "887": {
+      "alias": "Gwen",
+      "name": "Gwen",
+      "partype": "Mana"
+    },
+    "888": {
+      "alias": "Renata",
+      "name": "Renata Glasc",
+      "partype": "Mana"
+    },
+    "893": {
+      "alias": "Aurora",
+      "name": "Aurora",
+      "partype": "Mana"
+    },
+    "895": {
+      "alias": "Nilah",
+      "name": "Nilah",
+      "partype": "Mana"
+    },
+    "897": {
+      "alias": "KSante",
+      "name": "K'Sante",
+      "partype": "Mana"
+    },
+    "901": {
+      "alias": "Smolder",
+      "name": "Smolder",
+      "partype": "Mana"
+    },
+    "902": {
+      "alias": "Milio",
+      "name": "Milio",
+      "partype": "Mana"
+    },
+    "904": {
+      "alias": "Zaahen",
+      "name": "Zaahen",
+      "partype": "Mana"
+    },
+    "910": {
+      "alias": "Hwei",
+      "name": "Hwei",
+      "partype": "Mana"
+    },
+    "950": {
+      "alias": "Naafiri",
+      "name": "Naafiri",
+      "partype": "Mana"
+    }
+  },
+  "trackedItemCount": 110,
+  "trackedItems": {
+    "1001": {
+      "cdDescHash": "2c946b092b0c",
+      "cdInStore": true,
+      "cdPrice": 300,
+      "descHash": "2c946b092b0c",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Boots",
+      "price": 300,
+      "purchasable": true,
+      "stats": {
+        "FlatMovementSpeedMod": 25
+      }
+    },
+    "2003": {
+      "cdDescHash": "b126774393c6",
+      "cdInStore": true,
+      "cdPrice": 50,
+      "descHash": "b126774393c6",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Health Potion",
+      "price": 50,
+      "purchasable": true,
+      "stats": {}
+    },
+    "2051": {
+      "cdDescHash": "5d4ee260f3a0",
+      "cdInStore": true,
+      "cdPrice": 950,
+      "descHash": "5d4ee260f3a0",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Guardian's Horn",
+      "price": 950,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 150,
+        "FlatHPRegenMod": 4
+      }
+    },
+    "2502": {
+      "cdDescHash": "bd1ca03eb0a0",
+      "cdInStore": true,
+      "cdPrice": 2800,
+      "descHash": "bd1ca03eb0a0",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Unending Despair",
+      "price": 2800,
+      "purchasable": true,
+      "stats": {
+        "FlatArmorMod": 50,
+        "FlatHPPoolMod": 400
+      }
+    },
+    "2503": {
+      "cdDescHash": "5fcf1683edd3",
+      "cdInStore": true,
+      "cdPrice": 2800,
+      "descHash": "5fcf1683edd3",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Blackfire Torch",
+      "price": 2800,
+      "purchasable": true,
+      "stats": {
+        "FlatMPPoolMod": 600,
+        "FlatMagicDamageMod": 80
+      }
+    },
+    "2504": {
+      "cdDescHash": "ceee58469a26",
+      "cdInStore": true,
+      "cdPrice": 2900,
+      "descHash": "ceee58469a26",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Kaenic Rookern",
+      "price": 2900,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 400,
+        "FlatSpellBlockMod": 80
+      }
+    },
+    "2510": {
+      "cdDescHash": "453798a6e4ee",
+      "cdInStore": true,
+      "cdPrice": 3100,
+      "descHash": "453798a6e4ee",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Dusk and Dawn",
+      "price": 3100,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 300,
+        "FlatMagicDamageMod": 60,
+        "PercentAttackSpeedMod": 0.2
+      }
+    },
+    "2517": {
+      "cdDescHash": "7b64e55107a0",
+      "cdInStore": true,
+      "cdPrice": 3100,
+      "descHash": "7b64e55107a0",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Endless Hunger",
+      "price": 3100,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 65
+      }
+    },
+    "2530": {
+      "cdDescHash": "d18e9b455719",
+      "cdInStore": false,
+      "cdPrice": 2250,
+      "descHash": "d18e9b455719",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": false,
+      "name": "Diadem of Songs",
+      "price": 2250,
+      "purchasable": false,
+      "stats": {
+        "FlatHPPoolMod": 200,
+        "FlatMPPoolMod": 1000
+      }
+    },
+    "3003": {
+      "cdDescHash": "c96f140fb85d",
+      "cdInStore": true,
+      "cdPrice": 2900,
+      "descHash": "c96f140fb85d",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Archangel's Staff",
+      "price": 2900,
+      "purchasable": true,
+      "stats": {
+        "FlatMPPoolMod": 600,
+        "FlatMagicDamageMod": 70
+      }
+    },
+    "3004": {
+      "cdDescHash": "51e47e7c2ccf",
+      "cdInStore": true,
+      "cdPrice": 2900,
+      "descHash": "51e47e7c2ccf",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Manamune",
+      "price": 2900,
+      "purchasable": true,
+      "stats": {
+        "FlatMPPoolMod": 500,
+        "FlatPhysicalDamageMod": 35
+      }
+    },
+    "3006": {
+      "cdDescHash": "1210eabc2ce4",
+      "cdInStore": true,
+      "cdPrice": 1100,
+      "descHash": "1210eabc2ce4",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Berserker's Greaves",
+      "price": 1100,
+      "purchasable": true,
+      "stats": {
+        "FlatMovementSpeedMod": 45,
+        "PercentAttackSpeedMod": 0.3
+      }
+    },
+    "3008": {
+      "cdDescHash": "bbdf40e8f26e",
+      "cdInStore": true,
+      "cdPrice": 1100,
+      "descHash": "bbdf40e8f26e",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Gluttonous Greaves",
+      "price": 1100,
+      "purchasable": true,
+      "stats": {
+        "FlatMovementSpeedMod": 45
+      }
+    },
+    "3009": {
+      "cdDescHash": "ee50195dfb2c",
+      "cdInStore": true,
+      "cdPrice": 1000,
+      "descHash": "ee50195dfb2c",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Boots of Swiftness",
+      "price": 1000,
+      "purchasable": true,
+      "stats": {
+        "FlatMovementSpeedMod": 55
+      }
+    },
+    "3020": {
+      "cdDescHash": "b878a3450247",
+      "cdInStore": true,
+      "cdPrice": 1100,
+      "descHash": "b878a3450247",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Sorcerer's Shoes",
+      "price": 1100,
+      "purchasable": true,
+      "stats": {
+        "FlatMovementSpeedMod": 45
+      }
+    },
+    "3026": {
+      "cdDescHash": "f1a3e700c46a",
+      "cdInStore": true,
+      "cdPrice": 3200,
+      "descHash": "f1a3e700c46a",
+      "ha": false,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Guardian Angel",
+      "price": 3200,
+      "purchasable": true,
+      "stats": {
+        "FlatArmorMod": 45,
+        "FlatPhysicalDamageMod": 55
+      }
+    },
+    "3031": {
+      "cdDescHash": "2a4bee50764c",
+      "cdInStore": true,
+      "cdPrice": 3500,
+      "descHash": "2a4bee50764c",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Infinity Edge",
+      "price": 3500,
+      "purchasable": true,
+      "stats": {
+        "FlatCritChanceMod": 0.25,
+        "FlatPhysicalDamageMod": 75
+      }
+    },
+    "3032": {
+      "cdDescHash": "c71ef56b1940",
+      "cdInStore": true,
+      "cdPrice": 3000,
+      "descHash": "c71ef56b1940",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Yun Tal Wildarrows",
+      "price": 3000,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 50,
+        "PercentAttackSpeedMod": 0.45
+      }
+    },
+    "3033": {
+      "cdDescHash": "5daebdc6db22",
+      "cdInStore": true,
+      "cdPrice": 3000,
+      "descHash": "5daebdc6db22",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Mortal Reminder",
+      "price": 3000,
+      "purchasable": true,
+      "stats": {
+        "FlatCritChanceMod": 0.25,
+        "FlatPhysicalDamageMod": 35
+      }
+    },
+    "3036": {
+      "cdDescHash": "35dd4ec5912b",
+      "cdInStore": true,
+      "cdPrice": 3300,
+      "descHash": "35dd4ec5912b",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Lord Dominik's Regards",
+      "price": 3300,
+      "purchasable": true,
+      "stats": {
+        "FlatCritChanceMod": 0.25,
+        "FlatPhysicalDamageMod": 35
+      }
+    },
+    "3040": {
+      "cdDescHash": "a358942bc198",
+      "cdInStore": false,
+      "cdPrice": 2900,
+      "descHash": "a358942bc198",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": false,
+      "name": "Seraph's Embrace",
+      "price": 2900,
+      "purchasable": false,
+      "stats": {
+        "FlatMPPoolMod": 1000,
+        "FlatMagicDamageMod": 70
+      }
+    },
+    "3041": {
+      "cdDescHash": "e36f8edf23fa",
+      "cdInStore": true,
+      "cdPrice": 1500,
+      "descHash": "e36f8edf23fa",
+      "ha": false,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Mejai's Soulstealer",
+      "price": 1500,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 100,
+        "FlatMagicDamageMod": 20
+      }
+    },
+    "3042": {
+      "cdDescHash": "f23767203abb",
+      "cdInStore": false,
+      "cdPrice": 2900,
+      "descHash": "f23767203abb",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": false,
+      "name": "Muramana",
+      "price": 2900,
+      "purchasable": false,
+      "stats": {
+        "FlatMPPoolMod": 1000,
+        "FlatPhysicalDamageMod": 35
+      }
+    },
+    "3047": {
+      "cdDescHash": "e9dad5192451",
+      "cdInStore": true,
+      "cdPrice": 1200,
+      "descHash": "e9dad5192451",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Plated Steelcaps",
+      "price": 1200,
+      "purchasable": true,
+      "stats": {
+        "FlatArmorMod": 25,
+        "FlatMovementSpeedMod": 45
+      }
+    },
+    "3053": {
+      "cdDescHash": "98862ec2ab86",
+      "cdInStore": true,
+      "cdPrice": 3200,
+      "descHash": "98862ec2ab86",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Sterak's Gage",
+      "price": 3200,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 400
+      }
+    },
+    "3065": {
+      "cdDescHash": "b3f043d96d67",
+      "cdInStore": true,
+      "cdPrice": 2700,
+      "descHash": "b3f043d96d67",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Spirit Visage",
+      "price": 2700,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 400,
+        "FlatSpellBlockMod": 50
+      }
+    },
+    "3068": {
+      "cdDescHash": "19a8af8c3316",
+      "cdInStore": true,
+      "cdPrice": 2800,
+      "descHash": "19a8af8c3316",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Sunfire Aegis",
+      "price": 2800,
+      "purchasable": true,
+      "stats": {
+        "FlatArmorMod": 50,
+        "FlatHPPoolMod": 350
+      }
+    },
+    "3070": {
+      "cdDescHash": "e5fe01502c81",
+      "cdInStore": true,
+      "cdPrice": 400,
+      "descHash": "e5fe01502c81",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Tear of the Goddess",
+      "price": 400,
+      "purchasable": true,
+      "stats": {
+        "FlatMPPoolMod": 240
+      }
+    },
+    "3071": {
+      "cdDescHash": "aa51dab3a100",
+      "cdInStore": true,
+      "cdPrice": 3000,
+      "descHash": "aa51dab3a100",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Black Cleaver",
+      "price": 3000,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 400,
+        "FlatPhysicalDamageMod": 45
+      }
+    },
+    "3072": {
+      "cdDescHash": "fafa4e1ad034",
+      "cdInStore": true,
+      "cdPrice": 3400,
+      "descHash": "fafa4e1ad034",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Bloodthirster",
+      "price": 3400,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 80,
+        "PercentLifeStealMod": 0.15
+      }
+    },
+    "3073": {
+      "cdDescHash": "ae115ef70833",
+      "cdInStore": true,
+      "cdPrice": 3000,
+      "descHash": "ae115ef70833",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Experimental Hexplate",
+      "price": 3000,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 450,
+        "FlatPhysicalDamageMod": 40,
+        "PercentAttackSpeedMod": 0.2
+      }
+    },
+    "3074": {
+      "cdDescHash": "e2f3dc59e1f1",
+      "cdInStore": true,
+      "cdPrice": 3300,
+      "descHash": "e2f3dc59e1f1",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Ravenous Hydra",
+      "price": 3300,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 65,
+        "PercentLifeStealMod": 0.12
+      }
+    },
+    "3075": {
+      "cdDescHash": "e0897f13742f",
+      "cdInStore": true,
+      "cdPrice": 2450,
+      "descHash": "e0897f13742f",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Thornmail",
+      "price": 2450,
+      "purchasable": true,
+      "stats": {
+        "FlatArmorMod": 75,
+        "FlatHPPoolMod": 150
+      }
+    },
+    "3078": {
+      "cdDescHash": "965b9ea2378a",
+      "cdInStore": true,
+      "cdPrice": 3333,
+      "descHash": "965b9ea2378a",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Trinity Force",
+      "price": 3333,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 333,
+        "FlatPhysicalDamageMod": 36,
+        "PercentAttackSpeedMod": 0.3
+      }
+    },
+    "3083": {
+      "cdDescHash": "fa9a719e2c42",
+      "cdInStore": true,
+      "cdPrice": 3100,
+      "descHash": "fa9a719e2c42",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Warmog's Armor",
+      "price": 3100,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 1000
+      }
+    },
+    "3084": {
+      "cdDescHash": "962631da6c9b",
+      "cdInStore": true,
+      "cdPrice": 3000,
+      "descHash": "962631da6c9b",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Heartsteel",
+      "price": 3000,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 900
+      }
+    },
+    "3085": {
+      "cdDescHash": "3ef2e07c7ee6",
+      "cdInStore": true,
+      "cdPrice": 2650,
+      "descHash": "3ef2e07c7ee6",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Runaan's Hurricane",
+      "price": 2650,
+      "purchasable": true,
+      "stats": {
+        "FlatCritChanceMod": 0.25,
+        "PercentAttackSpeedMod": 0.4,
+        "PercentMovementSpeedMod": 0.05
+      }
+    },
+    "3087": {
+      "cdDescHash": "2d174ed61de0",
+      "cdInStore": true,
+      "cdPrice": 3000,
+      "descHash": "2d174ed61de0",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Statikk Shiv",
+      "price": 3000,
+      "purchasable": true,
+      "stats": {
+        "FlatMagicDamageMod": 45,
+        "FlatPhysicalDamageMod": 45,
+        "PercentAttackSpeedMod": 0.3,
+        "PercentMovementSpeedMod": 0.04
+      }
+    },
+    "3089": {
+      "cdDescHash": "51c32cde3ff1",
+      "cdInStore": true,
+      "cdPrice": 3500,
+      "descHash": "51c32cde3ff1",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Rabadon's Deathcap",
+      "price": 3500,
+      "purchasable": true,
+      "stats": {
+        "FlatMagicDamageMod": 130
+      }
+    },
+    "3091": {
+      "cdDescHash": "237e791bed58",
+      "cdInStore": true,
+      "cdPrice": 2800,
+      "descHash": "237e791bed58",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Wit's End",
+      "price": 2800,
+      "purchasable": true,
+      "stats": {
+        "FlatSpellBlockMod": 45,
+        "PercentAttackSpeedMod": 0.5
+      }
+    },
+    "3094": {
+      "cdDescHash": "2ff79c396de5",
+      "cdInStore": true,
+      "cdPrice": 2650,
+      "descHash": "2ff79c396de5",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Rapid Firecannon",
+      "price": 2650,
+      "purchasable": true,
+      "stats": {
+        "FlatCritChanceMod": 0.25,
+        "PercentAttackSpeedMod": 0.35,
+        "PercentMovementSpeedMod": 0.04
+      }
+    },
+    "3100": {
+      "cdDescHash": "d18891244859",
+      "cdInStore": true,
+      "cdPrice": 2900,
+      "descHash": "d18891244859",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Lich Bane",
+      "price": 2900,
+      "purchasable": true,
+      "stats": {
+        "FlatMagicDamageMod": 100,
+        "PercentMovementSpeedMod": 0.06
+      }
+    },
+    "3102": {
+      "cdDescHash": "b6b81d80f762",
+      "cdInStore": true,
+      "cdPrice": 3000,
+      "descHash": "b6b81d80f762",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Banshee's Veil",
+      "price": 3000,
+      "purchasable": true,
+      "stats": {
+        "FlatMagicDamageMod": 105,
+        "FlatSpellBlockMod": 40
+      }
+    },
+    "3107": {
+      "cdDescHash": "d4ddfd4c54ec",
+      "cdInStore": true,
+      "cdPrice": 2300,
+      "descHash": "d4ddfd4c54ec",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Redemption",
+      "price": 2300,
+      "purchasable": true,
+      "stats": {
+        "FlatMagicDamageMod": 30
+      }
+    },
+    "3110": {
+      "cdDescHash": "4be42f3744a7",
+      "cdInStore": true,
+      "cdPrice": 2500,
+      "descHash": "4be42f3744a7",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Frozen Heart",
+      "price": 2500,
+      "purchasable": true,
+      "stats": {
+        "FlatArmorMod": 75,
+        "FlatMPPoolMod": 400
+      }
+    },
+    "3111": {
+      "cdDescHash": "a150132c0716",
+      "cdInStore": true,
+      "cdPrice": 1250,
+      "descHash": "a150132c0716",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Mercury's Treads",
+      "price": 1250,
+      "purchasable": true,
+      "stats": {
+        "FlatMovementSpeedMod": 45,
+        "FlatSpellBlockMod": 20
+      }
+    },
+    "3112": {
+      "cdDescHash": "262ff89ea581",
+      "cdInStore": true,
+      "cdPrice": 950,
+      "descHash": "262ff89ea581",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Guardian's Orb",
+      "price": 950,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 150,
+        "FlatMagicDamageMod": 50
+      }
+    },
+    "3115": {
+      "cdDescHash": "7ea082c44da2",
+      "cdInStore": true,
+      "cdPrice": 2900,
+      "descHash": "7ea082c44da2",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Nashor's Tooth",
+      "price": 2900,
+      "purchasable": true,
+      "stats": {
+        "FlatMagicDamageMod": 80,
+        "PercentAttackSpeedMod": 0.5
+      }
+    },
+    "3116": {
+      "cdDescHash": "dbd5a1fd1ab4",
+      "cdInStore": true,
+      "cdPrice": 2600,
+      "descHash": "dbd5a1fd1ab4",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Rylai's Crystal Scepter",
+      "price": 2600,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 400,
+        "FlatMagicDamageMod": 65
+      }
+    },
+    "3118": {
+      "cdDescHash": "92f72aaa16d1",
+      "cdInStore": true,
+      "cdPrice": 2700,
+      "descHash": "92f72aaa16d1",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Malignance",
+      "price": 2700,
+      "purchasable": true,
+      "stats": {
+        "FlatMPPoolMod": 600,
+        "FlatMagicDamageMod": 90
+      }
+    },
+    "3119": {
+      "cdDescHash": "9beb4953855c",
+      "cdInStore": true,
+      "cdPrice": 2400,
+      "descHash": "9beb4953855c",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Winter's Approach",
+      "price": 2400,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 550,
+        "FlatMPPoolMod": 500
+      }
+    },
+    "3121": {
+      "cdDescHash": "c683e691de59",
+      "cdInStore": false,
+      "cdPrice": 2400,
+      "descHash": "94f2a35a232b",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": false,
+      "name": "Fimbulwinter",
+      "price": 2400,
+      "purchasable": false,
+      "stats": {
+        "FlatHPPoolMod": 550,
+        "FlatMPPoolMod": 1000
+      }
+    },
+    "3124": {
+      "cdDescHash": "a74440b8d418",
+      "cdInStore": true,
+      "cdPrice": 3000,
+      "descHash": "a74440b8d418",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Guinsoo's Rageblade",
+      "price": 3000,
+      "purchasable": true,
+      "stats": {
+        "FlatMagicDamageMod": 30,
+        "FlatPhysicalDamageMod": 30,
+        "PercentAttackSpeedMod": 0.25
+      }
+    },
+    "3134": {
+      "cdDescHash": "c28f8f14564a",
+      "cdInStore": true,
+      "cdPrice": 1000,
+      "descHash": "c28f8f14564a",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Serrated Dirk",
+      "price": 1000,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 20
+      }
+    },
+    "3135": {
+      "cdDescHash": "37d9a17e84f4",
+      "cdInStore": true,
+      "cdPrice": 3000,
+      "descHash": "37d9a17e84f4",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Void Staff",
+      "price": 3000,
+      "purchasable": true,
+      "stats": {
+        "FlatMagicDamageMod": 95
+      }
+    },
+    "3137": {
+      "cdDescHash": "6c413da58a46",
+      "cdInStore": true,
+      "cdPrice": 3000,
+      "descHash": "6c413da58a46",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Cryptbloom",
+      "price": 3000,
+      "purchasable": true,
+      "stats": {
+        "FlatMagicDamageMod": 75
+      }
+    },
+    "3139": {
+      "cdDescHash": "d966909471c5",
+      "cdInStore": true,
+      "cdPrice": 3200,
+      "descHash": "d966909471c5",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Mercurial Scimitar",
+      "price": 3200,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 50,
+        "FlatSpellBlockMod": 35,
+        "PercentLifeStealMod": 0.1
+      }
+    },
+    "3142": {
+      "cdDescHash": "343bf5624404",
+      "cdInStore": true,
+      "cdPrice": 2800,
+      "descHash": "343bf5624404",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Youmuu's Ghostblade",
+      "price": 2800,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 55,
+        "PercentMovementSpeedMod": 0.04
+      }
+    },
+    "3143": {
+      "cdDescHash": "a9ac626623bf",
+      "cdInStore": true,
+      "cdPrice": 2700,
+      "descHash": "a9ac626623bf",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Randuin's Omen",
+      "price": 2700,
+      "purchasable": true,
+      "stats": {
+        "FlatArmorMod": 75,
+        "FlatHPPoolMod": 350
+      }
+    },
+    "3146": {
+      "cdDescHash": "4e53ac78dbf8",
+      "cdInStore": true,
+      "cdPrice": 3000,
+      "descHash": "4e53ac78dbf8",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Hextech Gunblade",
+      "price": 3000,
+      "purchasable": true,
+      "stats": {
+        "FlatMagicDamageMod": 80,
+        "FlatPhysicalDamageMod": 40
+      }
+    },
+    "3152": {
+      "cdDescHash": "99c0bb93dab2",
+      "cdInStore": true,
+      "cdPrice": 2650,
+      "descHash": "99c0bb93dab2",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Hextech Rocketbelt",
+      "price": 2650,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 350,
+        "FlatMagicDamageMod": 60
+      }
+    },
+    "3153": {
+      "cdDescHash": "37757a06cf3e",
+      "cdInStore": true,
+      "cdPrice": 3200,
+      "descHash": "37757a06cf3e",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Blade of The Ruined King",
+      "price": 3200,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 40,
+        "PercentAttackSpeedMod": 0.25,
+        "PercentLifeStealMod": 0.1
+      }
+    },
+    "3156": {
+      "cdDescHash": "55d509af479f",
+      "cdInStore": true,
+      "cdPrice": 3100,
+      "descHash": "55d509af479f",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Maw of Malmortius",
+      "price": 3100,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 60,
+        "FlatSpellBlockMod": 40
+      }
+    },
+    "3157": {
+      "cdDescHash": "0ac8526b93a4",
+      "cdInStore": true,
+      "cdPrice": 3250,
+      "descHash": "0ac8526b93a4",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Zhonya's Hourglass",
+      "price": 3250,
+      "purchasable": true,
+      "stats": {
+        "FlatArmorMod": 50,
+        "FlatMagicDamageMod": 105
+      }
+    },
+    "3158": {
+      "cdDescHash": "789fc35889ce",
+      "cdInStore": true,
+      "cdPrice": 900,
+      "descHash": "789fc35889ce",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Ionian Boots of Lucidity",
+      "price": 900,
+      "purchasable": true,
+      "stats": {
+        "FlatMovementSpeedMod": 45
+      }
+    },
+    "3161": {
+      "cdDescHash": "4ac649a198ec",
+      "cdInStore": true,
+      "cdPrice": 3100,
+      "descHash": "4ac649a198ec",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Spear of Shojin",
+      "price": 3100,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 450,
+        "FlatPhysicalDamageMod": 45
+      }
+    },
+    "3165": {
+      "cdDescHash": "f3fe0c37837d",
+      "cdInStore": true,
+      "cdPrice": 2850,
+      "descHash": "f3fe0c37837d",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Morellonomicon",
+      "price": 2850,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 350,
+        "FlatMagicDamageMod": 75
+      }
+    },
+    "3184": {
+      "cdDescHash": "e2274dc5edd4",
+      "cdInStore": true,
+      "cdPrice": 950,
+      "descHash": "e2274dc5edd4",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Guardian's Hammer",
+      "price": 950,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 150,
+        "FlatPhysicalDamageMod": 25,
+        "PercentLifeStealMod": 0.05
+      }
+    },
+    "3190": {
+      "cdDescHash": "1dbf6f1439f0",
+      "cdInStore": true,
+      "cdPrice": 2200,
+      "descHash": "1dbf6f1439f0",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Locket of the Iron Solari",
+      "price": 2200,
+      "purchasable": true,
+      "stats": {
+        "FlatArmorMod": 30,
+        "FlatHPPoolMod": 200,
+        "FlatSpellBlockMod": 30
+      }
+    },
+    "3222": {
+      "cdDescHash": "3dd307bf0788",
+      "cdInStore": true,
+      "cdPrice": 2300,
+      "descHash": "3dd307bf0788",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Mikael's Blessing",
+      "price": 2300,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 250
+      }
+    },
+    "3302": {
+      "cdDescHash": "ee470f2abe40",
+      "cdInStore": true,
+      "cdPrice": 3000,
+      "descHash": "ee470f2abe40",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Terminus",
+      "price": 3000,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 30,
+        "PercentAttackSpeedMod": 0.35
+      }
+    },
+    "3504": {
+      "cdDescHash": "91568f566238",
+      "cdInStore": true,
+      "cdPrice": 2200,
+      "descHash": "91568f566238",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Ardent Censer",
+      "price": 2200,
+      "purchasable": true,
+      "stats": {
+        "FlatMagicDamageMod": 45,
+        "PercentMovementSpeedMod": 0.04
+      }
+    },
+    "3508": {
+      "cdDescHash": "886a76f7262f",
+      "cdInStore": true,
+      "cdPrice": 3050,
+      "descHash": "886a76f7262f",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Essence Reaver",
+      "price": 3050,
+      "purchasable": true,
+      "stats": {
+        "FlatCritChanceMod": 0.25,
+        "FlatPhysicalDamageMod": 50
+      }
+    },
+    "3748": {
+      "cdDescHash": "0f29f4c76a58",
+      "cdInStore": true,
+      "cdPrice": 3300,
+      "descHash": "0f29f4c76a58",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Titanic Hydra",
+      "price": 3300,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 600,
+        "FlatPhysicalDamageMod": 40
+      }
+    },
+    "3802": {
+      "cdDescHash": "f18128e80e14",
+      "cdInStore": true,
+      "cdPrice": 1200,
+      "descHash": "f18128e80e14",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Lost Chapter",
+      "price": 1200,
+      "purchasable": true,
+      "stats": {
+        "FlatMPPoolMod": 300,
+        "FlatMagicDamageMod": 40
+      }
+    },
+    "3814": {
+      "cdDescHash": "6f2b31f4bf30",
+      "cdInStore": true,
+      "cdPrice": 3000,
+      "descHash": "6f2b31f4bf30",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Edge of Night",
+      "price": 3000,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 250,
+        "FlatPhysicalDamageMod": 50
+      }
+    },
+    "4005": {
+      "cdDescHash": "8ba7cbd68751",
+      "cdInStore": true,
+      "cdPrice": 2400,
+      "descHash": "8ba7cbd68751",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Imperial Mandate",
+      "price": 2400,
+      "purchasable": true,
+      "stats": {
+        "FlatMagicDamageMod": 60
+      }
+    },
+    "4401": {
+      "cdDescHash": "d1056b1eb53d",
+      "cdInStore": true,
+      "cdPrice": 2800,
+      "descHash": "d1056b1eb53d",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Force of Nature",
+      "price": 2800,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 400,
+        "FlatSpellBlockMod": 55,
+        "PercentMovementSpeedMod": 0.04
+      }
+    },
+    "4628": {
+      "cdDescHash": "8fcd34de967a",
+      "cdInStore": true,
+      "cdPrice": 2700,
+      "descHash": "8fcd34de967a",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Horizon Focus",
+      "price": 2700,
+      "purchasable": true,
+      "stats": {
+        "FlatMagicDamageMod": 75
+      }
+    },
+    "4633": {
+      "cdDescHash": "a5760a093527",
+      "cdInStore": true,
+      "cdPrice": 3100,
+      "descHash": "a5760a093527",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Riftmaker",
+      "price": 3100,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 350,
+        "FlatMagicDamageMod": 70
+      }
+    },
+    "4645": {
+      "cdDescHash": "6258b7b59567",
+      "cdInStore": true,
+      "cdPrice": 3200,
+      "descHash": "6258b7b59567",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Shadowflame",
+      "price": 3200,
+      "purchasable": true,
+      "stats": {
+        "FlatMagicDamageMod": 110
+      }
+    },
+    "4646": {
+      "cdDescHash": "0a120e74ef19",
+      "cdInStore": true,
+      "cdPrice": 2800,
+      "descHash": "0a120e74ef19",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Stormsurge",
+      "price": 2800,
+      "purchasable": true,
+      "stats": {
+        "FlatMagicDamageMod": 90,
+        "PercentMovementSpeedMod": 0.06
+      }
+    },
+    "6333": {
+      "cdDescHash": "d3a78e0e3991",
+      "cdInStore": true,
+      "cdPrice": 3300,
+      "descHash": "d3a78e0e3991",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Death's Dance",
+      "price": 3300,
+      "purchasable": true,
+      "stats": {
+        "FlatArmorMod": 50,
+        "FlatPhysicalDamageMod": 60
+      }
+    },
+    "6609": {
+      "cdDescHash": "d54c8bbbd22b",
+      "cdInStore": true,
+      "cdPrice": 3000,
+      "descHash": "d54c8bbbd22b",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Chempunk Chainsword",
+      "price": 3000,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 450,
+        "FlatPhysicalDamageMod": 45
+      }
+    },
+    "6610": {
+      "cdDescHash": "39de42d5da1e",
+      "cdInStore": true,
+      "cdPrice": 3100,
+      "descHash": "39de42d5da1e",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Sundered Sky",
+      "price": 3100,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 400,
+        "FlatPhysicalDamageMod": 40
+      }
+    },
+    "6616": {
+      "cdDescHash": "ec65c039288f",
+      "cdInStore": true,
+      "cdPrice": 2250,
+      "descHash": "ec65c039288f",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Staff of Flowing Water",
+      "price": 2250,
+      "purchasable": true,
+      "stats": {
+        "FlatMagicDamageMod": 35
+      }
+    },
+    "6617": {
+      "cdDescHash": "0a74d4ebb4df",
+      "cdInStore": true,
+      "cdPrice": 2200,
+      "descHash": "0a74d4ebb4df",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Moonstone Renewer",
+      "price": 2200,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 200,
+        "FlatMagicDamageMod": 25
+      }
+    },
+    "6620": {
+      "cdDescHash": "08eb86a04081",
+      "cdInStore": true,
+      "cdPrice": 2200,
+      "descHash": "08eb86a04081",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Echoes of Helia",
+      "price": 2200,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 200,
+        "FlatMagicDamageMod": 35
+      }
+    },
+    "6621": {
+      "cdDescHash": "c678e0b8ed3f",
+      "cdInStore": true,
+      "cdPrice": 2500,
+      "descHash": "c678e0b8ed3f",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Dawncore",
+      "price": 2500,
+      "purchasable": true,
+      "stats": {
+        "FlatMagicDamageMod": 45
+      }
+    },
+    "6631": {
+      "cdDescHash": "541c35f67709",
+      "cdInStore": true,
+      "cdPrice": 3300,
+      "descHash": "541c35f67709",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Stridebreaker",
+      "price": 3300,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 450,
+        "FlatPhysicalDamageMod": 40,
+        "PercentAttackSpeedMod": 0.25
+      }
+    },
+    "6653": {
+      "cdDescHash": "3ca8f823e927",
+      "cdInStore": true,
+      "cdPrice": 3000,
+      "descHash": "3ca8f823e927",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Liandry's Torment",
+      "price": 3000,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 300,
+        "FlatMagicDamageMod": 60
+      }
+    },
+    "6655": {
+      "cdDescHash": "27fd2e1aa711",
+      "cdInStore": true,
+      "cdPrice": 2750,
+      "descHash": "27fd2e1aa711",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Luden's Echo",
+      "price": 2750,
+      "purchasable": true,
+      "stats": {
+        "FlatMPPoolMod": 600,
+        "FlatMagicDamageMod": 100
+      }
+    },
+    "6657": {
+      "cdDescHash": "9e3730a91e93",
+      "cdInStore": true,
+      "cdPrice": 2600,
+      "descHash": "9e3730a91e93",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Rod of Ages",
+      "price": 2600,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 350,
+        "FlatMPPoolMod": 500,
+        "FlatMagicDamageMod": 45
+      }
+    },
+    "6662": {
+      "cdDescHash": "f32e4020fe75",
+      "cdInStore": true,
+      "cdPrice": 2900,
+      "descHash": "f32e4020fe75",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Iceborn Gauntlet",
+      "price": 2900,
+      "purchasable": true,
+      "stats": {
+        "FlatArmorMod": 50,
+        "FlatHPPoolMod": 300
+      }
+    },
+    "6664": {
+      "cdDescHash": "2ba786a28be6",
+      "cdInStore": true,
+      "cdPrice": 2800,
+      "descHash": "2ba786a28be6",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Hollow Radiance",
+      "price": 2800,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 400,
+        "FlatSpellBlockMod": 40
+      }
+    },
+    "6665": {
+      "cdDescHash": "52abc8dffc11",
+      "cdInStore": true,
+      "cdPrice": 3200,
+      "descHash": "52abc8dffc11",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Jak'Sho, The Protean",
+      "price": 3200,
+      "purchasable": true,
+      "stats": {
+        "FlatArmorMod": 45,
+        "FlatHPPoolMod": 350,
+        "FlatSpellBlockMod": 45
+      }
+    },
+    "6672": {
+      "cdDescHash": "9e6879214704",
+      "cdInStore": true,
+      "cdPrice": 3000,
+      "descHash": "9e6879214704",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Kraken Slayer",
+      "price": 3000,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 45,
+        "PercentAttackSpeedMod": 0.4,
+        "PercentMovementSpeedMod": 0.04
+      }
+    },
+    "6673": {
+      "cdDescHash": "0812b474d746",
+      "cdInStore": true,
+      "cdPrice": 3000,
+      "descHash": "0812b474d746",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Immortal Shieldbow",
+      "price": 3000,
+      "purchasable": true,
+      "stats": {
+        "FlatCritChanceMod": 0.25,
+        "FlatPhysicalDamageMod": 55
+      }
+    },
+    "6675": {
+      "cdDescHash": "b129be9201ad",
+      "cdInStore": true,
+      "cdPrice": 2650,
+      "descHash": "b129be9201ad",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Navori Flickerblade",
+      "price": 2650,
+      "purchasable": true,
+      "stats": {
+        "FlatCritChanceMod": 0.25,
+        "PercentAttackSpeedMod": 0.4,
+        "PercentMovementSpeedMod": 0.04
+      }
+    },
+    "6676": {
+      "cdDescHash": "0e39c9f39d5c",
+      "cdInStore": true,
+      "cdPrice": 3000,
+      "descHash": "0e39c9f39d5c",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "The Collector",
+      "price": 3000,
+      "purchasable": true,
+      "stats": {
+        "FlatCritChanceMod": 0.25,
+        "FlatPhysicalDamageMod": 50
+      }
+    },
+    "6692": {
+      "cdDescHash": "49372440c700",
+      "cdInStore": true,
+      "cdPrice": 2900,
+      "descHash": "49372440c700",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Eclipse",
+      "price": 2900,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 60
+      }
+    },
+    "6694": {
+      "cdDescHash": "fa2a9faef7c3",
+      "cdInStore": true,
+      "cdPrice": 3000,
+      "descHash": "fa2a9faef7c3",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Serylda's Grudge",
+      "price": 3000,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 45
+      }
+    },
+    "6695": {
+      "cdDescHash": "f6324deb5d87",
+      "cdInStore": true,
+      "cdPrice": 2500,
+      "descHash": "f6324deb5d87",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Serpent's Fang",
+      "price": 2500,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 55
+      }
+    },
+    "6696": {
+      "cdDescHash": "14e563a2d82d",
+      "cdInStore": true,
+      "cdPrice": 2750,
+      "descHash": "14e563a2d82d",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Axiom Arc",
+      "price": 2750,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 55
+      }
+    },
+    "6697": {
+      "cdDescHash": "6e4232052fc9",
+      "cdInStore": true,
+      "cdPrice": 2800,
+      "descHash": "6e4232052fc9",
+      "ha": false,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Hubris",
+      "price": 2800,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 55
+      }
+    },
+    "6698": {
+      "cdDescHash": "4ab37b048dd4",
+      "cdInStore": true,
+      "cdPrice": 2850,
+      "descHash": "4ab37b048dd4",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Profane Hydra",
+      "price": 2850,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 55
+      }
+    },
+    "6701": {
+      "cdDescHash": "4c3480e4345d",
+      "cdInStore": false,
+      "cdPrice": 2700,
+      "descHash": "4c3480e4345d",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": false,
+      "name": "Opportunity",
+      "price": 2700,
+      "purchasable": false,
+      "stats": {
+        "FlatPhysicalDamageMod": 55
+      }
+    },
+    "123430": {
+      "cdDescHash": "5b6a010450bd",
+      "cdInStore": true,
+      "cdPrice": 3000,
+      "descHash": "5b6a010450bd",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Rite of Ruin",
+      "price": 3000,
+      "purchasable": true,
+      "stats": {
+        "FlatCritChanceMod": 0.25,
+        "FlatMagicDamageMod": 55,
+        "PercentMovementSpeedMod": 0.04
+      }
+    },
+    "124011": {
+      "cdDescHash": "7ced6f46e396",
+      "cdInStore": true,
+      "cdPrice": 2350,
+      "descHash": "7ced6f46e396",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Sword of Blossoming Dawn",
+      "price": 2350,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 200,
+        "FlatMagicDamageMod": 45
+      }
+    },
+    "126697": {
+      "cdDescHash": "c57317dbbf19",
+      "cdInStore": true,
+      "cdPrice": 2950,
+      "descHash": "c57317dbbf19",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Hubris",
+      "price": 2950,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 55
+      }
+    }
+  },
+  "kiwiAugmentCount": 244,
+  "kiwiAugments": {
+    "ARAM_ADAPt": {
+      "build": 2082,
+      "dv": {
+        "APAmp": 0.15,
+        "ConversionRate": 1.6667,
+        "InverseRate": 0.6
+      },
+      "tags": 2
+    },
+    "ARAM_AllForYou": {
+      "build": 8,
+      "dv": {
+        "HealShieldAmp": 0.3
+      },
+      "tags": 4096
+    },
+    "ARAM_ApexInventor": {
+      "build": 0,
+      "dv": {
+        "ItemHaste": 100,
+        "TooltipCDR": 50
+      },
+      "tags": 0
+    },
+    "ARAM_Archmage": {
+      "build": 0,
+      "dv": {
+        "MaxLevel": 1,
+        "RefundPercent": 0.3
+      },
+      "tags": 0
+    },
+    "ARAM_BacktoBasics": {
+      "build": 0,
+      "dv": {
+        "DamageAmp": 0.35,
+        "Haste": 70,
+        "HealingAmp": 0.35,
+        "ShieldingAmp": 0.35
+      },
+      "tags": 1024
+    },
+    "ARAM_BangBang": {
+      "build": 128,
+      "dv": {
+        "AOE": 150,
+        "MaxAOEDistanceScaling": 2,
+        "MaxDamageDistanceScaling": 2.3,
+        "MaxDistanceForScaling": 3000,
+        "PerTargetPerCastIDCooldown": 8,
+        "SnipeDistance": 600
+      },
+      "tags": 384
+    },
+    "ARAM_BigBrain": {
+      "build": 32,
+      "dv": {
+        "AP": 1,
+        "APRatio": 3,
+        "ShieldBase": 3
+      },
+      "tags": 2
+    },
+    "ARAM_BladeWaltz": {
+      "build": 18,
+      "dv": {
+        "TotalHits": 8
+      },
+      "tags": 64
+    },
+    "ARAM_BluntForce": {
+      "build": 0,
+      "dv": {
+        "ADAmp": 0.2
+      },
+      "tags": 4
+    },
+    "ARAM_BreadAndButter": {
+      "build": 0,
+      "dv": {
+        "QAbilityHaste": 100,
+        "QReducedAbilityHaste": 100
+      },
+      "tags": 0
+    },
+    "ARAM_BreadAndCheese": {
+      "build": 0,
+      "dv": {
+        "EAbilityHaste": 100
+      },
+      "tags": 0
+    },
+    "ARAM_BreadAndJam": {
+      "build": 0,
+      "dv": {
+        "WAbilityHaste": 100
+      },
+      "tags": 0
+    },
+    "ARAM_CantTouchThis": {
+      "build": 0,
+      "dv": {
+        "Cooldown": 8,
+        "InvulnDuration": 2
+      },
+      "tags": 1024
+    },
+    "ARAM_CelestialBody": {
+      "build": 264,
+      "dv": {
+        "DamageReduction": 0.1,
+        "Health": 1500
+      },
+      "tags": 0
+    },
+    "ARAM_CircleofDeath": {
+      "build": 2088,
+      "dv": {
+        "DamageRange": 1000,
+        "HealToDamageConversion": 0.7
+      },
+      "tags": 2050
+    },
+    "ARAM_ClownCollege": {
+      "build": 2,
+      "dv": {
+        "BaseDamage": 100,
+        "CastRange": 400,
+        "ExtraAATime": 1,
+        "FearDamage": 0.25,
+        "FearDuration": 1,
+        "FearRadius": 350,
+        "PseudoCastTime": 0.125,
+        "StealthDuration": 3
+      },
+      "tags": 0
+    },
+    "ARAM_CourageoftheColossus": {
+      "build": 256,
+      "dv": {
+        "HealthScalar": 0.04,
+        "SpellIDCD": 5
+      },
+      "tags": 16
+    },
+    "ARAM_CriticalHealing": {
+      "build": 2824,
+      "dv": {
+        "CritChance": 0.25,
+        "CritHeal": 0.4,
+        "CriticalMissleTriggerRange": 550,
+        "SpellIDCD": 5
+      },
+      "tags": 0
+    },
+    "ARAM_Cruelty": {
+      "build": 296,
+      "dv": {
+        "DelayTime": 1,
+        "PerSpellLockout": 6,
+        "Radius": 300
+      },
+      "tags": 18
+    },
+    "ARAM_Dashing": {
+      "build": 2,
+      "dv": {
+        "Haste": 175
+      },
+      "tags": 32
+    },
+    "ARAM_DawnbringersResolve": {
+      "build": 0,
+      "dv": {
+        "Cooldown": 45,
+        "Duration": 3,
+        "HealAmount": 0.35,
+        "HealthThreshold": 0.5
+      },
+      "tags": 0
+    },
+    "ARAM_Deft": {
+      "build": 64,
+      "dv": {
+        "AttackSpeed": 0.6
+      },
+      "tags": 0
+    },
+    "ARAM_DiveBomber": {
+      "build": 0,
+      "dv": {
+        "ExplosionRadius": 500,
+        "PercentMaxHPDamage": 0.2
+      },
+      "tags": 0
+    },
+    "ARAM_DivineDomain": {
+      "build": 2,
+      "dv": {
+        "Kill_Track_Duration": 3,
+        "MaxLevel": 1,
+        "Move_Speed_Duration": 2,
+        "Radius": 375,
+        "Soul_Attack_Range": 400,
+        "Soul_Duration": 8,
+        "Windup_Duration": 1.25
+      },
+      "tags": 0
+    },
+    "ARAM_DivineIntervention": {
+      "build": 1024,
+      "dv": {
+        "BaseCD": 35,
+        "InitalDelay": 15,
+        "InvulnerabilityDuration": 2.5,
+        "Radius": 400,
+        "WarningDelay": 2.5
+      },
+      "tags": 0
+    },
+    "ARAM_DontBlink": {
+      "build": 0,
+      "dv": {
+        "BonusDamagePerMSDifference": 0.001
+      },
+      "tags": 0
+    },
+    "ARAM_DoubleTap": {
+      "build": 512,
+      "dv": {
+        "AdditionalOnHitCount": 1,
+        "Cooldown": 5,
+        "MaxLevel": 2
+      },
+      "tags": 0
+    },
+    "ARAM_DrawYourSword": {
+      "build": 64,
+      "dv": {
+        "BonusAD": 0.24,
+        "BonusAS": 0.2,
+        "BonusHP": 0.24,
+        "BonusLifesteal": 0.2,
+        "BonusMS": 0.2,
+        "ExtraStackAttackRangeCeiling": 650,
+        "ExtraStackAttackRangeFloor": 500,
+        "MaxStatMod": 1,
+        "MeleeAttackRange": 200
+      },
+      "tags": 260
+    },
+    "ARAM_DualWield": {
+      "build": 64,
+      "dv": {
+        "AttackReduction": 0.4,
+        "AttackSpeed": 0.1,
+        "OnHitMod": 0.4,
+        "SecondMissileDelay": 0.15
+      },
+      "tags": 4
+    },
+    "ARAM_Earthwake": {
+      "build": 2,
+      "dv": {
+        "APRatio": 0.6,
+        "BonusADRatio": 1.25,
+        "ExplosionDelayTime": 0.75,
+        "ExplosionRadius": 300,
+        "MaxRange": 2000,
+        "MinionMod": 0.7,
+        "PerwaveDamageCD": 1
+      },
+      "tags": 32
+    },
+    "ARAM_EmpoweredByTheFaithful": {
+      "build": 8,
+      "dv": {
+        "Buff_Duration": 8,
+        "Devotion_Threshold": 50,
+        "Dot_Cooldown": 1
+      },
+      "tags": 4096
+    },
+    "ARAM_EndlessHunt": {
+      "build": 0,
+      "dv": {
+        "BaseVitalDamage": 0.06,
+        "MS": 0.5,
+        "MSDuration": 2,
+        "MissingHealthHeal": 0.05,
+        "StackDamage": 0.015,
+        "VitalMaxHealthDamage": 0.06
+      },
+      "tags": 0
+    },
+    "ARAM_Erosion": {
+      "build": 256,
+      "dv": {
+        "MaxStacks": 20,
+        "Shred": 0.015,
+        "ShredDuration": 4
+      },
+      "tags": 0
+    },
+    "ARAM_EtherealWeapon": {
+      "build": 2048,
+      "dv": {
+        "Cooldown": 1.5
+      },
+      "tags": 0
+    },
+    "ARAM_Eureka": {
+      "build": 32,
+      "dv": {
+        "APToHasteConversion": 0.3
+      },
+      "tags": 2
+    },
+    "ARAM_FeyMagic": {
+      "build": 0,
+      "dv": {
+        "PolyCooldown": 15,
+        "PolyDuration": 2,
+        "WEnemySlow": 60
+      },
+      "tags": 1024
+    },
+    "ARAM_Firebrand": {
+      "build": 64,
+      "dv": {
+        "BleedDuration": 5,
+        "PercentMaxHPDamagePer5Seconds": 0.02
+      },
+      "tags": 0
+    },
+    "ARAM_Firefox": {
+      "build": 1056,
+      "dv": {
+        "AcquisitionRange": 550,
+        "BaseDamage": 20,
+        "BonusAcquisitionRange": 725,
+        "Cooldown": 7,
+        "FlameDuration": 2.5,
+        "InitialDelay": 0.25,
+        "MaxLevel": 1,
+        "MinionBonusDamageMultiplier": 2,
+        "MinionBonusDamageThreshold": 0.2,
+        "MovementSpeed": 0.25,
+        "MovementSpeedDuration": 2,
+        "OrbitRadius": 150,
+        "RepeatDamageMod": 0.3,
+        "SecondaryDelay": 0.4
+      },
+      "tags": 2
+    },
+    "ARAM_FirstAidKit": {
+      "build": 8,
+      "dv": {
+        "HealShieldAmp": 0.2
+      },
+      "tags": 2048
+    },
+    "ARAM_Flashbang": {
+      "build": 18,
+      "dv": {
+        "Range": 300,
+        "SlowAmount": 0.35,
+        "SlowDuration": 1.25
+      },
+      "tags": 32
+    },
+    "ARAM_Flashy": {
+      "build": 0,
+      "dv": {
+        "AmmoRechargeTime": 120,
+        "FlashAmmoTooltip": 3,
+        "FlashCooldown": 2
+      },
+      "tags": 0
+    },
+    "ARAM_FromBeginningToEnd": {
+      "build": 160,
+      "dv": {
+        "ADRatio": 0.1,
+        "APRatio": 0.05,
+        "AugDuration": 3,
+        "BaseDamageHigh": 100,
+        "BaseDamageLow": 50,
+        "CooldownResetValue": 1,
+        "DHCooldown": 35,
+        "DamageAmp": 0.1,
+        "DamagePerSoulEssence": 11,
+        "GoldPercentBonus": 0.6,
+        "GoldPercentBonusRanged": 0.42,
+        "GoldProcBonus": 20,
+        "GraceWindow": 0.25,
+        "HarvestThreshold": 0.5,
+        "MissileNoiseNumberLimiter": 3,
+        "MissileNoiseRangeLimiter": 1500,
+        "ModesCooldownReduction": 1,
+        "OOCTimer": 10,
+        "StartingSoulsPerAugment": 8
+      },
+      "tags": 0
+    },
+    "ARAM_GetExcited": {
+      "build": 82,
+      "dv": {
+        "ASBuff": 0.15,
+        "BuffDuration": 4,
+        "MSBuff": 1,
+        "MaxLevel": 2
+      },
+      "tags": 0
+    },
+    "ARAM_GiantSlayer": {
+      "build": 226,
+      "dv": {
+        "LargeBonusDamage": 0.25,
+        "MedBonusDamage": 0.15,
+        "MovespeedMod": 0.2,
+        "SizeMod": 0.25,
+        "SmallBonusDamage": 0.1,
+        "XLargeBonusDamage": 0.3
+      },
+      "tags": 0
+    },
+    "ARAM_Goliath": {
+      "build": 272,
+      "dv": {
+        "ADAmp": 0.15,
+        "AFAmp": 0.15,
+        "APAmp": 0.15,
+        "HealthAmp": 0.35,
+        "SizeAmp": 0.5
+      },
+      "tags": 0
+    },
+    "ARAM_Goredrink": {
+      "build": 82,
+      "dv": {
+        "Omnivamp": 0.15
+      },
+      "tags": 0
+    },
+    "ARAM_HeavyHitter": {
+      "build": 256,
+      "dv": {
+        "HealthPercent": 0.035
+      },
+      "tags": 0
+    },
+    "ARAM_Hellbent": {
+      "build": 0,
+      "dv": {
+        "Buff_Duration": 15,
+        "Cooldown": 90,
+        "MaxLevel": 1,
+        "Revive_Duration": 4,
+        "Stacks_Duration": 6,
+        "Stacks_Max": 10
+      },
+      "tags": 512
+    },
+    "ARAM_Homeguard": {
+      "build": 0,
+      "dv": {
+        "DisableCooldown": 6,
+        "Duration": 10,
+        "MovementSpeed": 1
+      },
+      "tags": 0
+    },
+    "ARAM_IceCold": {
+      "build": 40,
+      "dv": {
+        "ExtraSlowAmount": 75,
+        "SlowDuration": 1
+      },
+      "tags": 0
+    },
+    "ARAM_ImTheJuggernaut": {
+      "build": 0,
+      "dv": {
+        "MaxLevel": 2,
+        "Stack_Duration": 6,
+        "StacksPerHit": 1,
+        "Stacks_Max": 8
+      },
+      "tags": 0
+    },
+    "ARAM_Impassable": {
+      "build": 264,
+      "dv": {
+        "BeamPosIndent": 100,
+        "BonusResistsMax": 150,
+        "BonusResistsMin": 80,
+        "CCCarryOverRatio": 1,
+        "Cooldown": 12,
+        "DamageRadius": 350,
+        "DelayBeforeBurst": 2.5,
+        "DmgReduction": 0.15,
+        "FlatResists": 35,
+        "FlatResistsMax": 35,
+        "HealthRatio": 8,
+        "MaxBaseDamage": 120,
+        "PercentBonusResists": 0.8,
+        "RayCount": 3,
+        "SizeInc": 0.25,
+        "SlowAmount": 0.15,
+        "SlowDuration": 2.5,
+        "SlowZoneDuration": 3,
+        "SlowZoneLength": 700,
+        "SlowZoneSlowAPRatio": 0.06,
+        "SlowZoneSlowBase": 0.2,
+        "SlowZoneSlowHealShieldRatio": 0.09,
+        "SlowZoneSlowbADRatio": 0.07,
+        "SlowZoneWidth": 80,
+        "StartingBaseDamage": 25
+      },
+      "tags": 16
+    },
+    "ARAM_InfernalConduit": {
+      "build": 36,
+      "dv": {
+        "BleedDuration": 3,
+        "FlatCooldownRefundPerTick": 0.08,
+        "ProcCooldown": 1
+      },
+      "tags": 0
+    },
+    "ARAM_InfernalSoul": {
+      "build": 16,
+      "dv": {},
+      "tags": 0
+    },
+    "ARAM_InfernoTriggered": {
+      "build": 16,
+      "dv": {
+        "Cooldown": 5,
+        "Duration": 2.25,
+        "MinionDamageMod": 0.25,
+        "Style_Duration": 6
+      },
+      "tags": 0
+    },
+    "ARAM_ItsCritical": {
+      "build": 512,
+      "dv": {
+        "CritChance": 0.5
+      },
+      "tags": 0
+    },
+    "ARAM_ItsKillingTime": {
+      "build": 34,
+      "dv": {
+        "Cooldown": 8,
+        "DamageStorePercentage": 0.4,
+        "MarkDuration": 5,
+        "VFXHighDamageThreshold": 500
+      },
+      "tags": 1024
+    },
+    "ARAM_JeweledGauntlet": {
+      "build": 2610,
+      "dv": {
+        "CritChance": 0.25,
+        "CritConverRatio": 0.0004,
+        "CritDamage": 1.45,
+        "CritDamageTooltip": 45
+      },
+      "tags": 0
+    },
+    "ARAM_Juiced": {
+      "build": 512,
+      "dv": {
+        "ManaPercentDamagePercent": 0.07,
+        "MaxLevel": 1,
+        "MaxLevelManaSpendThreshold": 300,
+        "MaxLevelPerTriggerDamageAmp": 0.1
+      },
+      "tags": 8
+    },
+    "ARAM_LegDay": {
+      "build": 0,
+      "dv": {
+        "MovementSpeed": 50,
+        "SlowResist": 0.5
+      },
+      "tags": 0
+    },
+    "ARAM_LightemUp": {
+      "build": 2112,
+      "dv": {},
+      "tags": 0
+    },
+    "ARAM_MadScientist": {
+      "build": 0,
+      "dv": {
+        "ADAmp": 0.3,
+        "APAmp": 0.3,
+        "Haste": 70,
+        "HealthAmp": 0.2,
+        "MovespeedAmp": 0.4,
+        "SizeAmp": 0.4
+      },
+      "tags": 0
+    },
+    "ARAM_MagicMissile": {
+      "build": 2080,
+      "dv": {
+        "Cooldown": 6,
+        "MaxHealthDamagePerMissile": 0.0033,
+        "MaxHealthDamageTooltip": 1,
+        "MaxRangeThreshold": 1000,
+        "NumberOfMissiles": 3
+      },
+      "tags": 0
+    },
+    "ARAM_Marksmage": {
+      "build": 32,
+      "dv": {
+        "APRatio": 0.75
+      },
+      "tags": 2
+    },
+    "ARAM_MasterofDuality": {
+      "build": 2160,
+      "dv": {
+        "StackDuration": 5
+      },
+      "tags": 6
+    },
+    "ARAM_MindtoMatter": {
+      "build": 2080,
+      "dv": {
+        "ConvertCap": 99999
+      },
+      "tags": 8
+    },
+    "ARAM_Minionmancer": {
+      "build": 0,
+      "dv": {
+        "MinionDamageIncrease": 0.4,
+        "MinionHealthIncrease": 0.4,
+        "MinionSizeIncrease": 0.4
+      },
+      "tags": 0
+    },
+    "ARAM_MountainSoul": {
+      "build": 256,
+      "dv": {},
+      "tags": 0
+    },
+    "ARAM_Multishot": {
+      "build": 0,
+      "dv": {
+        "DamageDeductionRatio": 0.3
+      },
+      "tags": 0
+    },
+    "ARAM_MysticPunch": {
+      "build": 80,
+      "dv": {
+        "CooldownRefund": 1.25,
+        "MinCDR": 0.5
+      },
+      "tags": 0
+    },
+    "ARAM_OceanSoul": {
+      "build": 0,
+      "dv": {},
+      "tags": 8
+    },
+    "ARAM_OkBoomerang": {
+      "build": 1152,
+      "dv": {
+        "BaseCooldown": 7
+      },
+      "tags": 0
+    },
+    "ARAM_OmniSoul": {
+      "build": 0,
+      "dv": {
+        "SoulsToAdd": 3
+      },
+      "tags": 0
+    },
+    "ARAM_OutlawsGrit": {
+      "build": 2,
+      "dv": {
+        "MaxStacks": 5,
+        "Refresh": 15,
+        "ResistsPerStack": 12
+      },
+      "tags": 32
+    },
+    "ARAM_Overflow": {
+      "build": 2096,
+      "dv": {
+        "InitialAmpPercent": 10
+      },
+      "tags": 8
+    },
+    "ARAM_PandorasBox": {
+      "build": 0,
+      "dv": {},
+      "tags": 0
+    },
+    "ARAM_PhenomenalEvil": {
+      "build": 2080,
+      "dv": {
+        "APPerProc": 1,
+        "ProcCooldown": 1,
+        "SpellIDCD": 3,
+        "StartingAPIfSecondAugment": 40
+      },
+      "tags": 2
+    },
+    "ARAM_ProteinShake": {
+      "build": 2312,
+      "dv": {
+        "ConversionRate": 0.35,
+        "InitialHS": 25,
+        "MaxLevel": 1
+      },
+      "tags": 4096
+    },
+    "ARAM_Purist_Caster": {
+      "build": 0,
+      "dv": {
+        "Haste_Per_AS": 0.65,
+        "MaxLevel": 1
+      },
+      "tags": 0
+    },
+    "ARAM_Quest_SteelYourHeart": {
+      "build": 256,
+      "dv": {
+        "StackMultiplication": 3,
+        "StackThreshold": 300
+      },
+      "tags": 0
+    },
+    "ARAM_Quest_UrfsChampion": {
+      "build": 0,
+      "dv": {},
+      "tags": 0
+    },
+    "ARAM_Quest_VoidImmolation": {
+      "build": 2308,
+      "dv": {},
+      "tags": 512
+    },
+    "ARAM_Quest_WoogletsWitchcap": {
+      "build": 32,
+      "dv": {},
+      "tags": 2
+    },
+    "ARAM_Quickstep": {
+      "build": 258,
+      "dv": {
+        "ChargeRange": 350
+      },
+      "tags": 32
+    },
+    "ARAM_RabbleRousing": {
+      "build": 312,
+      "dv": {
+        "AP": 0.15,
+        "BonusHealthPercentageHeal": 0.05,
+        "BonusPercentMax": 0.5,
+        "MaxHealthPercentageHeal": 0.015,
+        "bAD": 0.25
+      },
+      "tags": 0
+    },
+    "ARAM_Recursion": {
+      "build": 0,
+      "dv": {
+        "AbilityHaste": 60
+      },
+      "tags": 0
+    },
+    "ARAM_ScopedWeapons": {
+      "build": 64,
+      "dv": {
+        "MeleeRangeIncrease": 75,
+        "RangedRangeIncrease": 50
+      },
+      "tags": 0
+    },
+    "ARAM_ScopierWeapons": {
+      "build": 64,
+      "dv": {
+        "MeleeRangeIncrease": 150,
+        "RangedRangeIncrease": 100
+      },
+      "tags": 0
+    },
+    "ARAM_ScopiestWeapons": {
+      "build": 64,
+      "dv": {
+        "MeleeRangeIncrease": 250,
+        "RangedRangeIncrease": 150
+      },
+      "tags": 0
+    },
+    "ARAM_SearingDawn": {
+      "build": 0,
+      "dv": {
+        "ProcCooldown": 0.75
+      },
+      "tags": 0
+    },
+    "ARAM_ShadowRunner": {
+      "build": 2,
+      "dv": {
+        "BuffDuration": 2,
+        "MSAmount": 300
+      },
+      "tags": 32
+    },
+    "ARAM_ShrinkRay": {
+      "build": 64,
+      "dv": {
+        "DamageReduction": 0.15
+      },
+      "tags": 4
+    },
+    "ARAM_SkilledSniper": {
+      "build": 128,
+      "dv": {
+        "PeriodicReductionAmount": 0.65,
+        "ReducedCooldownPercent": 0.8,
+        "SnipeDistance": 600
+      },
+      "tags": 384
+    },
+    "ARAM_SlapAround": {
+      "build": 280,
+      "dv": {
+        "AdaptiveForce": 10,
+        "PercentOfStacksLost": 0.5,
+        "SpellIDCD": 5
+      },
+      "tags": 16
+    },
+    "ARAM_SlimeTime": {
+      "build": 1280,
+      "dv": {
+        "Cooldown": 6,
+        "Radius": 450,
+        "SlimeSpawns": 1
+      },
+      "tags": 0
+    },
+    "ARAM_Snowday": {
+      "build": 0,
+      "dv": {
+        "AH": 100,
+        "DamageAmp": 1
+      },
+      "tags": 0
+    },
+    "ARAM_SonicBoom": {
+      "build": 264,
+      "dv": {
+        "ProcCooldown": 2,
+        "Radius": 450,
+        "SlowAmount": -0.3
+      },
+      "tags": 4096
+    },
+    "ARAM_SoulSiphon": {
+      "build": 2560,
+      "dv": {
+        "CritChance": 0.25,
+        "HealPercentage": 0.12
+      },
+      "tags": 0
+    },
+    "ARAM_SpecializedRecursion": {
+      "build": 8,
+      "dv": {
+        "AbilityHastePer10CD": 1,
+        "AbilityHasteReward": 80,
+        "QuestNumerator": 250
+      },
+      "tags": 2048
+    },
+    "ARAM_SpinToWin": {
+      "build": 0,
+      "dv": {
+        "SpinHaste": 30
+      },
+      "tags": 0
+    },
+    "ARAM_SpiritBomb": {
+      "build": 0,
+      "dv": {
+        "Cast_Delay": 1.1,
+        "Radius": 475,
+        "Shield_Duration": 2,
+        "VFX_Breakpoint_1": 0.25,
+        "VFX_Breakpoint_2": 0.5,
+        "VFX_Breakpoint_3": 0.75
+      },
+      "tags": 0
+    },
+    "ARAM_StackosaurusRex": {
+      "build": 0,
+      "dv": {
+        "StackModifier": 1
+      },
+      "tags": 0
+    },
+    "ARAM_Stats": {
+      "build": 0,
+      "dv": {
+        "AmountOfStatAnvils": 2
+      },
+      "tags": 0
+    },
+    "ARAM_StatsOnStats": {
+      "build": 0,
+      "dv": {
+        "AmountOfStatAnvils": 3
+      },
+      "tags": 0
+    },
+    "ARAM_StatsOnStatsOnStats": {
+      "build": 0,
+      "dv": {
+        "AmountOfStatAnvils": 4
+      },
+      "tags": 0
+    },
+    "ARAM_StuckInHereWithMe": {
+      "build": 0,
+      "dv": {
+        "AugmentCooldown": 30,
+        "MaxLevel": 1,
+        "TauntChannelTime": 2,
+        "TauntDuration": 2,
+        "TauntRadius": 500,
+        "UltimateHaste": 30
+      },
+      "tags": 512
+    },
+    "ARAM_SustainingStrike": {
+      "build": 258,
+      "dv": {
+        "Lifesteal": 0.3
+      },
+      "tags": 0
+    },
+    "ARAM_SymphonyofWar": {
+      "build": 80,
+      "dv": {
+        "ASCap": 10,
+        "BuffDuration": 5,
+        "Duration": 6,
+        "HealingPercent": 0.1,
+        "MaxAdaptivePerStack": 5.5,
+        "MaxStacks": 12,
+        "MinAdaptivePerStack": 3,
+        "PerCastIDLockout": 10,
+        "RangeBonus": 50,
+        "RangedHealingPercent": 0.08,
+        "StackCap": 6,
+        "TimeUntilNextStackFromSameSpell": 5
+      },
+      "tags": 0
+    },
+    "ARAM_TankEngine": {
+      "build": 256,
+      "dv": {
+        "MaxHPIncrement": 0.05,
+        "PercentOfStacksLost": 0.65,
+        "SizeIncrement": 0.05
+      },
+      "tags": 0
+    },
+    "ARAM_TankItOrLeaveIt": {
+      "build": 512,
+      "dv": {
+        "CritChance": 0.25,
+        "DamageReduction": 0.2,
+        "MaxChance": 0.5,
+        "SpellIDCD": 5
+      },
+      "tags": 0
+    },
+    "ARAM_TapDancer": {
+      "build": 2112,
+      "dv": {
+        "MSPerHit": 10,
+        "MSToASConversion": 0.001,
+        "MaxStack": 100,
+        "StackDuration": 5
+      },
+      "tags": 0
+    },
+    "ARAM_Terror": {
+      "build": 258,
+      "dv": {
+        "FearDurationCDDenominator": 20,
+        "FearRange": 450,
+        "MaximumFearDuration": 1.75
+      },
+      "tags": 0
+    },
+    "ARAM_ThreadtheNeedle": {
+      "build": 114,
+      "dv": {
+        "PercentPen": 0.18
+      },
+      "tags": 0
+    },
+    "ARAM_TransmuteChaos": {
+      "build": 0,
+      "dv": {
+        "Augment1GoldChance": 70,
+        "Augment1SilverChance": 30,
+        "Augment2GoldChance": 70,
+        "Augment2SilverChance": 30,
+        "AugmentsToGrantToolTipOnly": 2
+      },
+      "tags": 0
+    },
+    "ARAM_TransmuteGold": {
+      "build": 0,
+      "dv": {},
+      "tags": 0
+    },
+    "ARAM_TransmutePrismatic": {
+      "build": 0,
+      "dv": {},
+      "tags": 0
+    },
+    "ARAM_Typhoon": {
+      "build": 64,
+      "dv": {
+        "ADRatio": 0.3
+      },
+      "tags": 4
+    },
+    "ARAM_UltimateRevolution": {
+      "build": 0,
+      "dv": {
+        "Cooldown": 75
+      },
+      "tags": 1024
+    },
+    "ARAM_UltimateUnstoppable": {
+      "build": 0,
+      "dv": {
+        "Cooldown": 8,
+        "UnstoppableDuration": 3
+      },
+      "tags": 1024
+    },
+    "ARAM_Upgrade_Collector": {
+      "build": 578,
+      "dv": {
+        "ExecutionInc": 0.005,
+        "InstantGoldGain": 250,
+        "MaxCount": 15,
+        "MaxLevel": 2,
+        "UpgradedGoldAmount": 50
+      },
+      "tags": 4
+    },
+    "ARAM_Upgrade_IE": {
+      "build": 512,
+      "dv": {
+        "BonusCritDMG": 0.1,
+        "CritChanceToDamage": 0.5
+      },
+      "tags": 4
+    },
+    "ARAM_Upgrade_Immolate": {
+      "build": 256,
+      "dv": {
+        "GoldPerTick": 12
+      },
+      "tags": 512
+    },
+    "ARAM_Upgrade_Sheen": {
+      "build": 64,
+      "dv": {
+        "DamageMaxHP": 0.04,
+        "HealMaxHP": 0.035
+      },
+      "tags": 6
+    },
+    "ARAM_Upgrade_ZH": {
+      "build": 32,
+      "dv": {
+        "UpgradeCD": 45,
+        "UpgradeMS": 0.5
+      },
+      "tags": 2
+    },
+    "ARAM_Vulnerability": {
+      "build": 512,
+      "dv": {
+        "CritChance": 0.25,
+        "CritDamage": 1.45,
+        "SpellIDCD": 5
+      },
+      "tags": 0
+    },
+    "ARAM_WeeWooWeeWoo": {
+      "build": 0,
+      "dv": {
+        "MS_Linger_Duration": 2,
+        "MaxLevel": 1,
+        "VFX_Health_Threshold": 0.5
+      },
+      "tags": 4096
+    },
+    "ARAM_WindspeakersBlessing": {
+      "build": 2312,
+      "dv": {},
+      "tags": 2048
+    },
+    "ARAM_WitchfulThinking": {
+      "build": 32,
+      "dv": {
+        "APFlat": 70
+      },
+      "tags": 2
+    },
+    "ARAM_WithHaste": {
+      "build": 2048,
+      "dv": {
+        "AbilityHasteToMSConversion": 0.7
+      },
+      "tags": 0
+    },
+    "ARAM_Zealot": {
+      "build": 576,
+      "dv": {
+        "ASAPRatio": 0.0005,
+        "BaseAttackSpd": 0.35,
+        "BaseCritChance": 0.25,
+        "CritAPRatio": 0.0005,
+        "MaxLevel": 1
+      },
+      "tags": 2
+    },
+    "ARAM_escAPADe": {
+      "build": 2130,
+      "dv": {
+        "ADAmp": 0.15,
+        "ConversionRate": 0.6,
+        "InverseRate": 1.6667
+      },
+      "tags": 4
+    },
+    "ArcaneAxiom": {
+      "build": 0,
+      "dv": {
+        "ResetWindow": 3
+      },
+      "tags": 0
+    },
+    "ArmoredImpact": {
+      "build": 0,
+      "dv": {
+        "AOEScalePercentPerArmor": 0.005,
+        "AOEStartSize": 160,
+        "ArmorPercent": 2.2,
+        "Cooldown": 10
+      },
+      "tags": 0
+    },
+    "BEES": {
+      "build": 0,
+      "dv": {
+        "AoE_Radius": 425,
+        "Damage_Duration": 2,
+        "TicksPerSecond": 2
+      },
+      "tags": 0
+    },
+    "BigShot": {
+      "build": 0,
+      "dv": {
+        "ConversionCritNum": 0.0067,
+        "FlatAD": 40,
+        "KillTrackDuration": 3,
+        "VFX_Breakpoint_High": 85,
+        "VFX_Breakpoint_Medium": 55
+      },
+      "tags": 0
+    },
+    "BiggestSnowballEver": {
+      "build": 0,
+      "dv": {
+        "APRatio": 0.6,
+        "Haste": 100,
+        "KnockUpDuration": 0.75,
+        "MoveSpeedMod": -0.2,
+        "MoveSpeedModTooltip": 0.2,
+        "SlowDuration": 2,
+        "bADRatio": 1
+      },
+      "tags": 64
+    },
+    "BlueBarrier": {
+      "build": 0,
+      "dv": {
+        "ShieldDuration": 1.5
+      },
+      "tags": 0
+    },
+    "Bonk": {
+      "build": 0,
+      "dv": {
+        "AoERange": 300,
+        "DamageMultiplier": 0.3
+      },
+      "tags": 0
+    },
+    "BouncingBees": {
+      "build": 0,
+      "dv": {
+        "ADPerMilestone": 30,
+        "BounceAngle": 140,
+        "BounceAngleIncreasePerBounce": 5,
+        "BounceDistance": 700,
+        "BounceProcDuration": 10
+      },
+      "tags": 0
+    },
+    "BrassBlast": {
+      "build": 0,
+      "dv": {
+        "ChargeTimeTT": 1.5,
+        "ConeStartRange": 700,
+        "KnockBackDistanceMax": 500,
+        "KnockbackDuration": 0.75,
+        "KnockbackHeight": 250,
+        "KnockbackSpeed": 1300,
+        "MaxChargeTime": 2.5,
+        "MinChargeTimeTT": 0.25,
+        "SelfSlowPercent": 0.1
+      },
+      "tags": 0
+    },
+    "BurstingTeeth": {
+      "build": 0,
+      "dv": {
+        "BurstDurationCheck": 2.5,
+        "PerTargetCooldown": 4
+      },
+      "tags": 0
+    },
+    "ChainReaction": {
+      "build": 0,
+      "dv": {
+        "BuffDetectDuration": 1,
+        "ChampCollideKnockupDuration": 0.5,
+        "CollisionRadius": 200,
+        "EnemyHitDamage_Max": 400,
+        "EnemyHitDamage_Min": 100,
+        "MaxCooldown": 100,
+        "MaxKnockUpDuration": 1.1,
+        "MinKnockUpDuration": 0.75,
+        "MinKnockUpHeight": 1.23,
+        "WallCollisionDamage_Max": 800,
+        "WallCollisionDamage_Min": 150,
+        "WallStunDuration": 0.5
+      },
+      "tags": 0
+    },
+    "CrimsonCobalt": {
+      "build": 0,
+      "dv": {
+        "Debuff_Duration": 4
+      },
+      "tags": 0
+    },
+    "CriticalRhythm": {
+      "build": 576,
+      "dv": {
+        "ASPerStack": 0.06,
+        "BuffDuration": 6,
+        "Cooldown": 4,
+        "CritChance": 0.25,
+        "MaxLevel": 2,
+        "MaxStack": 10
+      },
+      "tags": 260
+    },
+    "DarkWind": {
+      "build": 296,
+      "dv": {
+        "BonusHealingPercent_Max": 0.5,
+        "BonusHealingPercent_Min": 0.15,
+        "BounceRangeCheck": 500,
+        "Damage_APRatio": 0.1,
+        "Damage_HPRatio": 0.005,
+        "Heal_APRatio": 0.05,
+        "Heal_bHPRatio": 0.12
+      },
+      "tags": 18
+    },
+    "Donation": {
+      "build": 0,
+      "dv": {
+        "GoldAmount": 1750,
+        "IncFrequency": 10,
+        "MaxLevel": 1
+      },
+      "tags": 0
+    },
+    "DontChangeTheChannel": {
+      "build": 0,
+      "dv": {
+        "Shield_Interval": 1
+      },
+      "tags": 0
+    },
+    "DoubleDefense": {
+      "build": 296,
+      "dv": {
+        "BonusRatioMax": 0.6,
+        "MinHealthThreshold": 0.3
+      },
+      "tags": 16
+    },
+    "DoubleTime": {
+      "build": 0,
+      "dv": {
+        "DamageWindowSeconds": 4,
+        "ManaGainCD": 4
+      },
+      "tags": 0
+    },
+    "EchoCast": {
+      "build": 0,
+      "dv": {
+        "CloneDamageRatio": 1,
+        "CloneDuration": 4,
+        "CloneMissileSpeed": 1000,
+        "CloneMoveToDistance": 500,
+        "DelayTime": 0.25
+      },
+      "tags": 0
+    },
+    "EmpyreanPromise": {
+      "build": 8,
+      "dv": {
+        "DelayMovingTime": 0.25,
+        "HSAmp": 0.15,
+        "MoveSpeed": 4000,
+        "ShieldDuration": 3,
+        "ShieldRatioAP": 1,
+        "ShieldRatioBHealth": 0.1
+      },
+      "tags": 6208
+    },
+    "EnchantingButterflies": {
+      "build": 0,
+      "dv": {
+        "OrbitRadius": 150
+      },
+      "tags": 0
+    },
+    "EndlessDecimation": {
+      "build": 0,
+      "dv": {
+        "BaseCDRPercent": 0.1,
+        "BaseHealPercent": 0.18,
+        "Cooldown": 8,
+        "InnerRadiusDamageMod": 0.5,
+        "PreWindupWarningLength": 1.5,
+        "WindupLength": 1.25
+      },
+      "tags": 0
+    },
+    "EscapePlan": {
+      "build": 0,
+      "dv": {
+        "Cooldown": 75,
+        "Duration": 5,
+        "HealthThreshold": 0.35,
+        "MaxLevel": 1,
+        "MovespeedModEnhanced": 1.5,
+        "ShieldRatio": 0.65,
+        "SizeMod": 0.2
+      },
+      "tags": 0
+    },
+    "FinalForm": {
+      "build": 290,
+      "dv": {
+        "AugDuration": 10,
+        "Cooldown": 20,
+        "MSBonus": 0.3,
+        "MaxHealthShield": 0.5,
+        "MaxLevel": 2,
+        "OmniVamp": 0.2
+      },
+      "tags": 512
+    },
+    "FishBait": {
+      "build": 0,
+      "dv": {
+        "AOESize": 400,
+        "Duration": 3.5,
+        "MaxLevel": 2,
+        "MissingHealthPercent": 0.3,
+        "MoveSpeed": 400,
+        "Slow": 0.4
+      },
+      "tags": 0
+    },
+    "Flash2": {
+      "build": 0,
+      "dv": {
+        "Cooldown": 60,
+        "SummonerHaste": 70
+      },
+      "tags": 64
+    },
+    "FlowOfSpirit": {
+      "build": 0,
+      "dv": {
+        "Buff_Duration": 4
+      },
+      "tags": 0
+    },
+    "ForgedByTheMaster": {
+      "build": 0,
+      "dv": {},
+      "tags": 0
+    },
+    "Fortified": {
+      "build": 0,
+      "dv": {
+        "BonusArmorPercent": 0.25,
+        "FlatArmor": 20
+      },
+      "tags": 0
+    },
+    "Fruitify": {
+      "build": 0,
+      "dv": {
+        "FruitDuration": 10
+      },
+      "tags": 0
+    },
+    "GetJinxed": {
+      "build": 0,
+      "dv": {
+        "AoERadius": 400,
+        "BoosterDelay1": 0.8,
+        "BoosterDelay2": 1.75,
+        "BoosterDelay3": 2.25,
+        "BoosterSpeed1": 750,
+        "BoosterSpeed2": 50,
+        "BoosterSpeed3": 1400,
+        "CastTime": 0.4,
+        "CollisionRadius": 100,
+        "DistanceForMaxDamage": 2000,
+        "InitialSpeed": 250,
+        "MaxLevel": 1,
+        "RideDuration": 15,
+        "TerrainRadius": 50,
+        "TurnRateMultTime1": 0.8,
+        "TurnRateMultTime2": 2,
+        "TurnRateMultTime3": 2.3,
+        "TurnRateMultiplier1": 5,
+        "TurnRateMultiplier2": 3,
+        "TurnRateMultiplier3": 1.75
+      },
+      "tags": 0
+    },
+    "GiftoftheDrowned": {
+      "build": 0,
+      "dv": {},
+      "tags": 0
+    },
+    "GlassCannon": {
+      "build": 626,
+      "dv": {
+        "HPReductionPerc": 0.3,
+        "MaxLevel": 3,
+        "RangedTrueDamagePercDisplay": 0.15,
+        "TrueDamagePerc": 0.25
+      },
+      "tags": 0
+    },
+    "GoH_PentakillAug_E": {
+      "build": 0,
+      "dv": {},
+      "tags": 0
+    },
+    "GoH_PentakillAug_Generic": {
+      "build": 0,
+      "dv": {},
+      "tags": 0
+    },
+    "GoH_PentakillAug_Q": {
+      "build": 0,
+      "dv": {},
+      "tags": 0
+    },
+    "GoH_PentakillAug_R": {
+      "build": 0,
+      "dv": {},
+      "tags": 0
+    },
+    "GoH_PentakillAug_W": {
+      "build": 0,
+      "dv": {},
+      "tags": 0
+    },
+    "GoldenSnowball": {
+      "build": 0,
+      "dv": {
+        "Haste": 100,
+        "InvulnerabilityDuration": 1.5
+      },
+      "tags": 64
+    },
+    "Goldrend": {
+      "build": 2048,
+      "dv": {
+        "APRatio": 0.2,
+        "BonusADRatio": 0.4,
+        "GoldPerProc": 10,
+        "MovementSpeedDuration": 1.5,
+        "PercentMovespeedGain": 0.25,
+        "TimerDuration": 30,
+        "TotalLoops": 3
+      },
+      "tags": 0
+    },
+    "GroupHug": {
+      "build": 0,
+      "dv": {
+        "MinRange": 600,
+        "TargetToPick": 2
+      },
+      "tags": 0
+    },
+    "GrowthSpurt": {
+      "build": 0,
+      "dv": {
+        "AoERadius": 400,
+        "BonusHealth": 300,
+        "BuffDuration": 7,
+        "KnockbackDistance": 275,
+        "KnockbackDuration": 1,
+        "MaxLevel": 1,
+        "ScaleIncrease": 0.5,
+        "SlowPercent": 15
+      },
+      "tags": 64
+    },
+    "HandOfBaron": {
+      "build": 0,
+      "dv": {
+        "AFAmp": 0.25
+      },
+      "tags": 0
+    },
+    "HandsOffTheTalent": {
+      "build": 0,
+      "dv": {
+        "IncreasedDamage": 0.22,
+        "MaxDistanceProximity": 0.75
+      },
+      "tags": 0
+    },
+    "HeavyIsTheCrown": {
+      "build": 0,
+      "dv": {
+        "AHPerTakedown": 8,
+        "CombatDuration": 7,
+        "CombatSecondsUntilSlow": 1.5,
+        "CrownSizeGrowthPerTakedown": 0.05,
+        "InitialAHIncrease": 10,
+        "InitialFlatAD": 10,
+        "InitialFlatAP": 25,
+        "InitialMSDecrease": -0.05,
+        "InitialStatIncrease": 0.1,
+        "MSDecreasePerTakedown": -0.025,
+        "MaxMSDecrease": -0.5,
+        "PercentStackLostOnDeath": 0.5,
+        "StatIncreasePercentPerTakedown": 0.05
+      },
+      "tags": 0
+    },
+    "HextechSoul": {
+      "build": 0,
+      "dv": {},
+      "tags": 0
+    },
+    "InfiniteRecursion": {
+      "build": 2048,
+      "dv": {
+        "HastePerStack": 3,
+        "MaxLevel": 1,
+        "StartingHaste": 60
+      },
+      "tags": 0
+    },
+    "ItsGoTime": {
+      "build": 0,
+      "dv": {},
+      "tags": 0
+    },
+    "JeweledBracelet": {
+      "build": 0,
+      "dv": {},
+      "tags": 0
+    },
+    "KeepGoing": {
+      "build": 0,
+      "dv": {
+        "Buff_Duration": 6,
+        "Radius": 300
+      },
+      "tags": 0
+    },
+    "KillSecured": {
+      "build": 2,
+      "dv": {
+        "HealthThreshold": 0.4,
+        "MaxLevel": 1,
+        "MovementSpeed": 0.6
+      },
+      "tags": 0
+    },
+    "KingMe": {
+      "build": 274,
+      "dv": {
+        "BaseStatAmp": 0.1,
+        "GameModeInteger": 1,
+        "MasterworkLevel": 13,
+        "UpgradeADEff": 35,
+        "UpgradeAHEff": 31.25,
+        "UpgradeAPEff": 20,
+        "UpgradeAREff": 20,
+        "UpgradeASEff": 30,
+        "UpgradeHPEff": 2.66,
+        "UpgradeMREff": 18,
+        "UpgradeTotalGoldValue": 1000
+      },
+      "tags": 0
+    },
+    "LichBrain": {
+      "build": 0,
+      "dv": {},
+      "tags": 0
+    },
+    "LittleExtraHelp": {
+      "build": 0,
+      "dv": {},
+      "tags": 0
+    },
+    "LonelyWarrior": {
+      "build": 0,
+      "dv": {
+        "ASPerEnemy": 0.15,
+        "ArmorPerEnemy": 10,
+        "MRPerEnemy": 10,
+        "ProximityRange": 600
+      },
+      "tags": 0
+    },
+    "MercysStrike": {
+      "build": 0,
+      "dv": {
+        "ASBonus": 0.75,
+        "AttackRangeInc": 300,
+        "HSPercent": 0.2,
+        "HealthPercentBase": 0.025
+      },
+      "tags": 0
+    },
+    "MightyShield": {
+      "build": 258,
+      "dv": {
+        "Cooldown": 5,
+        "ShieldDuration": 3
+      },
+      "tags": 2048
+    },
+    "Missile_Split": {
+      "build": 0,
+      "dv": {
+        "AHMax": 50,
+        "AHMin": 10,
+        "DamageDeductionRatio": 0.3,
+        "DelayTime": 0.25,
+        "RecastDelay": 0.15
+      },
+      "tags": 0
+    },
+    "MoshMonster": {
+      "build": 0,
+      "dv": {
+        "CountersPerUltKill": 3,
+        "HPIncreasePerTakedownPercent": 0.03,
+        "InitialAOESize": 350
+      },
+      "tags": 0
+    },
+    "MysticGuard": {
+      "build": 0,
+      "dv": {
+        "BonusMRPercent": 0.25,
+        "FlatMR": 20
+      },
+      "tags": 0
+    },
+    "NatureIsHealing": {
+      "build": 0,
+      "dv": {
+        "BrushCooldown": 20,
+        "MaxLevel": 1
+      },
+      "tags": 0
+    },
+    "Nightstalking": {
+      "build": 130,
+      "dv": {
+        "Cooldown": 10,
+        "StealthDuration": 1.5,
+        "StealthMoveSpeed": 0.4,
+        "TakedownWindow": 3
+      },
+      "tags": 32
+    },
+    "NoManaNoProblem": {
+      "build": 0,
+      "dv": {
+        "APAmp": 0.15
+      },
+      "tags": 0
+    },
+    "OminousPact": {
+      "build": 40,
+      "dv": {
+        "HealthThresholdTT": 0.3,
+        "MSMod": 0.5,
+        "MaxLevel": 2,
+        "MaxOmnivamp": 0.2,
+        "SpellHealthCost": 0.05
+      },
+      "tags": 2
+    },
+    "OneHitWonder": {
+      "build": 0,
+      "dv": {},
+      "tags": 0
+    },
+    "Overextender": {
+      "build": 0,
+      "dv": {
+        "CannonRangeIncrease": 12000,
+        "DamageIncrease": 0.5
+      },
+      "tags": 0
+    },
+    "Overkill": {
+      "build": 0,
+      "dv": {
+        "ASPerStack": 0.05,
+        "MSPerStack": 10
+      },
+      "tags": 0
+    },
+    "Overloaded": {
+      "build": 0,
+      "dv": {},
+      "tags": 0
+    },
+    "PinCushion": {
+      "build": 0,
+      "dv": {
+        "Cast_Windup": 1.5,
+        "Radius": 400,
+        "Slow_Duration": 2,
+        "VFX_Breakpoint_1": 0.25,
+        "VFX_Breakpoint_2": 0.5,
+        "VFX_Breakpoint_3": 0.75
+      },
+      "tags": 0
+    },
+    "PinballSnowball": {
+      "build": 0,
+      "dv": {
+        "AbilityHaste": 50,
+        "CDRefundOnBounce": 0.3,
+        "CastRangeAmp": 0.1,
+        "DamageAmp": 0.2,
+        "MaxLevel": 1,
+        "SizeAmp": 0.25
+      },
+      "tags": 64
+    },
+    "Poltergeist": {
+      "build": 0,
+      "dv": {
+        "AllyRange": 835,
+        "Duration": 5,
+        "MoveSpeed": 0.3
+      },
+      "tags": 64
+    },
+    "PressureCooker": {
+      "build": 16,
+      "dv": {
+        "BleedDuration": 2,
+        "BurnVamp": 0.05,
+        "Range": 300,
+        "Range2": 500,
+        "Range3": 600
+      },
+      "tags": 4
+    },
+    "PromQueen": {
+      "build": 1282,
+      "dv": {
+        "BaseCD": 35,
+        "CharmDuration": 1.5,
+        "MoveSpeedPercent": 0.5,
+        "PromQueenDuration": 6,
+        "Radius": 300,
+        "WarningDelay": 2.5
+      },
+      "tags": 512
+    },
+    "Quest_Sneakerhead": {
+      "build": 0,
+      "dv": {
+        "BGAttacks": 25,
+        "BOSSteps": 300,
+        "IBOLSpells": 20,
+        "MTCCs": 5,
+        "PSDamageMelee": 200,
+        "PSDamageRange": 200,
+        "SSSDamage": 1500
+      },
+      "tags": 0
+    },
+    "Quest_UltraHydra": {
+      "build": 0,
+      "dv": {},
+      "tags": 0
+    },
+    "RISE": {
+      "build": 0,
+      "dv": {},
+      "tags": 0
+    },
+    "Recoil": {
+      "build": 0,
+      "dv": {
+        "ArmedTimeout": 4,
+        "RecoilDistance": 450,
+        "RecoilSpeed": 1500,
+        "ShakeDuration": 0.25,
+        "ShakeMagnitude": 45
+      },
+      "tags": 0
+    },
+    "Salvation": {
+      "build": 0,
+      "dv": {
+        "AuraCooldown": 70,
+        "BaseDamage": 100,
+        "HealAPRatio": 1.2,
+        "HealHealthRatio": 0.1,
+        "HealRange": 1200,
+        "HealthPercentTrigger": 0.5,
+        "Increment": 2,
+        "KnockbackDistanceMax": 450,
+        "KnockbackDistanceMin": 100,
+        "KnockbackRange": 600,
+        "MaxRangeHealPercent": 0.5
+      },
+      "tags": 0
+    },
+    "SapMagic": {
+      "build": 0,
+      "dv": {},
+      "tags": 0
+    },
+    "ShrinkEngine": {
+      "build": 0,
+      "dv": {
+        "HastePerStack": 8,
+        "MaxLevel": 2,
+        "MinSize": 20,
+        "MoveSpeedAmpPerStack": 0.01,
+        "PercentOfStacksLost": 0.65,
+        "SizeReductionPerStack": 0.04
+      },
+      "tags": 0
+    },
+    "SnapBack": {
+      "build": 0,
+      "dv": {},
+      "tags": 0
+    },
+    "Snowbomb": {
+      "build": 0,
+      "dv": {
+        "AbilityHaste": 100
+      },
+      "tags": 0
+    },
+    "Sonata": {
+      "build": 1288,
+      "dv": {
+        "Cooldown": 10,
+        "MaxLevel": 1
+      },
+      "tags": 4096
+    },
+    "SoulEater": {
+      "build": 256,
+      "dv": {
+        "HealthGainPerStack": 30,
+        "SpellIDCD": 5
+      },
+      "tags": 16
+    },
+    "Sound_Barrier": {
+      "build": 0,
+      "dv": {
+        "BurstDecayDuration": 1.5,
+        "PerTargetCooldown": 1.5
+      },
+      "tags": 0
+    },
+    "SpecializedEmpowerment": {
+      "build": 8,
+      "dv": {
+        "DamageAmpReward": 30
+      },
+      "tags": 2048
+    },
+    "SpellVolley": {
+      "build": 0,
+      "dv": {
+        "AHMax": 50,
+        "AHMin": 10,
+        "Bolt": 2,
+        "BonusRadiusAroundPrimaryTarget": 0.5,
+        "FuzzyRange": 150,
+        "ReducedDamageIndex": 0.8
+      },
+      "tags": 0
+    },
+    "SquishySlappyGrab": {
+      "build": 0,
+      "dv": {
+        "Buff_Duration": 4,
+        "Cast_Delay": 1.5,
+        "Cast_Radius": 450,
+        "Close_Pull_Range": 450,
+        "Cooldown": 30,
+        "Long_Pull_Distance": 350,
+        "Radius": 800,
+        "Shield_Duration": 2.5,
+        "Stun_Duration": 0.25,
+        "Tether_Range": 950
+      },
+      "tags": 0
+    },
+    "SteadfastPresence": {
+      "build": 0,
+      "dv": {
+        "EmpoweredHealthPercent": 0.4,
+        "EmpoweredResistPercent": 0.32,
+        "EmpoweredTenacity": 0.4,
+        "PassiveResistPercent": 0.16,
+        "PassiveTenacity": 0.2
+      },
+      "tags": 0
+    },
+    "StillHere": {
+      "build": 0,
+      "dv": {
+        "AHMissingPercentHP": 2,
+        "ASPerMissingPercentHP": 0.02,
+        "OmnivampPerMissingPercentHP": 0.0035
+      },
+      "tags": 0
+    },
+    "SurgeField": {
+      "build": 0,
+      "dv": {
+        "Buff_Duration": 10,
+        "MaxLevel": 1,
+        "Radius": 360,
+        "ZoneAbilityHaste": 150
+      },
+      "tags": 0
+    },
+    "SwiftAndSafe": {
+      "build": 2,
+      "dv": {
+        "ADPercent": 0.65,
+        "APPercent": 0.26,
+        "Cooldown": 5,
+        "ShieldDuration": 2
+      },
+      "tags": 32
+    },
+    "TakeemDownDownDown": {
+      "build": 0,
+      "dv": {
+        "Ability_Stacks": 1,
+        "Attack_Empower_Duration": 4,
+        "Attack_Stacks": 1,
+        "Stack_Duration": 5,
+        "Stacks_Max": 5,
+        "Stacks_Max_Minus_One": 4
+      },
+      "tags": 0
+    },
+    "Terraind": {
+      "build": 0,
+      "dv": {
+        "AHMax": 60,
+        "AHMin": 20,
+        "APRatio": 0.05,
+        "MaxDamagePerTick": 70,
+        "MinDamagePerTick": 40
+      },
+      "tags": 0
+    },
+    "TheBoomAndTheBass": {
+      "build": 0,
+      "dv": {
+        "Charge_Duration": 6,
+        "Max_Counters": 2,
+        "Move_Speed_Duration": 2
+      },
+      "tags": 0
+    },
+    "ThirdTimesTheHarm": {
+      "build": 0,
+      "dv": {
+        "Mark_Duration": 4
+      },
+      "tags": 0
+    },
+    "TickleMonster": {
+      "build": 0,
+      "dv": {
+        "ADMultiplier": 1.75,
+        "CalcASVal": 0.0175
+      },
+      "tags": 0
+    },
+    "TitansPulse": {
+      "build": 0,
+      "dv": {
+        "AdditionalARMR": 20,
+        "SpellIDCD": 5
+      },
+      "tags": 0
+    },
+    "Totentanz": {
+      "build": 0,
+      "dv": {
+        "Buff_Duration": 5,
+        "CastTime": 1,
+        "Kill_Empower_Duration": 10,
+        "MinHealth": 25,
+        "Takedown_Window": 3
+      },
+      "tags": 0
+    },
+    "TrustyWeapon": {
+      "build": 0,
+      "dv": {
+        "Buff_Duration": 6
+      },
+      "tags": 0
+    },
+    "Twinfire": {
+      "build": 512,
+      "dv": {
+        "ADRatio": 0.07,
+        "APRatio": 0.07,
+        "AdditionalMisDivision": 3,
+        "Cooldown": 5,
+        "CrtiChance": 0.25,
+        "MaxLevel": 3
+      },
+      "tags": 2
+    },
+    "UltimateAwakening": {
+      "build": 0,
+      "dv": {
+        "AH": 30,
+        "AdditionalHaste": 300,
+        "BuffDuration": 15,
+        "Cooldown": 20
+      },
+      "tags": 1024
+    },
+    "UltimateRecursion": {
+      "build": 0,
+      "dv": {},
+      "tags": 0
+    },
+    "Upgrade_DeathDance": {
+      "build": 0,
+      "dv": {
+        "BonusHealPercentTT": 0.25,
+        "HealPercent": 1.25
+      },
+      "tags": 0
+    },
+    "Upgrade_Ravenous": {
+      "build": 0,
+      "dv": {
+        "Cooldown": 1,
+        "Gold": 500
+      },
+      "tags": 0
+    },
+    "Upgrade_Stormsurge": {
+      "build": 0,
+      "dv": {
+        "BlastRadius": 350,
+        "PercentHealthBase": 0.1,
+        "PercentHealthPerAP": 0.0002,
+        "SpreadSquallOnBlast": 1
+      },
+      "tags": 0
+    },
+    "Upgrade_SunderedSky": {
+      "build": 0,
+      "dv": {},
+      "tags": 0
+    },
+    "Upgrade_SwordOfBlossom": {
+      "build": 0,
+      "dv": {
+        "AttackDamageNerf": 0.5,
+        "AttackSpeed": 1,
+        "MaxLevel": 1,
+        "PercentInc": 2.5
+      },
+      "tags": 0
+    },
+    "VeilOfWarding": {
+      "build": 0,
+      "dv": {
+        "Cooldown": 30,
+        "MaxLevel": 2,
+        "ShieldDuration": 2500
+      },
+      "tags": 0
+    },
+    "WardingWeapon": {
+      "build": 0,
+      "dv": {
+        "Buff_Duration": 6,
+        "Cooldown": 4
+      },
+      "tags": 0
+    },
+    "WarlockJuicebox": {
+      "build": 0,
+      "dv": {
+        "MaxLevel": 1
+      },
+      "tags": 0
+    },
+    "WeaponOfDestiny": {
+      "build": 0,
+      "dv": {
+        "BaselineGoldAmp": 1000,
+        "GoldValue": 200,
+        "UpgradeAD": 30,
+        "UpgradeAH": 20,
+        "UpgradeAP": 50,
+        "UpgradeAR": 50,
+        "UpgradeAS": 0.4,
+        "UpgradeArmorPenFlat": 20,
+        "UpgradeArmorPenPercent": 0.15,
+        "UpgradeCritChance": 0.25,
+        "UpgradeCritDamage": 0.06,
+        "UpgradeHSPower": 0.2,
+        "UpgradeHealth": 375,
+        "UpgradeLifesteal": 0.25,
+        "UpgradeMR": 50,
+        "UpgradeMSPercent": 0.15,
+        "UpgradeMagicPenFlat": 15,
+        "UpgradeMagicPenPercent": 0.09,
+        "UpgradeMana": 1000,
+        "UpgradeOmnivamp": 0.25
+      },
+      "tags": 0
+    },
+    "YouSpinMeRightRound": {
+      "build": 0,
+      "dv": {
+        "ADRatio": 0.15,
+        "AnchorLifetime": 3,
+        "AttackFrequency": 0.2,
+        "AttackRange": 500,
+        "AttackSpeedCoefficient": 0.3,
+        "BaseDamage": 0,
+        "CritDamageReduction": 0.1,
+        "DistanceShiftTowardsWall": 175,
+        "E3LockoutDuration": 0.5,
+        "EdgeToEdgeCollisionRadius": 50,
+        "MaxLevel": 1,
+        "MinJumpbackDistance": 250,
+        "OnHitDamageReduction": 0.25,
+        "ResetCooldownToSet": 0.5,
+        "SpinDuration": 25000,
+        "TimeToCastE2": 2
+      },
+      "tags": 64
+    }
+  },
+  "aramAuras": {
+    "1": {
+      "auras": {
+        "dmg_dealt": 0.95,
+        "dmg_taken": 1.05,
+        "shielding": 0.9
+      },
+      "name": "Annie"
+    },
+    "2": {
+      "auras": {
+        "dmg_dealt": 1.05
+      },
+      "name": "Olaf"
+    },
+    "3": {
+      "auras": {
+        "dmg_dealt": 0.9,
+        "dmg_taken": 1.05
+      },
+      "name": "Galio"
+    },
+    "5": {
+      "auras": {
+        "dmg_dealt": 0.95
+      },
+      "name": "Xin Zhao"
+    },
+    "6": {
+      "auras": {
+        "dmg_taken": 1.05
+      },
+      "name": "Urgot"
+    },
+    "7": {
+      "auras": {
+        "ability_haste": 20,
+        "dmg_dealt": 1.1,
+        "dmg_taken": 0.9
+      },
+      "name": "LeBlanc"
+    },
+    "8": {
+      "auras": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1,
+        "healing": 1
+      },
+      "name": "Vladimir"
+    },
+    "9": {
+      "auras": {
+        "dmg_dealt": 0.95,
+        "dmg_taken": 1.05
+      },
+      "name": "Fiddlesticks"
+    },
+    "10": {
+      "auras": {
+        "dmg_dealt": 0.95,
+        "dmg_taken": 1.1
+      },
+      "name": "Kayle"
+    },
+    "11": {
+      "auras": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1
+      },
+      "name": "Master Yi"
+    },
+    "12": {
+      "auras": {
+        "dmg_dealt": 0.95,
+        "dmg_taken": 1.05,
+        "healing": 0.8
+      },
+      "name": "Alistar"
+    },
+    "13": {
+      "auras": {
+        "dmg_dealt": 1.05,
+        "dmg_taken": 0.95
+      },
+      "name": "Ryze"
+    },
+    "14": {
+      "auras": {
+        "ability_haste": -10,
+        "dmg_dealt": 0.9,
+        "dmg_taken": 1.1
+      },
+      "name": "Sion"
+    },
+    "15": {
+      "auras": {
+        "dmg_dealt": 0.93,
+        "dmg_taken": 1.05
+      },
+      "name": "Sivir"
+    },
+    "16": {
+      "auras": {
+        "ability_haste": 10,
+        "dmg_dealt": 1,
+        "dmg_taken": 1,
+        "healing": 1
+      },
+      "name": "Soraka"
+    },
+    "17": {
+      "auras": {
+        "ability_haste": -15,
+        "dmg_dealt": 0.95,
+        "dmg_taken": 1.1
+      },
+      "name": "Teemo"
+    },
+    "18": {
+      "auras": {
+        "dmg_dealt": 1.05,
+        "dmg_taken": 0.95
+      },
+      "name": "Tristana"
+    },
+    "19": {
+      "auras": {
+        "dmg_dealt": 1.05,
+        "dmg_taken": 0.95,
+        "healing": 1
+      },
+      "name": "Warwick"
+    },
+    "20": {
+      "auras": {
+        "dmg_dealt": 1.1,
+        "dmg_taken": 0.9,
+        "healing": 1.1,
+        "shielding": 1.2,
+        "tenacity": 1.2
+      },
+      "name": "Nunu & Willump"
+    },
+    "21": {
+      "auras": {
+        "dmg_dealt": 0.95,
+        "dmg_taken": 1.05
+      },
+      "name": "Miss Fortune"
+    },
+    "22": {
+      "auras": {
+        "dmg_dealt": 1.05,
+        "dmg_taken": 1
+      },
+      "name": "Ashe"
+    },
+    "23": {
+      "auras": {
+        "dmg_dealt": 1.1,
+        "dmg_taken": 0.9,
+        "healing": 1.2
+      },
+      "name": "Tryndamere"
+    },
+    "24": {
+      "auras": {
+        "dmg_dealt": 1.05,
+        "dmg_taken": 0.97
+      },
+      "name": "Jax"
+    },
+    "25": {
+      "auras": {
+        "dmg_dealt": 0.95,
+        "dmg_taken": 1.1
+      },
+      "name": "Morgana"
+    },
+    "26": {
+      "auras": {
+        "dmg_dealt": 1.05,
+        "dmg_taken": 0.95
+      },
+      "name": "Zilean"
+    },
+    "27": {
+      "auras": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1.08
+      },
+      "name": "Singed"
+    },
+    "28": {
+      "auras": {
+        "dmg_dealt": 1.1,
+        "dmg_taken": 0.9,
+        "tenacity": 1.2
+      },
+      "name": "Evelynn"
+    },
+    "29": {
+      "auras": {
+        "dmg_dealt": 1,
+        "dmg_taken": 0.95
+      },
+      "name": "Twitch"
+    },
+    "30": {
+      "auras": {
+        "dmg_dealt": 0.93,
+        "dmg_taken": 1.05
+      },
+      "name": "Karthus"
+    },
+    "31": {
+      "auras": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1.1
+      },
+      "name": "Cho'Gath"
+    },
+    "32": {
+      "auras": {
+        "dmg_taken": 1
+      },
+      "name": "Amumu"
+    },
+    "33": {
+      "auras": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1
+      },
+      "name": "Rammus"
+    },
+    "34": {
+      "auras": {
+        "dmg_dealt": 1.05,
+        "dmg_taken": 1
+      },
+      "name": "Anivia"
+    },
+    "35": {
+      "auras": {
+        "dmg_dealt": 1.05
+      },
+      "name": "Shaco"
+    },
+    "36": {
+      "auras": {
+        "dmg_dealt": 0.9,
+        "dmg_taken": 1.05,
+        "healing": 0.9
+      },
+      "name": "Dr. Mundo"
+    },
+    "37": {
+      "auras": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1
+      },
+      "name": "Sona"
+    },
+    "38": {
+      "auras": {
+        "dmg_dealt": 1,
+        "dmg_taken": 0.95
+      },
+      "name": "Kassadin"
+    },
+    "39": {
+      "auras": {
+        "ability_haste": 20,
+        "dmg_dealt": 1.05,
+        "dmg_taken": 1
+      },
+      "name": "Irelia"
+    },
+    "40": {
+      "auras": {
+        "dmg_dealt": 0.95,
+        "dmg_taken": 1.05,
+        "healing": 0.9,
+        "shielding": 1
+      },
+      "name": "Janna"
+    },
+    "41": {
+      "auras": {
+        "dmg_dealt": 1.05
+      },
+      "name": "Gangplank"
+    },
+    "42": {
+      "auras": {
+        "ability_haste": -20,
+        "dmg_taken": 0.9
+      },
+      "name": "Corki"
+    },
+    "43": {
+      "auras": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1
+      },
+      "name": "Karma"
+    },
+    "44": {
+      "auras": {
+        "dmg_taken": 1.1
+      },
+      "name": "Taric"
+    },
+    "45": {
+      "auras": {
+        "dmg_dealt": 0.93,
+        "dmg_taken": 1.1
+      },
+      "name": "Veigar"
+    },
+    "48": {
+      "auras": {
+        "dmg_taken": 1.05,
+        "healing": 1
+      },
+      "name": "Trundle"
+    },
+    "50": {
+      "auras": {
+        "dmg_dealt": 0.95,
+        "dmg_taken": 1.15,
+        "healing": 0.8
+      },
+      "name": "Swain"
+    },
+    "51": {
+      "auras": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1
+      },
+      "name": "Caitlyn"
+    },
+    "55": {
+      "auras": {
+        "ability_haste": 10,
+        "dmg_dealt": 1,
+        "dmg_taken": 1,
+        "tenacity": 1.2
+      },
+      "name": "Katarina"
+    },
+    "56": {
+      "auras": {
+        "dmg_dealt": 1.1,
+        "dmg_taken": 0.9,
+        "healing": 1.2
+      },
+      "name": "Nocturne"
+    },
+    "57": {
+      "auras": {
+        "dmg_dealt": 0.85,
+        "dmg_taken": 1.1,
+        "healing": 1
+      },
+      "name": "Maokai"
+    },
+    "58": {
+      "auras": {
+        "dmg_dealt": 1,
+        "healing": 1.1
+      },
+      "name": "Renekton"
+    },
+    "59": {
+      "auras": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1
+      },
+      "name": "Jarvan IV"
+    },
+    "60": {
+      "auras": {
+        "dmg_dealt": 1.05,
+        "dmg_taken": 0.9,
+        "tenacity": 1.1
+      },
+      "name": "Elise"
+    },
+    "63": {
+      "auras": {
+        "ability_haste": -10,
+        "dmg_dealt": 0.95,
+        "dmg_taken": 1.1
+      },
+      "name": "Brand"
+    },
+    "64": {
+      "auras": {
+        "dmg_dealt": 1.05,
+        "dmg_taken": 0.95,
+        "energyregen_mod": 1.2,
+        "healing": 1.1,
+        "shielding": 1.2
+      },
+      "name": "Lee Sin"
+    },
+    "67": {
+      "auras": {
+        "dmg_dealt": 1,
+        "dmg_taken": 0.95
+      },
+      "name": "Vayne"
+    },
+    "68": {
+      "auras": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1
+      },
+      "name": "Rumble"
+    },
+    "72": {
+      "auras": {
+        "dmg_taken": 1
+      },
+      "name": "Skarner"
+    },
+    "74": {
+      "auras": {
+        "dmg_dealt": 0.9,
+        "dmg_taken": 1.1
+      },
+      "name": "Heimerdinger"
+    },
+    "75": {
+      "auras": {
+        "dmg_dealt": 0.9,
+        "dmg_taken": 1.05
+      },
+      "name": "Nasus"
+    },
+    "76": {
+      "auras": {
+        "dmg_dealt": 1.1
+      },
+      "name": "Nidalee"
+    },
+    "77": {
+      "auras": {
+        "dmg_dealt": 1
+      },
+      "name": "Udyr"
+    },
+    "79": {
+      "auras": {
+        "dmg_taken": 0.95
+      },
+      "name": "Gragas"
+    },
+    "80": {
+      "auras": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1
+      },
+      "name": "Pantheon"
+    },
+    "81": {
+      "auras": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1
+      },
+      "name": "Ezreal"
+    },
+    "82": {
+      "auras": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1
+      },
+      "name": "Mordekaiser"
+    },
+    "84": {
+      "auras": {
+        "dmg_dealt": 1,
+        "dmg_taken": 0.95,
+        "energyregen_mod": 1.2,
+        "tenacity": 1.2
+      },
+      "name": "Akali"
+    },
+    "85": {
+      "auras": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1,
+        "energyregen_mod": 1.2
+      },
+      "name": "Kennen"
+    },
+    "86": {
+      "auras": {
+        "dmg_taken": 0.95
+      },
+      "name": "Garen"
+    },
+    "89": {
+      "auras": {
+        "dmg_dealt": 0.95,
+        "dmg_taken": 1.05
+      },
+      "name": "Leona"
+    },
+    "90": {
+      "auras": {
+        "dmg_dealt": 0.9,
+        "dmg_taken": 1.1
+      },
+      "name": "Malzahar"
+    },
+    "91": {
+      "auras": {
+        "dmg_dealt": 1.05,
+        "dmg_taken": 0.95,
+        "tenacity": 1.2
+      },
+      "name": "Talon"
+    },
+    "92": {
+      "auras": {
+        "dmg_dealt": 1.05,
+        "dmg_taken": 0.92,
+        "shielding": 1
+      },
+      "name": "Riven"
+    },
+    "96": {
+      "auras": {
+        "dmg_dealt": 0.92,
+        "dmg_taken": 1.1
+      },
+      "name": "Kog'Maw"
+    },
+    "98": {
+      "auras": {
+        "dmg_dealt": 0.95,
+        "dmg_taken": 1.05
+      },
+      "name": "Shen"
+    },
+    "99": {
+      "auras": {
+        "dmg_dealt": 0.9,
+        "dmg_taken": 1.1,
+        "shielding": 0.9
+      },
+      "name": "Lux"
+    },
+    "101": {
+      "auras": {
+        "dmg_dealt": 0.93,
+        "dmg_taken": 1.05
+      },
+      "name": "Xerath"
+    },
+    "102": {
+      "auras": {
+        "dmg_dealt": 1,
+        "dmg_taken": 0.95
+      },
+      "name": "Shyvana"
+    },
+    "103": {
+      "auras": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1,
+        "healing": 0.9
+      },
+      "name": "Ahri"
+    },
+    "105": {
+      "auras": {
+        "dmg_dealt": 1.05,
+        "dmg_taken": 0.95,
+        "tenacity": 1.1
+      },
+      "name": "Fizz"
+    },
+    "107": {
+      "auras": {
+        "dmg_dealt": 1.05,
+        "dmg_taken": 0.92,
+        "tenacity": 1.2
+      },
+      "name": "Rengar"
+    },
+    "110": {
+      "auras": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1
+      },
+      "name": "Varus"
+    },
+    "111": {
+      "auras": {
+        "dmg_dealt": 0.95,
+        "dmg_taken": 1.1
+      },
+      "name": "Nautilus"
+    },
+    "112": {
+      "auras": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1
+      },
+      "name": "Viktor"
+    },
+    "113": {
+      "auras": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1
+      },
+      "name": "Sejuani"
+    },
+    "114": {
+      "auras": {
+        "dmg_taken": 0.95
+      },
+      "name": "Fiora"
+    },
+    "115": {
+      "auras": {
+        "ability_haste": -20,
+        "dmg_dealt": 0.92,
+        "dmg_taken": 1.2
+      },
+      "name": "Ziggs"
+    },
+    "117": {
+      "auras": {
+        "dmg_dealt": 1,
+        "shielding": 1
+      },
+      "name": "Lulu"
+    },
+    "119": {
+      "auras": {
+        "dmg_dealt": 1.05,
+        "dmg_taken": 0.95
+      },
+      "name": "Draven"
+    },
+    "120": {
+      "auras": {
+        "ability_haste": 10,
+        "dmg_dealt": 1.05,
+        "dmg_taken": 0.9,
+        "healing": 1.2
+      },
+      "name": "Hecarim"
+    },
+    "121": {
+      "auras": {
+        "dmg_dealt": 1.1,
+        "dmg_taken": 0.9,
+        "healing": 1.2,
+        "tenacity": 1.2
+      },
+      "name": "Kha'Zix"
+    },
+    "122": {
+      "auras": {
+        "dmg_dealt": 1.05,
+        "dmg_taken": 1
+      },
+      "name": "Darius"
+    },
+    "126": {
+      "auras": {
+        "dmg_dealt": 1.05
+      },
+      "name": "Jayce"
+    },
+    "127": {
+      "auras": {
+        "dmg_dealt": 0.95,
+        "dmg_taken": 1.05
+      },
+      "name": "Lissandra"
+    },
+    "131": {
+      "auras": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1
+      },
+      "name": "Diana"
+    },
+    "133": {
+      "auras": {
+        "dmg_dealt": 1.1,
+        "dmg_taken": 0.9,
+        "tenacity": 1.2,
+        "total_as": 1.025
+      },
+      "name": "Quinn"
+    },
+    "134": {
+      "auras": {
+        "ability_haste": 5,
+        "dmg_dealt": 1.05
+      },
+      "name": "Syndra"
+    },
+    "141": {
+      "auras": {
+        "dmg_dealt": 1,
+        "healing": 0.8,
+        "tenacity": 1.2
+      },
+      "name": "Kayn"
+    },
+    "142": {
+      "auras": {
+        "dmg_dealt": 1.1,
+        "dmg_taken": 0.95
+      },
+      "name": "Zoe"
+    },
+    "143": {
+      "auras": {
+        "ability_haste": -10,
+        "dmg_dealt": 0.9,
+        "dmg_taken": 1.05
+      },
+      "name": "Zyra"
+    },
+    "145": {
+      "auras": {
+        "dmg_dealt": 1,
+        "dmg_taken": 0.9,
+        "total_as": 1.025
+      },
+      "name": "Kai'Sa"
+    },
+    "147": {
+      "auras": {
+        "ability_haste": -20,
+        "dmg_dealt": 1,
+        "dmg_taken": 1.2,
+        "healing": 0.8,
+        "shielding": 0.8
+      },
+      "name": "Seraphine"
+    },
+    "150": {
+      "auras": {
+        "dmg_dealt": 1.05,
+        "dmg_taken": 0.95,
+        "total_as": 1.025
+      },
+      "name": "Gnar"
+    },
+    "154": {
+      "auras": {
+        "dmg_taken": 0.96,
+        "healing": 1.1
+      },
+      "name": "Zac"
+    },
+    "157": {
+      "auras": {
+        "total_as": 1.025
+      },
+      "name": "Yasuo"
+    },
+    "161": {
+      "auras": {
+        "dmg_dealt": 0.95,
+        "dmg_taken": 1.05
+      },
+      "name": "Vel'Koz"
+    },
+    "163": {
+      "auras": {
+        "dmg_dealt": 1
+      },
+      "name": "Taliyah"
+    },
+    "164": {
+      "auras": {
+        "ability_haste": 10,
+        "dmg_dealt": 1.05,
+        "dmg_taken": 0.95,
+        "healing": 1.2,
+        "shielding": 1.1
+      },
+      "name": "Camille"
+    },
+    "166": {
+      "auras": {
+        "dmg_dealt": 1.05,
+        "dmg_taken": 0.95
+      },
+      "name": "Akshan"
+    },
+    "200": {
+      "auras": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1
+      },
+      "name": "Bel'Veth"
+    },
+    "202": {
+      "auras": {
+        "dmg_dealt": 0.95,
+        "dmg_taken": 1.05
+      },
+      "name": "Jhin"
+    },
+    "203": {
+      "auras": {
+        "dmg_dealt": 1.1,
+        "dmg_taken": 0.9,
+        "total_as": 1.025
+      },
+      "name": "Kindred"
+    },
+    "221": {
+      "auras": {
+        "dmg_dealt": 1.1,
+        "dmg_taken": 0.95
+      },
+      "name": "Zeri"
+    },
+    "222": {
+      "auras": {
+        "dmg_dealt": 0.9,
+        "dmg_taken": 1.05
+      },
+      "name": "Jinx"
+    },
+    "223": {
+      "auras": {
+        "dmg_taken": 1.05
+      },
+      "name": "Tahm Kench"
+    },
+    "233": {
+      "auras": {
+        "dmg_dealt": 1.05,
+        "dmg_taken": 1,
+        "healing": 1.1
+      },
+      "name": "Briar"
+    },
+    "234": {
+      "auras": {
+        "dmg_dealt": 1.05,
+        "dmg_taken": 1
+      },
+      "name": "Viego"
+    },
+    "235": {
+      "auras": {
+        "dmg_dealt": 0.92,
+        "dmg_taken": 1.05
+      },
+      "name": "Senna"
+    },
+    "236": {
+      "auras": {
+        "ability_haste": 10,
+        "dmg_dealt": 1.05,
+        "dmg_taken": 0.95,
+        "tenacity": 1.2
+      },
+      "name": "Lucian"
+    },
+    "238": {
+      "auras": {
+        "dmg_dealt": 1.05,
+        "dmg_taken": 0.95,
+        "energyregen_mod": 1.2,
+        "tenacity": 1.2
+      },
+      "name": "Zed"
+    },
+    "240": {
+      "auras": {
+        "dmg_dealt": 1.05,
+        "dmg_taken": 1
+      },
+      "name": "Kled"
+    },
+    "245": {
+      "auras": {
+        "dmg_dealt": 1.1,
+        "dmg_taken": 1,
+        "tenacity": 1.2
+      },
+      "name": "Ekko"
+    },
+    "246": {
+      "auras": {
+        "ability_haste": 20,
+        "dmg_dealt": 1.15,
+        "dmg_taken": 0.9,
+        "tenacity": 1.2
+      },
+      "name": "Qiyana"
+    },
+    "254": {
+      "auras": {
+        "dmg_dealt": 1.05,
+        "dmg_taken": 0.95
+      },
+      "name": "Vi"
+    },
+    "266": {
+      "auras": {
+        "dmg_dealt": 1.05,
+        "dmg_taken": 1
+      },
+      "name": "Aatrox"
+    },
+    "267": {
+      "auras": {
+        "dmg_dealt": 0.95,
+        "dmg_taken": 1.05,
+        "healing": 1
+      },
+      "name": "Nami"
+    },
+    "268": {
+      "auras": {
+        "ability_haste": 20,
+        "dmg_dealt": 1,
+        "dmg_taken": 0.95,
+        "total_as": 1.025
+      },
+      "name": "Azir"
+    },
+    "350": {
+      "auras": {
+        "dmg_dealt": 1
+      },
+      "name": "Yuumi"
+    },
+    "360": {
+      "auras": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1
+      },
+      "name": "Samira"
+    },
+    "412": {
+      "auras": {
+        "dmg_taken": 1.05
+      },
+      "name": "Thresh"
+    },
+    "420": {
+      "auras": {
+        "dmg_dealt": 0.95,
+        "dmg_taken": 1.05,
+        "healing": 0.8
+      },
+      "name": "Illaoi"
+    },
+    "421": {
+      "auras": {
+        "dmg_dealt": 1.05,
+        "dmg_taken": 0.9
+      },
+      "name": "Rek'Sai"
+    },
+    "427": {
+      "auras": {
+        "dmg_dealt": 0.95,
+        "shielding": 0.9
+      },
+      "name": "Ivern"
+    },
+    "429": {
+      "auras": {
+        "dmg_dealt": 1.05,
+        "dmg_taken": 1
+      },
+      "name": "Kalista"
+    },
+    "432": {
+      "auras": {
+        "dmg_dealt": 1.15,
+        "dmg_taken": 0.85,
+        "healing": 1.2
+      },
+      "name": "Bard"
+    },
+    "497": {
+      "auras": {
+        "ability_haste": 10,
+        "dmg_dealt": 1,
+        "dmg_taken": 0.95
+      },
+      "name": "Rakan"
+    },
+    "498": {
+      "auras": {
+        "dmg_dealt": 1.05,
+        "dmg_taken": 1,
+        "total_as": 1.03
+      },
+      "name": "Xayah"
+    },
+    "516": {
+      "auras": {
+        "dmg_dealt": 0.9,
+        "dmg_taken": 1.05
+      },
+      "name": "Ornn"
+    },
+    "517": {
+      "auras": {
+        "dmg_dealt": 1.05,
+        "dmg_taken": 1
+      },
+      "name": "Sylas"
+    },
+    "523": {
+      "auras": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1
+      },
+      "name": "Aphelios"
+    },
+    "526": {
+      "auras": {
+        "dmg_dealt": 0.95,
+        "dmg_taken": 1,
+        "shielding": 0.9
+      },
+      "name": "Rell"
+    },
+    "555": {
+      "auras": {
+        "dmg_dealt": 1.1,
+        "dmg_taken": 0.9,
+        "tenacity": 1.2
+      },
+      "name": "Pyke"
+    },
+    "711": {
+      "auras": {
+        "dmg_dealt": 0.95,
+        "dmg_taken": 1
+      },
+      "name": "Vex"
+    },
+    "777": {
+      "auras": {
+        "dmg_dealt": 1.05,
+        "dmg_taken": 0.97,
+        "total_as": 1.025
+      },
+      "name": "Yone"
+    },
+    "799": {
+      "auras": {
+        "dmg_taken": 1.05
+      },
+      "name": "Ambessa"
+    },
+    "800": {
+      "auras": {
+        "ability_haste": -10
+      },
+      "name": "Mel"
+    },
+    "804": {
+      "auras": {
+        "dmg_dealt": 1
+      },
+      "name": "Yunara"
+    },
+    "805": {
+      "auras": {
+        "dmg_dealt": 1.15,
+        "dmg_taken": 1
+      },
+      "name": "Locke"
+    },
+    "875": {
+      "auras": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1.1
+      },
+      "name": "Sett"
+    },
+    "876": {
+      "auras": {
+        "dmg_dealt": 0.95,
+        "dmg_taken": 1.05
+      },
+      "name": "Lillia"
+    },
+    "887": {
+      "auras": {
+        "dmg_dealt": 1.02
+      },
+      "name": "Gwen"
+    },
+    "888": {
+      "auras": {
+        "dmg_dealt": 0.95,
+        "dmg_taken": 1.05,
+        "shielding": 1
+      },
+      "name": "Renata Glasc"
+    },
+    "893": {
+      "auras": {
+        "ability_haste": 10
+      },
+      "name": "Aurora"
+    },
+    "895": {
+      "auras": {
+        "dmg_dealt": 1,
+        "healing": 1
+      },
+      "name": "Nilah"
+    },
+    "897": {
+      "auras": {
+        "dmg_dealt": 1.05,
+        "dmg_taken": 1
+      },
+      "name": "K'Sante"
+    },
+    "901": {
+      "auras": {
+        "ability_haste": -10,
+        "dmg_taken": 1.02
+      },
+      "name": "Smolder"
+    },
+    "902": {
+      "auras": {
+        "ability_haste": -10,
+        "healing": 0.95,
+        "shielding": 0.9
+      },
+      "name": "Milio"
+    },
+    "904": {
+      "auras": {
+        "dmg_dealt": 0.95,
+        "dmg_taken": 1.05
+      },
+      "name": "Zaahen"
+    },
+    "910": {
+      "auras": {
+        "dmg_dealt": 0.95
+      },
+      "name": "Hwei"
+    },
+    "950": {
+      "auras": {
+        "ability_haste": 10,
+        "dmg_dealt": 1.1
+      },
+      "name": "Naafiri"
+    }
+  },
+  "aramMapOverrides": {
+    "Akali I": {
+      "hash": "17379fc38aa8",
+      "preview": "* AP ratio changed to {{as|65% AP}}."
+    },
+    "Akali Q": {
+      "hash": "42a913934c98",
+      "preview": "* AP ratio changed to {{as|70% AP}}."
+    },
+    "Akali R": {
+      "hash": "e0348bf0dc4a",
+      "preview": "* First dash AP ratio changed to {{as|40% AP}}. * Second dash minimum AP ratio changed to {{as|40% AP}}. * Cooldown chan"
+    },
+    "Akshan W": {
+      "hash": "96031642d41e",
+      "preview": "* Scoundrel duration changed to 10 seconds."
+    },
+    "Arcane Comet": {
+      "hash": "cce4815b601e",
+      "preview": "* Cooldown changed to {{pp|15 to 8}} seconds."
+    },
+    "Archangel's Staff": {
+      "hash": "20329af433d3",
+      "preview": "* Each charge consumed generates 50% more mana."
+    },
+    "Ashe W": {
+      "hash": "c0bf47566645",
+      "preview": "* Cooldown changed to {{ap|18 to 14}} seconds."
+    },
+    "Aurelion Sol E": {
+      "hash": "9272fc69369f",
+      "preview": "* Cooldown changed to 14 seconds."
+    },
+    "Azir W": {
+      "hash": "3b644dcd31ed",
+      "preview": "* '''Azir''' will start the game with one point already ranked in ''Arise!'', allowing him to allocate the other two to "
+    },
+    "Bard I": {
+      "hash": "d3cfaf3a6a57",
+      "preview": "* Chime spawn rate changed to every 30 seconds (initial spawn unchanged)."
+    },
+    "Bard W": {
+      "hash": "8f48a5d40518",
+      "preview": "* Recharge timer changed to 10 seconds."
+    },
+    "Bastionbreaker": {
+      "hash": "be6c9920fa41",
+      "preview": "* This item is disabled."
+    },
+    "Bel'Veth I": {
+      "hash": "288a1be661b3",
+      "preview": "* '''Bel'Veth''' gains 2 stacks from nearby siege minion deaths."
+    },
+    "Bel'Veth R": {
+      "hash": "4996b09f0943",
+      "preview": "* Enhanced Void Corals spawn from nearby turrets being destroyed. * Void Coral duration changed to 40 seconds."
+    },
+    "Blade of the Ruined King": {
+      "hash": "58b8763dee34",
+      "preview": "* Mist's Edge damage changed to {{as|{{rd|12%|10%}} of target's '''current''' health}}."
+    },
+    "Bone Plating": {
+      "hash": "bc94babce0fe",
+      "preview": "* Cooldown changed to 40 seconds."
+    },
+    "Briar E": {
+      "hash": "0283cb6c22d2",
+      "preview": "* Damage reduction changed to 55%."
+    },
+    "Caitlyn Q": {
+      "hash": "b3d18ca24ad5",
+      "preview": "* AD ratio changed to {{as|{{ap|125 to 185}}% AD}}."
+    },
+    "Conditioning": {
+      "hash": "052b3cd73c41",
+      "preview": "* Initial cooldown changed to 8 minutes."
+    },
+    "Dark Harvest": {
+      "hash": "db4e8abfaea9",
+      "preview": "* Damage per soul changed to 5."
+    },
+    "Dark Seal": {
+      "hash": "be6c9920fa41",
+      "preview": "* This item is disabled."
+    },
+    "Death's Dance": {
+      "hash": "15213b732f5a",
+      "preview": "* Defy bonus AD ratio changed to {{as|100% '''bonus''' AD}}."
+    },
+    "Demolish": {
+      "hash": "2fc2c4101d4c",
+      "preview": "* Base damage changed to 50. * Health ratio changed to {{as|20% of '''maximum''' health}}."
+    },
+    "Draven I": {
+      "hash": "2492458f80bf",
+      "preview": "* Base gold per kill changed to {{g|40}}. * Stacks lost on death changed to 30%."
+    },
+    "Eclipse": {
+      "hash": "31b7ee2c1caf",
+      "preview": "* Ever Rising Moon shield bonus AD ratio changed to {{as|{{rd|50%|25%}} '''bonus''' AD|ad}}."
+    },
+    "Edge of Night": {
+      "hash": "2a37bc1aed52",
+      "preview": "* Annul cooldown changed to 30 seconds."
+    },
+    "Electrocute": {
+      "hash": "fce45759570a",
+      "preview": "* Cooldown changed to {{pp|15 to 10}} seconds. * Bonus AD ratio changed to {{as|15% '''bonus''' AD}}. * AP ratio changed"
+    },
+    "Evelynn R": {
+      "hash": "5a6f4ab3b5a0",
+      "preview": "* Cooldown changed to {{ap|100 to 60 3}} seconds."
+    },
+    "Exhaust": {
+      "hash": "075bd934cfc5",
+      "preview": "* Base cooldown changed to 290 seconds."
+    },
+    "First Strike": {
+      "hash": "8bc0e134747d",
+      "preview": "* Base gold changed to {{g|15}}. * Gold based on damage dealt changed to {{rd|60%|42%}}."
+    },
+    "Gangplank Q": {
+      "hash": "2b145e804205",
+      "preview": "* {{sbc|New Effect:}} Passively gains 1 {{ai|Silver Serpents|Gangplank|Silver Serpent}} per second."
+    },
+    "Garen W": {
+      "hash": "2fffe7fd42e2",
+      "preview": "* Bonus resistances on-kill changed to {{fd|0.4}}. ''Number of enemy kills needed to reach the maximum amount changed to"
+    },
+    "Gathering Storm": {
+      "hash": "7396c762db19",
+      "preview": "* Effect triggers every 6 minutes."
+    },
+    "Grasp of the Undying": {
+      "hash": "7acf0835e448",
+      "preview": "* Melee champions triggered attack bonus health changed to 10. * Ranged champions triggered attack bonus health changed "
+    },
+    "Guardian": {
+      "hash": "44eaff3361a5",
+      "preview": "* Cooldown changed to {{pp|60 to 30}} seconds."
+    },
+    "Guardian Angel": {
+      "hash": "be6c9920fa41",
+      "preview": "* This item is disabled."
+    },
+    "Gwen Q": {
+      "hash": "a8c6b6001d83",
+      "preview": "* Final snip AP ratio changed to {{as|40% AP}}."
+    },
+    "Gwen R": {
+      "hash": "4851db8060ff",
+      "preview": "* Cooldown changed to {{ap|110 to 70 3}} seconds."
+    },
+    "Hail of Blades": {
+      "hash": "b9ef6d6bdc03",
+      "preview": "* Bonus attack speed for {{tip|ranged}} users changed to 80%. ** ''Attack speed for {{tip|melee}} users unchanged.''"
+    },
+    "Heartsteel": {
+      "hash": "e241322a20f7",
+      "preview": "* Permanent bonus health changed to 5% of damage amount."
+    },
+    "Hecarim E": {
+      "hash": "7f044d9fa332",
+      "preview": "* Cooldown changed to {{ap|16 to 12}} seconds."
+    },
+    "Hexdrinker": {
+      "hash": "14a487603cb0",
+      "preview": "* Lifeline cooldown changed to 75 seconds."
+    },
+    "Hubris": {
+      "hash": "073dcdf2cf69",
+      "preview": "* Total cost changed to {{g|2950}}. * Attack damage changed to 55. * Ability haste changed to 10. * Eminence base bonus "
+    },
+    "Hwei Crushing Maw": {
+      "hash": "d99b4f0f8acf",
+      "preview": "* Deals 80% damage to minions (60% total)."
+    },
+    "Hwei Devastating Fire": {
+      "hash": "d99b4f0f8acf",
+      "preview": "* Deals 80% damage to minions (60% total)."
+    },
+    "Hwei Gaze of the Abyss": {
+      "hash": "d99b4f0f8acf",
+      "preview": "* Deals 80% damage to minions (60% total)."
+    },
+    "Hwei Grim Visage": {
+      "hash": "d99b4f0f8acf",
+      "preview": "* Deals 80% damage to minions (60% total)."
+    },
+    "Hwei Molten Fissure": {
+      "hash": "d99b4f0f8acf",
+      "preview": "* Deals 80% damage to minions (60% total)."
+    },
+    "Hwei Severing Bolt": {
+      "hash": "d701db43bfd6",
+      "preview": "* Dealt 80% damage to minions (60% total)."
+    },
+    "Hwei Signature of the Visionary": {
+      "hash": "d99b4f0f8acf",
+      "preview": "* Deals 80% damage to minions (60% total)."
+    },
+    "Hwei Spiraling Despair": {
+      "hash": "d99b4f0f8acf",
+      "preview": "* Deals 80% damage to minions (60% total)."
+    },
+    "Hwei Stirring Lights": {
+      "hash": "d99b4f0f8acf",
+      "preview": "* Deals 80% damage to minions (60% total)."
+    },
+    "Immortal Shieldbow": {
+      "hash": "14a487603cb0",
+      "preview": "* Lifeline cooldown changed to 75 seconds."
+    },
+    "Janna Q": {
+      "hash": "835707708d4f",
+      "preview": "* Cooldown changed to 16 seconds."
+    },
+    "Kai'Sa Q": {
+      "hash": "69e33d6d65d8",
+      "preview": "* Bonus AD ratio changed to {{as|65% '''bonus''' AD}}."
+    },
+    "Karma Q": {
+      "hash": "4caafa93984c",
+      "preview": "* {{ai|Soulflare|Karma}} ** Bonus primary damage changed to {{ap|40 to 190 4}}."
+    },
+    "Karthus I": {
+      "hash": "c624ff7d867d",
+      "preview": "* Duration changed to 5 seconds."
+    },
+    "Kassadin E": {
+      "hash": "980d99bc1155",
+      "preview": "* Base damage changed to {{ap|80 to 220}}. * AP ratio changed to {{as|75% AP}}."
+    },
+    "Kayn E": {
+      "hash": "0f2f925ad004",
+      "preview": "* Shadow Assassin cooldown changed to 7 seconds."
+    },
+    "Kayn I": {
+      "hash": "eff6ac2718ef",
+      "preview": "* Locked form cooldown changed to 1 minute. * Shadow Assassin combat timer changed to 4 seconds. * Transformation no lon"
+    },
+    "Kayn Q": {
+      "hash": "e068f449964b",
+      "preview": "* Bonus AD ratio per hit changed to {{as|95% '''bonus''' AD}}. ** Total bonus AD ratio changed to {{as|{{ap|95*2}}% '''b"
+    },
+    "Kled I": {
+      "hash": "1952660717a3",
+      "preview": "* {{sbc|Removed:}} No longer generates {{as|Courage|buzzword}} while at the allied [[spawn]]."
+    },
+    "Kog'Maw Q": {
+      "hash": "fd2892429a57",
+      "preview": "* Resistances reduction changed to {{ap|15 to 27}}%."
+    },
+    "Kog'Maw W": {
+      "hash": "5faa6af3412a",
+      "preview": "* Target health ratio changed to {{as|{{ap|2.5 to 4.5}}% of target's '''maximum''' health}}."
+    },
+    "Kraken Slayer": {
+      "hash": "e7423c1b171c",
+      "preview": "* Bring It Down damage changed to {{pp|262.5 to 350 for 11|1;9 to 18}} for all users."
+    },
+    "Liandry's Torment": {
+      "hash": "c6eed995f698",
+      "preview": "* Suffering damage per second changed to {{as|{{fd|1.8}}% of target's '''maximum''' health|hp}}."
+    },
+    "Lillia E": {
+      "hash": "c0bf47566645",
+      "preview": "* Cooldown changed to {{ap|18 to 14}} seconds."
+    },
+    "Locket of the Iron Solari": {
+      "hash": "a6be65b86cf5",
+      "preview": "* Devotion cooldown changed to 75 seconds."
+    },
+    "Lux R": {
+      "hash": "f9ac0acf1259",
+      "preview": "* Cooldown changed to {{ap|80 to 60 3}} seconds."
+    },
+    "Magical Footwear": {
+      "hash": "49a1d01fe34c",
+      "preview": "* Boots granted at 8 minutes. * Time reduction per takedown changed to 30 seconds."
+    },
+    "Malignance": {
+      "hash": "ff26fb24cc06",
+      "preview": "* Hatefog base damage per tick changed to 40. * Hatefog AP ratio per tick changed to {{as|{{fd|2.8}}% AP}}."
+    },
+    "Malzahar Q": {
+      "hash": "d99b4f0f8acf",
+      "preview": "* Deals 80% damage to minions (60% total)."
+    },
+    "Malzahar R": {
+      "hash": "558566a38d29",
+      "preview": "* ''Null Zone'' deals 80% damage to minions (60% total)."
+    },
+    "Malzahar W": {
+      "hash": "d99b4f0f8acf",
+      "preview": "* Deals 80% damage to minions (60% total)."
+    },
+    "Manamune": {
+      "hash": "20329af433d3",
+      "preview": "* Each charge consumed generates 50% more mana."
+    },
+    "Maokai E": {
+      "hash": "c684efa563ce",
+      "preview": "* AP ratio changed to {{as|20% AP}}. * Total enhanced AP ratio changed to {{as|40% AP}}."
+    },
+    "Maokai I": {
+      "hash": "0b29d82de844",
+      "preview": "* Cooldown reduction changed to 3 seconds."
+    },
+    "Maokai Q": {
+      "hash": "b6ba34ea18e9",
+      "preview": "* Cooldown changed to {{ap|8 to 6}} seconds."
+    },
+    "Maw of Malmortius": {
+      "hash": "14a487603cb0",
+      "preview": "* Lifeline cooldown changed to 75 seconds."
+    },
+    "Mejai's Soulstealer": {
+      "hash": "be6c9920fa41",
+      "preview": "* This item is disabled."
+    },
+    "Mel W": {
+      "hash": "7fdc1e6cc0fc",
+      "preview": "* Cooldown changed to {{ap|45 to 41}} seconds."
+    },
+    "Nasus Q": {
+      "hash": "727c79e10ea8",
+      "preview": "* Per-kill stacks changed to {{as|6|Siphoning Strike}}. * Per-large-kill stacks changed to {{as|24|Siphoning Strike}}."
+    },
+    "Nullifying Orb": {
+      "hash": "1da512188bb3",
+      "preview": "* Cooldown changed to 30 seconds."
+    },
+    "Nunu & Willump Q": {
+      "hash": "1bc2c30f1b21",
+      "preview": "* Non-champion heal AP ratio changed to {{as|110% AP}}."
+    },
+    "Nunu & Willump W": {
+      "hash": "0d1a9632f70c",
+      "preview": "* Minimum AP ratio changed to {{as|67% AP}}. * Maximum AP ratio changed to {{as|200% AP}}."
+    },
+    "Ornn I": {
+      "hash": "a315e45e66a7",
+      "preview": "* {{sbc|New Effect:}} Forging an item puts ''Living Forge'' on a 120-second cooldown. ** He cannot upgrade the items of "
+    },
+    "Overgrowth": {
+      "hash": "f77e6bd92c3f",
+      "preview": "* Bonus health per stack changed to 5. * Threshold for additional health changed to 80 minions or monsters."
+    },
+    "Presence of Mind": {
+      "hash": "90f1dd8d9c19",
+      "preview": "* Mana restored changed to {{as|10% of '''maximum''' mana}}. * Energy restored changed to {{as|10% of '''maximum''' ener"
+    },
+    "Protoplasm Harness": {
+      "hash": "14a487603cb0",
+      "preview": "* Lifeline cooldown changed to 75 seconds."
+    },
+    "Qiyana W": {
+      "hash": "f66211f91956",
+      "preview": "* {{sbc|New Effect:}} Targeting a [[Health Relic]] on {{tip|Howling Abyss}} grants the {{sbc|{{as|River}}}} ''Element''."
+    },
+    "Randuin's Omen": {
+      "hash": "3c0ff4295411",
+      "preview": "* Humility cooldown changed to 60 seconds."
+    },
+    "Ravenous Hydra": {
+      "hash": "cf589a539379",
+      "preview": "* Ravenous Crescent AD ratio changed to {{as|100% AD}}."
+    },
+    "Rengar E": {
+      "hash": "3c2d9b303460",
+      "preview": "* Bonus AD ratio changed to {{as|100% '''bonus''' AD}}."
+    },
+    "Rengar Q": {
+      "hash": "99a8c93bf4a5",
+      "preview": "* Unempowered AD ratio changed to {{as|{{ap|10 to 25}}% AD}}. * Empowered AD ratio changed to {{as|40% AD}}."
+    },
+    "Rengar R": {
+      "hash": "23d3d331d4b8",
+      "preview": "* Cooldown changed to {{ap|90 to 70 3}} seconds."
+    },
+    "Rod of Ages": {
+      "hash": "690db638137f",
+      "preview": "* Timeless stack interval changed to 40 seconds."
+    },
+    "Seraph's Embrace": {
+      "hash": "14a487603cb0",
+      "preview": "* Lifeline cooldown changed to 75 seconds."
+    },
+    "Sett I": {
+      "hash": "f84559c2c544",
+      "preview": "* Health regeneration is {{tt|halved|Increments per 10% missing health instead of 5%}}."
+    },
+    "Sett W": {
+      "hash": "087a85cfbb0e",
+      "preview": "* Grit cap changed to {{as|35% '''maximum''' health}}. * Damage base Grit ratio changed to 20%. * Cooldown changed to {{"
+    },
+    "Shaco E": {
+      "hash": "3c2d9b303460",
+      "preview": "* Bonus AD ratio changed to {{as|100% '''bonus''' AD}}."
+    },
+    "Shaco I": {
+      "hash": "4c77dd9c82a6",
+      "preview": "* Bonus AD ratio changed to {{as|40% '''bonus''' AD}}."
+    },
+    "Shaco Q": {
+      "hash": "026d3a2034d5",
+      "preview": "* Bonus AD ratio changed to {{as|85% '''bonus''' AD}}. * Cooldown changed to {{ap|12 to 8}} seconds."
+    },
+    "Shaco W": {
+      "hash": "3214a4079b1e",
+      "preview": "* Limited to 6 ''Boxes'' active."
+    },
+    "Shyvana I": {
+      "hash": "9a011c7fd0ee",
+      "preview": "* {{sbc|Alternative Innate:}} While alive, '''Shyvana''' gains {{as|{{fd|1.5}} '''bonus''' armor}}, {{as|{{fd|1.5}} '''b"
+    },
+    "Singed I": {
+      "hash": "522d22aaf6cf",
+      "preview": "* Bonus movement speed per stack changed to 20%. ** Maximum bonus movement speed changed to {{ap|20*25}}%. * Cooldown pe"
+    },
+    "Sion I": {
+      "hash": "59d0d728aded",
+      "preview": "* Life steal changed to 50%."
+    },
+    "Sion W": {
+      "hash": "0dde99bd52ca",
+      "preview": "* Bonus health per lesser unit kill changed to 3. * Bonus health per greater unit kill changed to 8. * Shield health rat"
+    },
+    "Sivir Q": {
+      "hash": "523c4811005b",
+      "preview": "* Cooldown changed to {{ap|14 to 10}} seconds."
+    },
+    "Sona I": {
+      "hash": "6058e379645a",
+      "preview": "* Maximum Accelerando stacks changed to 60. ** Maximum basic ability haste changed to 30."
+    },
+    "Sona Q": {
+      "hash": "a057c779b2b2",
+      "preview": "* Cooldown changed to 10 seconds."
+    },
+    "Sona W": {
+      "hash": "df3b26dfb11b",
+      "preview": "* Cooldown changed to 13 seconds. * Base heal changed to {{ap|45 to 90}}. * Heal AP ratio changed to {{as|20% AP}}. * Au"
+    },
+    "Soraka Q": {
+      "hash": "b45dab6731ad",
+      "preview": "* Total heal changed to {{ap|75 to 135}}. * Heal AP ratio changed to {{as|40% AP}}."
+    },
+    "Soraka W": {
+      "hash": "5601b5fc486d",
+      "preview": "* Health cost changed to {{as|5% '''maximum''' health}}. ** ''Minimum health threshold unchanged.''"
+    },
+    "Statikk Shiv": {
+      "hash": "2ea2aa055678",
+      "preview": "* Electrospark champion damage changed to 70."
+    },
+    "Sterak's Gage": {
+      "hash": "59343b46793b",
+      "preview": "* The Claws that Catch base attack damage ratio changed to {{as|50% '''base''' AD}}. * Lifeline shield changed to {{as|7"
+    },
+    "Stridebreaker": {
+      "hash": "f8fcd4d32596",
+      "preview": "* Breaking Shockwave damage changed to {{as|100% AD}}. * Breaking Shockwave movement speed changed to 45% per champion h"
+    },
+    "Symbiotic Soles": {
+      "hash": "be6c9920fa41",
+      "preview": "* This item is disabled."
+    },
+    "Talon E": {
+      "hash": "c14ae7400dbc",
+      "preview": "* Per-wall cooldown changed to {{ap|10 to 6}} seconds."
+    },
+    "Talon Q": {
+      "hash": "7264a4c33ed3",
+      "preview": "* Bonus AD ratio changed to {{as|115% '''bonus''' AD}}."
+    },
+    "Talon R": {
+      "hash": "f9ac0acf1259",
+      "preview": "* Cooldown changed to {{ap|80 to 60 3}} seconds."
+    },
+    "Talon W": {
+      "hash": "5c2e1684b984",
+      "preview": "* Outgoing bonus AD ratio changed to {{as|50% '''bonus''' AD}}. * Incoming bonus AD ratio changed to {{as|100% '''bonus'"
+    },
+    "Taste of Blood": {
+      "hash": "9a5e84b7e7e2",
+      "preview": "* Cooldown changed to 15 seconds."
+    },
+    "Tear of the Goddess": {
+      "hash": "20329af433d3",
+      "preview": "* Each charge consumed generates 50% more mana."
+    },
+    "Teemo R": {
+      "hash": "89381a11b97c",
+      "preview": "* Trap duration changed to 180 seconds. * Base damage changed to {{ap|180 to 400 3}}. * Total AP ratio changed to {{as|4"
+    },
+    "Thresh I": {
+      "hash": "4e163ccf91b6",
+      "preview": "* Stacks per soul changed to 2."
+    },
+    "Triumph": {
+      "hash": "b17aaf84aec4",
+      "preview": "* Base heal ratio changed to {{as|{{fd|1.5}}% of '''maximum''' health}}. * Heal health ratio changed to {{as|3% of '''mi"
+    },
+    "Unending Despair": {
+      "hash": "41738d6fdb61",
+      "preview": "* Heal changed to 250% of damage dealt."
+    },
+    "Unsealed Spellbook": {
+      "hash": "ffb647f926e7",
+      "preview": "* First swap availability changed to 3:00. * Starting cooldown changed to 150 seconds. * Cooldown reduction per unique s"
+    },
+    "Veigar E": {
+      "hash": "0b1b9ef5c958",
+      "preview": "* Cooldown changed to {{ap|23 to 17}} seconds."
+    },
+    "Veigar I": {
+      "hash": "99b95e10d4ae",
+      "preview": "* Stacks per champion takedown changed to 3."
+    },
+    "Viktor I": {
+      "hash": "0920d3a144ab",
+      "preview": "* Stacks per takedown changed to 8. * Stacks per large minion reduced to 5. * {{sbc|New Effect:}} Passively generates 1 "
+    },
+    "Volibear E": {
+      "hash": "e51d165b4ec7",
+      "preview": "* Shield health ratio changed to {{as|11% of his '''maximum''' health}}."
+    },
+    "Warmog's Armor": {
+      "hash": "4e5dbeb5ff5c",
+      "preview": "* Champion damage cooldown changed to 8 seconds. * Non-champion damage cooldown changed to 4 seconds."
+    },
+    "Warwick Q": {
+      "hash": "7400cc53d89c",
+      "preview": "* Cooldown changed to 6 seconds at all ranks."
+    },
+    "Winter's Approach": {
+      "hash": "20329af433d3",
+      "preview": "* Each charge consumed generates 50% more mana."
+    },
+    "Wukong R": {
+      "hash": "2b630ea504fc",
+      "preview": "* Cooldown changed to {{ap|140 to 100 3}} seconds."
+    },
+    "Wukong W": {
+      "hash": "fafab17bff47",
+      "preview": "* Cooldown changed to {{ap|20 to 16}} seconds."
+    },
+    "Yasuo W": {
+      "hash": "6f81a27d6aa3",
+      "preview": "* Cooldown changed to {{ap|27 to 19}} seconds."
+    },
+    "Yorick I": {
+      "hash": "6400212002b6",
+      "preview": "* Deaths required for a grave changed to 5 at all levels."
+    },
+    "Yorick Q": {
+      "hash": "28299034c0ab",
+      "preview": "* AD ratio changed to {{as|30% AD}}. * Heal health ratio changed to {{as|{{ap|4 to 8}}% of his '''missing''' health}}."
+    },
+    "Youmuu's Ghostblade": {
+      "hash": "13feaa80265c",
+      "preview": "* Wraith Step bonus movement speed changed to {{rd|40%|35%}}. * Haunt bonus movement speed changed to {{rd|30|15}}."
+    },
+    "Yun Tal Wildarrows": {
+      "hash": "e6085a5692e5",
+      "preview": "* Practice Makes Lethal critical strike chance per stack changed to {{rd|1%|{{fd|0.4}}%}}. ** Maximum stacks changed to "
+    },
+    "Yunara E": {
+      "hash": "dfa5f7f7abb9",
+      "preview": "* Regular bonus movement speed changed to {{ap|40 to 60}}%."
+    },
+    "Yunara R": {
+      "hash": "f9ac0acf1259",
+      "preview": "* Cooldown changed to {{ap|80 to 60 3}} seconds."
+    },
+    "Zeri E": {
+      "hash": "fafab17bff47",
+      "preview": "* Cooldown changed to {{ap|20 to 16}} seconds."
+    },
+    "Zeri Q": {
+      "hash": "92a6f0db76c2",
+      "preview": "* '''Zeri''' will start the game with one point already allocated in ''Burst Fire!'', allowing her to allocate the other"
+    },
+    "Ziggs E": {
+      "hash": "ef87665f0e0d",
+      "preview": "* First hit AP ratio changed to {{as|{{ap|25 to 35}}% AP}}. * Field duration changed to 7 seconds. * Deals 80% damage to"
+    },
+    "Ziggs I": {
+      "hash": "9a943a31e029",
+      "preview": "* Damage to structures changed to 150%."
+    },
+    "Ziggs Q": {
+      "hash": "23fce2ea5039",
+      "preview": "* AP ratio changed to {{as|{{ap|60 to 70}}% AP}}. * Deals 80% damage to minions (60% total)."
+    },
+    "Ziggs R": {
+      "hash": "d99b4f0f8acf",
+      "preview": "* Deals 80% damage to minions (60% total)."
+    },
+    "Ziggs W": {
+      "hash": "6234537715ba",
+      "preview": "* Tower execute threshold changed to {{as|{{ap|12.5 to 22.5}}% of turret's '''maximum''' health}}. * Deals 80% damage to"
+    },
+    "Zilean E": {
+      "hash": "8f710839f13a",
+      "preview": "* Cooldown changed to 13 seconds."
+    },
+    "Zilean I": {
+      "hash": "8d1b91f917ec",
+      "preview": "* Cooldown changed to 90 seconds."
+    },
+    "Zilean R": {
+      "hash": "e06baaae6d14",
+      "preview": "* Heal AP ratio changed to {{as|250% AP}}."
+    },
+    "Zilean W": {
+      "hash": "43690a195005",
+      "preview": "* Cooldown changed to {{ap|13 to 5}} seconds."
+    }
+  },
+  "telemetry": {
+    "opgg450": {
+      "1": {
+        "play": 92156,
+        "wr": 0.5035
+      },
+      "2": {
+        "play": 51237,
+        "wr": 0.5246
+      },
+      "3": {
+        "play": 104063,
+        "wr": 0.5411
+      },
+      "4": {
+        "play": 122457,
+        "wr": 0.5209
+      },
+      "5": {
+        "play": 60005,
+        "wr": 0.5236
+      },
+      "6": {
+        "play": 50211,
+        "wr": 0.5036
+      },
+      "7": {
+        "play": 105344,
+        "wr": 0.4517
+      },
+      "8": {
+        "play": 59425,
+        "wr": 0.4464
+      },
+      "9": {
+        "play": 104898,
+        "wr": 0.5134
+      },
+      "10": {
+        "play": 107521,
+        "wr": 0.5201
+      },
+      "11": {
+        "play": 103167,
+        "wr": 0.5302
+      },
+      "12": {
+        "play": 77114,
+        "wr": 0.5097
+      },
+      "13": {
+        "play": 70116,
+        "wr": 0.5013
+      },
+      "14": {
+        "play": 62951,
+        "wr": 0.5496
+      },
+      "15": {
+        "play": 125249,
+        "wr": 0.497
+      },
+      "16": {
+        "play": 81520,
+        "wr": 0.5113
+      },
+      "17": {
+        "play": 156854,
+        "wr": 0.4848
+      },
+      "18": {
+        "play": 169841,
+        "wr": 0.5263
+      },
+      "19": {
+        "play": 47825,
+        "wr": 0.5043
+      },
+      "20": {
+        "play": 64848,
+        "wr": 0.4793
+      },
+      "21": {
+        "play": 220060,
+        "wr": 0.5242
+      },
+      "22": {
+        "play": 201090,
+        "wr": 0.5198
+      },
+      "23": {
+        "play": 65336,
+        "wr": 0.5471
+      },
+      "24": {
+        "play": 93533,
+        "wr": 0.5251
+      },
+      "25": {
+        "play": 207097,
+        "wr": 0.5079
+      },
+      "26": {
+        "play": 117030,
+        "wr": 0.4836
+      },
+      "27": {
+        "play": 66379,
+        "wr": 0.5013
+      },
+      "28": {
+        "play": 27943,
+        "wr": 0.4626
+      },
+      "29": {
+        "play": 147204,
+        "wr": 0.5129
+      },
+      "30": {
+        "play": 96271,
+        "wr": 0.4852
+      },
+      "31": {
+        "play": 141295,
+        "wr": 0.5159
+      },
+      "32": {
+        "play": 80030,
+        "wr": 0.5219
+      },
+      "33": {
+        "play": 38597,
+        "wr": 0.4631
+      },
+      "34": {
+        "play": 111586,
+        "wr": 0.4869
+      },
+      "35": {
+        "play": 137717,
+        "wr": 0.4766
+      },
+      "36": {
+        "play": 70139,
+        "wr": 0.5108
+      },
+      "37": {
+        "play": 83724,
+        "wr": 0.523
+      },
+      "38": {
+        "play": 37158,
+        "wr": 0.4549
+      },
+      "39": {
+        "play": 45900,
+        "wr": 0.5279
+      },
+      "40": {
+        "play": 73682,
+        "wr": 0.5009
+      },
+      "41": {
+        "play": 94013,
+        "wr": 0.5008
+      },
+      "42": {
+        "play": 118604,
+        "wr": 0.4987
+      },
+      "43": {
+        "play": 139365,
+        "wr": 0.4746
+      },
+      "44": {
+        "play": 35988,
+        "wr": 0.5131
+      },
+      "45": {
+        "play": 171472,
+        "wr": 0.4915
+      },
+      "48": {
+        "play": 47890,
+        "wr": 0.5223
+      },
+      "50": {
+        "play": 134749,
+        "wr": 0.502
+      },
+      "51": {
+        "play": 208022,
+        "wr": 0.5134
+      },
+      "53": {
+        "play": 173349,
+        "wr": 0.5017
+      },
+      "54": {
+        "play": 145434,
+        "wr": 0.4938
+      },
+      "55": {
+        "play": 63760,
+        "wr": 0.45
+      },
+      "56": {
+        "play": 43759,
+        "wr": 0.4799
+      },
+      "57": {
+        "play": 103772,
+        "wr": 0.5013
+      },
+      "58": {
+        "play": 47905,
+        "wr": 0.5081
+      },
+      "59": {
+        "play": 77089,
+        "wr": 0.477
+      },
+      "60": {
+        "play": 31501,
+        "wr": 0.476
+      },
+      "61": {
+        "play": 114929,
+        "wr": 0.4872
+      },
+      "62": {
+        "play": 84487,
+        "wr": 0.5223
+      },
+      "63": {
+        "play": 176011,
+        "wr": 0.494
+      },
+      "64": {
+        "play": 116403,
+        "wr": 0.4367
+      },
+      "67": {
+        "play": 130582,
+        "wr": 0.487
+      },
+      "68": {
+        "play": 97209,
+        "wr": 0.5143
+      },
+      "69": {
+        "play": 68212,
+        "wr": 0.4369
+      },
+      "72": {
+        "play": 27388,
+        "wr": 0.4802
+      },
+      "74": {
+        "play": 132634,
+        "wr": 0.5271
+      },
+      "75": {
+        "play": 51811,
+        "wr": 0.4694
+      },
+      "76": {
+        "play": 146450,
+        "wr": 0.5126
+      },
+      "77": {
+        "play": 23379,
+        "wr": 0.4747
+      },
+      "78": {
+        "play": 49350,
+        "wr": 0.5331
+      },
+      "79": {
+        "play": 94517,
+        "wr": 0.5004
+      },
+      "80": {
+        "play": 99955,
+        "wr": 0.4942
+      },
+      "81": {
+        "play": 212770,
+        "wr": 0.509
+      },
+      "82": {
+        "play": 116434,
+        "wr": 0.5361
+      },
+      "83": {
+        "play": 22864,
+        "wr": 0.5349
+      },
+      "84": {
+        "play": 77706,
+        "wr": 0.4193
+      },
+      "85": {
+        "play": 77047,
+        "wr": 0.4774
+      },
+      "86": {
+        "play": 100322,
+        "wr": 0.5115
+      },
+      "89": {
+        "play": 78279,
+        "wr": 0.5171
+      },
+      "90": {
+        "play": 133086,
+        "wr": 0.4931
+      },
+      "91": {
+        "play": 63866,
+        "wr": 0.4716
+      },
+      "92": {
+        "play": 37627,
+        "wr": 0.4592
+      },
+      "96": {
+        "play": 137602,
+        "wr": 0.5088
+      },
+      "98": {
+        "play": 62946,
+        "wr": 0.5134
+      },
+      "99": {
+        "play": 205224,
+        "wr": 0.5277
+      },
+      "101": {
+        "play": 161852,
+        "wr": 0.5101
+      },
+      "102": {
+        "play": 37364,
+        "wr": 0.4796
+      },
+      "103": {
+        "play": 172224,
+        "wr": 0.5149
+      },
+      "104": {
+        "play": 95806,
+        "wr": 0.475
+      },
+      "105": {
+        "play": 108397,
+        "wr": 0.4931
+      },
+      "106": {
+        "play": 78473,
+        "wr": 0.5089
+      },
+      "107": {
+        "play": 46949,
+        "wr": 0.4517
+      },
+      "110": {
+        "play": 198478,
+        "wr": 0.5279
+      },
+      "111": {
+        "play": 133039,
+        "wr": 0.5079
+      },
+      "112": {
+        "play": 107644,
+        "wr": 0.5368
+      },
+      "113": {
+        "play": 42618,
+        "wr": 0.514
+      },
+      "114": {
+        "play": 28455,
+        "wr": 0.4894
+      },
+      "115": {
+        "play": 176539,
+        "wr": 0.5151
+      },
+      "117": {
+        "play": 98762,
+        "wr": 0.461
+      },
+      "119": {
+        "play": 84981,
+        "wr": 0.4888
+      },
+      "120": {
+        "play": 37554,
+        "wr": 0.4821
+      },
+      "121": {
+        "play": 70747,
+        "wr": 0.4218
+      },
+      "122": {
+        "play": 92483,
+        "wr": 0.5094
+      },
+      "126": {
+        "play": 131387,
+        "wr": 0.456
+      },
+      "127": {
+        "play": 107165,
+        "wr": 0.5031
+      },
+      "131": {
+        "play": 60719,
+        "wr": 0.4839
+      },
+      "133": {
+        "play": 84023,
+        "wr": 0.4821
+      },
+      "134": {
+        "play": 121623,
+        "wr": 0.4806
+      },
+      "136": {
+        "play": 98905,
+        "wr": 0.519
+      },
+      "141": {
+        "play": 36657,
+        "wr": 0.4738
+      },
+      "142": {
+        "play": 106412,
+        "wr": 0.502
+      },
+      "143": {
+        "play": 131757,
+        "wr": 0.5103
+      },
+      "145": {
+        "play": 189729,
+        "wr": 0.4805
+      },
+      "147": {
+        "play": 162535,
+        "wr": 0.5058
+      },
+      "150": {
+        "play": 66196,
+        "wr": 0.519
+      },
+      "154": {
+        "play": 50453,
+        "wr": 0.4752
+      },
+      "157": {
+        "play": 97777,
+        "wr": 0.5386
+      },
+      "161": {
+        "play": 169342,
+        "wr": 0.5353
+      },
+      "163": {
+        "play": 69698,
+        "wr": 0.4796
+      },
+      "164": {
+        "play": 29695,
+        "wr": 0.4706
+      },
+      "166": {
+        "play": 69311,
+        "wr": 0.4927
+      },
+      "200": {
+        "play": 26096,
+        "wr": 0.5331
+      },
+      "201": {
+        "play": 63875,
+        "wr": 0.4961
+      },
+      "202": {
+        "play": 200710,
+        "wr": 0.5098
+      },
+      "203": {
+        "play": 94073,
+        "wr": 0.5279
+      },
+      "221": {
+        "play": 75866,
+        "wr": 0.4708
+      },
+      "222": {
+        "play": 205544,
+        "wr": 0.5159
+      },
+      "223": {
+        "play": 86127,
+        "wr": 0.5054
+      },
+      "233": {
+        "play": 26909,
+        "wr": 0.4987
+      },
+      "234": {
+        "play": 50589,
+        "wr": 0.4975
+      },
+      "235": {
+        "play": 145728,
+        "wr": 0.4893
+      },
+      "236": {
+        "play": 175617,
+        "wr": 0.4822
+      },
+      "238": {
+        "play": 94980,
+        "wr": 0.4555
+      },
+      "240": {
+        "play": 20461,
+        "wr": 0.5121
+      },
+      "245": {
+        "play": 101737,
+        "wr": 0.5071
+      },
+      "246": {
+        "play": 42373,
+        "wr": 0.4559
+      },
+      "254": {
+        "play": 74608,
+        "wr": 0.4975
+      },
+      "266": {
+        "play": 46549,
+        "wr": 0.483
+      },
+      "267": {
+        "play": 97696,
+        "wr": 0.5014
+      },
+      "268": {
+        "play": 59371,
+        "wr": 0.4777
+      },
+      "350": {
+        "play": 52672,
+        "wr": 0.4739
+      },
+      "360": {
+        "play": 94489,
+        "wr": 0.5003
+      },
+      "412": {
+        "play": 143594,
+        "wr": 0.4953
+      },
+      "420": {
+        "play": 62267,
+        "wr": 0.5085
+      },
+      "421": {
+        "play": 16613,
+        "wr": 0.5129
+      },
+      "427": {
+        "play": 38042,
+        "wr": 0.4939
+      },
+      "429": {
+        "play": 75509,
+        "wr": 0.4949
+      },
+      "432": {
+        "play": 65246,
+        "wr": 0.4735
+      },
+      "497": {
+        "play": 43815,
+        "wr": 0.499
+      },
+      "498": {
+        "play": 147378,
+        "wr": 0.5245
+      },
+      "516": {
+        "play": 60160,
+        "wr": 0.5001
+      },
+      "517": {
+        "play": 100150,
+        "wr": 0.4847
+      },
+      "518": {
+        "play": 135847,
+        "wr": 0.5094
+      },
+      "523": {
+        "play": 83771,
+        "wr": 0.5171
+      },
+      "526": {
+        "play": 35714,
+        "wr": 0.5354
+      },
+      "555": {
+        "play": 100286,
+        "wr": 0.4534
+      },
+      "711": {
+        "play": 76494,
+        "wr": 0.5073
+      },
+      "777": {
+        "play": 111709,
+        "wr": 0.5268
+      },
+      "799": {
+        "play": 25710,
+        "wr": 0.4727
+      },
+      "800": {
+        "play": 155568,
+        "wr": 0.4951
+      },
+      "804": {
+        "play": 123838,
+        "wr": 0.4916
+      },
+      "805": {
+        "play": 56419,
+        "wr": 0.4453
+      },
+      "875": {
+        "play": 83225,
+        "wr": 0.5217
+      },
+      "876": {
+        "play": 60482,
+        "wr": 0.4719
+      },
+      "887": {
+        "play": 35281,
+        "wr": 0.5213
+      },
+      "888": {
+        "play": 56184,
+        "wr": 0.4997
+      },
+      "893": {
+        "play": 84236,
+        "wr": 0.5048
+      },
+      "895": {
+        "play": 33196,
+        "wr": 0.4692
+      },
+      "897": {
+        "play": 24023,
+        "wr": 0.4351
+      },
+      "901": {
+        "play": 139543,
+        "wr": 0.4594
+      },
+      "902": {
+        "play": 64855,
+        "wr": 0.5099
+      },
+      "904": {
+        "play": 48441,
+        "wr": 0.5325
+      },
+      "910": {
+        "play": 97240,
+        "wr": 0.5219
+      },
+      "950": {
+        "play": 42960,
+        "wr": 0.4278
+      }
+    },
+    "aramgg2400": {
+      "1": {
+        "name": "安妮",
+        "pick": 0.0219,
+        "wr": 0.4967
+      },
+      "2": {
+        "name": "歐拉夫",
+        "pick": 0.0175,
+        "wr": 0.473
+      },
+      "3": {
+        "name": "加里歐",
+        "pick": 0.0633,
+        "wr": 0.5233
+      },
+      "4": {
+        "name": "逆命",
+        "pick": 0.1191,
+        "wr": 0.5642
+      },
+      "5": {
+        "name": "趙信",
+        "pick": 0.1038,
+        "wr": 0.5462
+      },
+      "6": {
+        "name": "烏爾加特",
+        "pick": 0.0354,
+        "wr": 0.4554
+      },
+      "7": {
+        "name": "勒布朗",
+        "pick": 0.0297,
+        "wr": 0.44
+      },
+      "8": {
+        "name": "弗拉迪米爾",
+        "pick": 0.0837,
+        "wr": 0.4796
+      },
+      "9": {
+        "name": "費德提克",
+        "pick": 0.0374,
+        "wr": 0.469
+      },
+      "10": {
+        "name": "凱爾",
+        "pick": 0.0643,
+        "wr": 0.5522
+      },
+      "11": {
+        "name": "易大師",
+        "pick": 0.1097,
+        "wr": 0.5344
+      },
+      "12": {
+        "name": "亞歷斯塔",
+        "pick": 0.0602,
+        "wr": 0.5171
+      },
+      "13": {
+        "name": "雷茲",
+        "pick": 0.0982,
+        "wr": 0.5419
+      },
+      "14": {
+        "name": "賽恩",
+        "pick": 0.0499,
+        "wr": 0.4969
+      },
+      "15": {
+        "name": "希維爾",
+        "pick": 0.0525,
+        "wr": 0.4808
+      },
+      "16": {
+        "name": "索拉卡",
+        "pick": 0.0409,
+        "wr": 0.5089
+      },
+      "17": {
+        "name": "提摩",
+        "pick": 0.138,
+        "wr": 0.538
+      },
+      "18": {
+        "name": "崔絲塔娜",
+        "pick": 0.0665,
+        "wr": 0.474
+      },
+      "19": {
+        "name": "沃維克",
+        "pick": 0.0286,
+        "wr": 0.4822
+      },
+      "20": {
+        "name": "努努和威朗普",
+        "pick": 0.0266,
+        "wr": 0.456
+      },
+      "21": {
+        "name": "好運姐",
+        "pick": 0.1398,
+        "wr": 0.507
+      },
+      "22": {
+        "name": "艾希",
+        "pick": 0.1457,
+        "wr": 0.4439
+      },
+      "23": {
+        "name": "泰達米爾",
+        "pick": 0.0738,
+        "wr": 0.5084
+      },
+      "24": {
+        "name": "賈克斯",
+        "pick": 0.0535,
+        "wr": 0.4951
+      },
+      "25": {
+        "name": "魔甘娜",
+        "pick": 0.1008,
+        "wr": 0.5387
+      },
+      "26": {
+        "name": "極靈",
+        "pick": 0.0485,
+        "wr": 0.5245
+      },
+      "27": {
+        "name": "辛吉德",
+        "pick": 0.0558,
+        "wr": 0.4977
+      },
+      "28": {
+        "name": "伊芙琳",
+        "pick": 0.0088,
+        "wr": 0.4735
+      },
+      "29": {
+        "name": "圖奇",
+        "pick": 0.08,
+        "wr": 0.4765
+      },
+      "30": {
+        "name": "卡爾瑟斯",
+        "pick": 0.1255,
+        "wr": 0.4592
+      },
+      "31": {
+        "name": "科加斯",
+        "pick": 0.0814,
+        "wr": 0.4763
+      },
+      "32": {
+        "name": "阿姆姆",
+        "pick": 0.0374,
+        "wr": 0.4809
+      },
+      "33": {
+        "name": "拉姆斯",
+        "pick": 0.0208,
+        "wr": 0.4545
+      },
+      "34": {
+        "name": "艾妮維亞",
+        "pick": 0.0294,
+        "wr": 0.4445
+      },
+      "35": {
+        "name": "薩科",
+        "pick": 0.1001,
+        "wr": 0.4796
+      },
+      "36": {
+        "name": "蒙多醫生",
+        "pick": 0.0976,
+        "wr": 0.5148
+      },
+      "37": {
+        "name": "索娜",
+        "pick": 0.0545,
+        "wr": 0.5378
+      },
+      "38": {
+        "name": "卡薩丁",
+        "pick": 0.032,
+        "wr": 0.4998
+      },
+      "39": {
+        "name": "伊瑞莉雅",
+        "pick": 0.0361,
+        "wr": 0.5006
+      },
+      "40": {
+        "name": "珍娜",
+        "pick": 0.0253,
+        "wr": 0.5257
+      },
+      "41": {
+        "name": "剛普朗克",
+        "pick": 0.0996,
+        "wr": 0.4789
+      },
+      "42": {
+        "name": "庫奇",
+        "pick": 0.0843,
+        "wr": 0.5252
+      },
+      "43": {
+        "name": "卡瑪",
+        "pick": 0.0385,
+        "wr": 0.4877
+      },
+      "44": {
+        "name": "塔里克",
+        "pick": 0.0144,
+        "wr": 0.5138
+      },
+      "45": {
+        "name": "維迦",
+        "pick": 0.0692,
+        "wr": 0.4989
+      },
+      "48": {
+        "name": "特朗德",
+        "pick": 0.1064,
+        "wr": 0.5073
+      },
+      "50": {
+        "name": "斯溫",
+        "pick": 0.0883,
+        "wr": 0.4943
+      },
+      "51": {
+        "name": "凱特琳",
+        "pick": 0.1386,
+        "wr": 0.4994
+      },
+      "53": {
+        "name": "布里茨",
+        "pick": 0.0747,
+        "wr": 0.4665
+      },
+      "54": {
+        "name": "墨菲特",
+        "pick": 0.1011,
+        "wr": 0.4813
+      },
+      "55": {
+        "name": "卡特蓮娜",
+        "pick": 0.0896,
+        "wr": 0.4935
+      },
+      "56": {
+        "name": "夜曲",
+        "pick": 0.0412,
+        "wr": 0.4997
+      },
+      "57": {
+        "name": "茂凱",
+        "pick": 0.0802,
+        "wr": 0.4937
+      },
+      "58": {
+        "name": "雷尼克頓",
+        "pick": 0.0374,
+        "wr": 0.4576
+      },
+      "59": {
+        "name": "嘉文四世",
+        "pick": 0.0827,
+        "wr": 0.4589
+      },
+      "60": {
+        "name": "伊莉絲",
+        "pick": 0.0107,
+        "wr": 0.4784
+      },
+      "61": {
+        "name": "奧莉安娜",
+        "pick": 0.0334,
+        "wr": 0.4885
+      },
+      "62": {
+        "name": "悟空",
+        "pick": 0.0571,
+        "wr": 0.4909
+      },
+      "63": {
+        "name": "布蘭德",
+        "pick": 0.1097,
+        "wr": 0.5014
+      },
+      "64": {
+        "name": "李星",
+        "pick": 0.0745,
+        "wr": 0.4595
+      },
+      "67": {
+        "name": "汎",
+        "pick": 0.1001,
+        "wr": 0.5144
+      },
+      "68": {
+        "name": "藍寶",
+        "pick": 0.0646,
+        "wr": 0.4975
+      },
+      "69": {
+        "name": "卡莎碧雅",
+        "pick": 0.0197,
+        "wr": 0.4564
+      },
+      "72": {
+        "name": "史加納",
+        "pick": 0.021,
+        "wr": 0.4704
+      },
+      "74": {
+        "name": "漢默丁格",
+        "pick": 0.0327,
+        "wr": 0.5042
+      },
+      "75": {
+        "name": "納瑟斯",
+        "pick": 0.052,
+        "wr": 0.4964
+      },
+      "76": {
+        "name": "奈德麗",
+        "pick": 0.0738,
+        "wr": 0.4727
+      },
+      "77": {
+        "name": "烏迪爾",
+        "pick": 0.0457,
+        "wr": 0.4804
+      },
+      "78": {
+        "name": "波比",
+        "pick": 0.0394,
+        "wr": 0.5367
+      },
+      "79": {
+        "name": "古拉格斯",
+        "pick": 0.0486,
+        "wr": 0.4885
+      },
+      "80": {
+        "name": "潘森",
+        "pick": 0.0679,
+        "wr": 0.5072
+      },
+      "81": {
+        "name": "伊澤瑞爾",
+        "pick": 0.137,
+        "wr": 0.469
+      },
+      "82": {
+        "name": "魔鬥凱薩",
+        "pick": 0.0615,
+        "wr": 0.4608
+      },
+      "83": {
+        "name": "約瑞科",
+        "pick": 0.008,
+        "wr": 0.4518
+      },
+      "84": {
+        "name": "阿卡莉",
+        "pick": 0.0305,
+        "wr": 0.4409
+      },
+      "85": {
+        "name": "凱能",
+        "pick": 0.0264,
+        "wr": 0.448
+      },
+      "86": {
+        "name": "蓋倫",
+        "pick": 0.0647,
+        "wr": 0.4571
+      },
+      "89": {
+        "name": "雷歐娜",
+        "pick": 0.0501,
+        "wr": 0.5004
+      },
+      "90": {
+        "name": "馬爾札哈",
+        "pick": 0.0562,
+        "wr": 0.5101
+      },
+      "91": {
+        "name": "塔隆",
+        "pick": 0.0509,
+        "wr": 0.4888
+      },
+      "92": {
+        "name": "雷玟",
+        "pick": 0.0341,
+        "wr": 0.4815
+      },
+      "96": {
+        "name": "寇格魔",
+        "pick": 0.0406,
+        "wr": 0.4808
+      },
+      "98": {
+        "name": "慎",
+        "pick": 0.0436,
+        "wr": 0.5136
+      },
+      "99": {
+        "name": "拉克絲",
+        "pick": 0.0615,
+        "wr": 0.4902
+      },
+      "101": {
+        "name": "齊勒斯",
+        "pick": 0.0673,
+        "wr": 0.4958
+      },
+      "102": {
+        "name": "希瓦娜",
+        "pick": 0.0341,
+        "wr": 0.5249
+      },
+      "103": {
+        "name": "阿璃",
+        "pick": 0.0624,
+        "wr": 0.5169
+      },
+      "104": {
+        "name": "葛雷夫",
+        "pick": 0.1184,
+        "wr": 0.5115
+      },
+      "105": {
+        "name": "飛斯",
+        "pick": 0.0848,
+        "wr": 0.4963
+      },
+      "106": {
+        "name": "弗力貝爾",
+        "pick": 0.0699,
+        "wr": 0.5164
+      },
+      "107": {
+        "name": "雷葛爾",
+        "pick": 0.0603,
+        "wr": 0.4993
+      },
+      "110": {
+        "name": "法洛士",
+        "pick": 0.1016,
+        "wr": 0.4798
+      },
+      "111": {
+        "name": "納帝魯斯",
+        "pick": 0.0579,
+        "wr": 0.4967
+      },
+      "112": {
+        "name": "維克特",
+        "pick": 0.0515,
+        "wr": 0.521
+      },
+      "113": {
+        "name": "史瓦妮",
+        "pick": 0.0293,
+        "wr": 0.482
+      },
+      "114": {
+        "name": "菲歐拉",
+        "pick": 0.0664,
+        "wr": 0.5587
+      },
+      "115": {
+        "name": "希格斯",
+        "pick": 0.065,
+        "wr": 0.4977
+      },
+      "117": {
+        "name": "露璐",
+        "pick": 0.0158,
+        "wr": 0.4917
+      },
+      "119": {
+        "name": "達瑞文",
+        "pick": 0.1115,
+        "wr": 0.5143
+      },
+      "120": {
+        "name": "赫克林",
+        "pick": 0.0847,
+        "wr": 0.4824
+      },
+      "121": {
+        "name": "卡力斯",
+        "pick": 0.0601,
+        "wr": 0.4857
+      },
+      "122": {
+        "name": "達瑞斯",
+        "pick": 0.0748,
+        "wr": 0.4973
+      },
+      "126": {
+        "name": "杰西",
+        "pick": 0.1032,
+        "wr": 0.4838
+      },
+      "127": {
+        "name": "麗珊卓",
+        "pick": 0.0319,
+        "wr": 0.4777
+      },
+      "131": {
+        "name": "黛安娜",
+        "pick": 0.0325,
+        "wr": 0.4704
+      },
+      "133": {
+        "name": "葵恩",
+        "pick": 0.0262,
+        "wr": 0.4646
+      },
+      "134": {
+        "name": "星朵拉",
+        "pick": 0.0505,
+        "wr": 0.507
+      },
+      "136": {
+        "name": "翱銳龍獸",
+        "pick": 0.0996,
+        "wr": 0.5143
+      },
+      "141": {
+        "name": "慨影",
+        "pick": 0.0705,
+        "wr": 0.5265
+      },
+      "142": {
+        "name": "柔依",
+        "pick": 0.0236,
+        "wr": 0.4784
+      },
+      "143": {
+        "name": "枷蘿",
+        "pick": 0.0403,
+        "wr": 0.5015
+      },
+      "145": {
+        "name": "凱莎",
+        "pick": 0.1365,
+        "wr": 0.4835
+      },
+      "147": {
+        "name": "瑟菈紛",
+        "pick": 0.0674,
+        "wr": 0.5137
+      },
+      "150": {
+        "name": "吶兒",
+        "pick": 0.0284,
+        "wr": 0.4643
+      },
+      "154": {
+        "name": "札克",
+        "pick": 0.0179,
+        "wr": 0.4591
+      },
+      "157": {
+        "name": "犽宿",
+        "pick": 0.1167,
+        "wr": 0.5895
+      },
+      "161": {
+        "name": "威寇茲",
+        "pick": 0.0499,
+        "wr": 0.5044
+      },
+      "163": {
+        "name": "塔莉雅",
+        "pick": 0.0277,
+        "wr": 0.5009
+      },
+      "164": {
+        "name": "卡蜜兒",
+        "pick": 0.0239,
+        "wr": 0.4799
+      },
+      "166": {
+        "name": "埃可尚",
+        "pick": 0.037,
+        "wr": 0.4547
+      },
+      "200": {
+        "name": "貝爾薇斯",
+        "pick": 0.0483,
+        "wr": 0.5543
+      },
+      "201": {
+        "name": "布郎姆",
+        "pick": 0.0163,
+        "wr": 0.4817
+      },
+      "202": {
+        "name": "燼",
+        "pick": 0.1229,
+        "wr": 0.4942
+      },
+      "203": {
+        "name": "鏡爪",
+        "pick": 0.0281,
+        "wr": 0.47
+      },
+      "221": {
+        "name": "婕莉",
+        "pick": 0.0189,
+        "wr": 0.4668
+      },
+      "222": {
+        "name": "吉茵珂絲",
+        "pick": 0.0873,
+        "wr": 0.4708
+      },
+      "223": {
+        "name": "貪啃奇",
+        "pick": 0.1335,
+        "wr": 0.5521
+      },
+      "233": {
+        "name": "布蕾爾",
+        "pick": 0.0222,
+        "wr": 0.4897
+      },
+      "234": {
+        "name": "維爾戈",
+        "pick": 0.0517,
+        "wr": 0.5269
+      },
+      "235": {
+        "name": "姍娜",
+        "pick": 0.0812,
+        "wr": 0.4788
+      },
+      "236": {
+        "name": "路西恩",
+        "pick": 0.14,
+        "wr": 0.5257
+      },
+      "238": {
+        "name": "劫",
+        "pick": 0.0871,
+        "wr": 0.4911
+      },
+      "240": {
+        "name": "克雷德",
+        "pick": 0.0105,
+        "wr": 0.4972
+      },
+      "245": {
+        "name": "艾克",
+        "pick": 0.0821,
+        "wr": 0.5335
+      },
+      "246": {
+        "name": "姬亞娜",
+        "pick": 0.0303,
+        "wr": 0.4777
+      },
+      "254": {
+        "name": "菲艾",
+        "pick": 0.03,
+        "wr": 0.4728
+      },
+      "266": {
+        "name": "厄薩斯",
+        "pick": 0.0668,
+        "wr": 0.4781
+      },
+      "267": {
+        "name": "娜米",
+        "pick": 0.0206,
+        "wr": 0.4999
+      },
+      "268": {
+        "name": "阿祈爾",
+        "pick": 0.0238,
+        "wr": 0.4802
+      },
+      "350": {
+        "name": "悠咪",
+        "pick": 0.0346,
+        "wr": 0.5341
+      },
+      "360": {
+        "name": "煞蜜拉",
+        "pick": 0.0432,
+        "wr": 0.4789
+      },
+      "412": {
+        "name": "瑟雷西",
+        "pick": 0.0713,
+        "wr": 0.5148
+      },
+      "420": {
+        "name": "伊羅旖",
+        "pick": 0.0364,
+        "wr": 0.4761
+      },
+      "421": {
+        "name": "雷珂煞",
+        "pick": 0.0077,
+        "wr": 0.49
+      },
+      "427": {
+        "name": "埃爾文",
+        "pick": 0.0126,
+        "wr": 0.518
+      },
+      "429": {
+        "name": "克黎思妲",
+        "pick": 0.0213,
+        "wr": 0.4907
+      },
+      "432": {
+        "name": "巴德",
+        "pick": 0.0115,
+        "wr": 0.4773
+      },
+      "497": {
+        "name": "銳空",
+        "pick": 0.0097,
+        "wr": 0.477
+      },
+      "498": {
+        "name": "剎雅",
+        "pick": 0.0381,
+        "wr": 0.4785
+      },
+      "516": {
+        "name": "鄂爾",
+        "pick": 0.0418,
+        "wr": 0.477
+      },
+      "517": {
+        "name": "賽勒斯",
+        "pick": 0.0801,
+        "wr": 0.4924
+      },
+      "518": {
+        "name": "妮可",
+        "pick": 0.0209,
+        "wr": 0.4641
+      },
+      "523": {
+        "name": "亞菲利歐",
+        "pick": 0.0367,
+        "wr": 0.4911
+      },
+      "526": {
+        "name": "銳兒",
+        "pick": 0.0336,
+        "wr": 0.5385
+      },
+      "555": {
+        "name": "派克",
+        "pick": 0.0568,
+        "wr": 0.4741
+      },
+      "711": {
+        "name": "薇可絲",
+        "pick": 0.0245,
+        "wr": 0.4913
+      },
+      "777": {
+        "name": "犽凝",
+        "pick": 0.0942,
+        "wr": 0.5367
+      },
+      "799": {
+        "name": "安比薩",
+        "pick": 0.0536,
+        "wr": 0.5354
+      },
+      "800": {
+        "name": "梅爾",
+        "pick": 0.057,
+        "wr": 0.4964
+      },
+      "804": {
+        "name": "尤娜拉",
+        "pick": 0.0481,
+        "wr": 0.4955
+      },
+      "805": {
+        "name": "洛克",
+        "pick": 0.0353,
+        "wr": 0.4613
+      },
+      "875": {
+        "name": "賽特",
+        "pick": 0.1063,
+        "wr": 0.5142
+      },
+      "876": {
+        "name": "莉莉亞",
+        "pick": 0.0761,
+        "wr": 0.5348
+      },
+      "887": {
+        "name": "關",
+        "pick": 0.0478,
+        "wr": 0.5421
+      },
+      "888": {
+        "name": "睿娜妲‧格萊斯克",
+        "pick": 0.0181,
+        "wr": 0.5079
+      },
+      "893": {
+        "name": "歐羅拉",
+        "pick": 0.0531,
+        "wr": 0.5064
+      },
+      "895": {
+        "name": "淣菈",
+        "pick": 0.009,
+        "wr": 0.5197
+      },
+      "897": {
+        "name": "卡桑帝",
+        "pick": 0.0183,
+        "wr": 0.4486
+      },
+      "901": {
+        "name": "史矛德",
+        "pick": 0.1158,
+        "wr": 0.5036
+      },
+      "902": {
+        "name": "米里歐",
+        "pick": 0.0228,
+        "wr": 0.4971
+      },
+      "904": {
+        "name": "薩亨",
+        "pick": 0.0343,
+        "wr": 0.5246
+      },
+      "910": {
+        "name": "赫威",
+        "pick": 0.0415,
+        "wr": 0.5262
+      },
+      "950": {
+        "name": "娜菲芮",
+        "pick": 0.0305,
+        "wr": 0.4533
+      }
+    }
+  }
+}

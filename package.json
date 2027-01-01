@@ -6,6 +6,8 @@
   "scripts": {
     "verify:offmeta": "node scripts/verify-offmeta.mjs",
     "verify:combos": "node scripts/verify-combos.mjs",
+    "verify:drift": "node scripts/check-official-drift.mjs --check",
+    "watchdog:update": "node scripts/check-official-drift.mjs --update-baseline",
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

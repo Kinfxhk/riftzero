@@ -1,0 +1,285 @@
+name: LoL Official Patch & Stealth Hotfix Watchdog
+
+on:
+  schedule:
+    # Daily at 02:00 UTC (10:00 HKT), right after Riot's patch & hotfix windows.
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+    inputs:
+      force_issue:
+        description: "強制建立／更新示範 Issue（測試通知用）"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: patch-watchdog
+  cancel-in-progress: false
+
+jobs:
+  watchdog:
+    name: Check Riot Official & Stealth Drift
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Layer 1 — Official DDragon, CDragon (.bin), Wiki Auras & WR Telemetry
+        id: drift
+        shell: bash
+        run: |
+          set +e
+          node scripts/check-official-drift.mjs --check \
+            --out /tmp/drift-report.md \
+            --json /tmp/drift-result.json
+          code=$?
+          echo "exit_code=${code}" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Layer 2 — Off-Meta Builds & Wiki Ratios (81 builds / 93 patterns)
+        id: offmeta
+        shell: bash
+        run: |
+          set +e
+          node scripts/verify-offmeta.mjs > /tmp/offmeta.log 2>&1
+          code=$?
+          tail -n 30 /tmp/offmeta.log
+          echo "exit_code=${code}" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Layer 3 — Team Skill Combos & Timings (122 Wiki templates)
+        id: combos
+        shell: bash
+        run: |
+          set +e
+          node scripts/verify-combos.mjs > /tmp/combos.log 2>&1
+          code=$?
+          tail -n 30 /tmp/combos.log
+          echo "exit_code=${code}" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Publish Summary & Manage Deduplicated GitHub Issue
+        uses: actions/github-script@v7
+        env:
+          DRIFT_EXIT: ${{ steps.drift.outputs.exit_code }}
+          OFFMETA_EXIT: ${{ steps.offmeta.outputs.exit_code }}
+          COMBOS_EXIT: ${{ steps.combos.outputs.exit_code }}
+          FORCE_ISSUE: ${{ inputs.force_issue || 'false' }}
+        with:
+          script: |
+            const fs = require("node:fs");
+            const crypto = require("node:crypto");
+
+            const driftExit = Number(process.env.DRIFT_EXIT || "1");
+            const offmetaExit = Number(process.env.OFFMETA_EXIT || "1");
+            const combosExit = Number(process.env.COMBOS_EXIT || "1");
+            const forceIssue = process.env.FORCE_ISSUE === "true";
+
+            const readSafe = (p) => (fs.existsSync(p) ? fs.readFileSync(p, "utf8") : "");
+            const driftMd = readSafe("/tmp/drift-report.md");
+            const driftJson = fs.existsSync("/tmp/drift-result.json")
+              ? JSON.parse(fs.readFileSync("/tmp/drift-result.json", "utf8"))
+              : null;
+            const offmetaLog = readSafe("/tmp/offmeta.log");
+            const combosLog = readSafe("/tmp/combos.log");
+
+            const isTransientLine = (line) =>
+              /(HTTP 429|HTTP 5\d\d|AbortError|TimeoutError|fetch failed|ECONNRESET|ETIMEDOUT|ENOTFOUND)/i.test(line);
+
+            const parseWikiFailures = (log, exitCode) => {
+              if (exitCode === 0) return { driftLines: [], transientLines: [] };
+              const lines = log.split("\n").map((l) => l.trim()).filter(Boolean);
+              const driftLines = [];
+              const transientLines = [];
+              for (const line of lines) {
+                if (line.startsWith("DRIFT ") || /AssertionError|Review catalog for new patch/i.test(line)) {
+                  if (isTransientLine(line)) transientLines.push(line);
+                  else driftLines.push(line);
+                } else if (isTransientLine(line)) {
+                  transientLines.push(line);
+                }
+              }
+              if (!driftLines.length && !transientLines.length) {
+                driftLines.push(...lines.slice(-10));
+              }
+              return { driftLines, transientLines };
+            };
+
+            const offmetaRes = parseWikiFailures(offmetaLog, offmetaExit);
+            const combosRes = parseWikiFailures(combosLog, combosExit);
+
+            const hasOfficialDrift = driftExit === 2 && Boolean(driftJson?.hasDrift);
+            const hasOffmetaDrift = offmetaRes.driftLines.length > 0;
+            const hasCombosDrift = combosRes.driftLines.length > 0;
+            const hasActionable = hasOfficialDrift || hasOffmetaDrift || hasCombosDrift;
+
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const nowIso = new Date().toISOString().replace("T", " ").slice(0, 19) + " UTC";
+
+            const fp = crypto
+              .createHash("sha256")
+              .update(
+                JSON.stringify({
+                  drift: driftJson?.fingerprint ?? null,
+                  offmeta: offmetaRes.driftLines.slice().sort(),
+                  combos: combosRes.driftLines.slice().sort(),
+                }),
+              )
+              .digest("hex")
+              .slice(0, 12);
+
+            const parts = [];
+            parts.push(`<!-- riftzero-drift-fp:${fp} -->`);
+            parts.push(
+              driftMd ||
+                "## RiftZero 官方改動與暗改自動監察報告\n\n核心監察腳本未能產生報告（可能遭遇上游連線異常）。\n",
+            );
+
+            parts.push("### Wiki 81 套黑科技 ＆ 122 組連招實時覆核\n");
+            parts.push("| 核對項目 | 狀態 | 備註 |");
+            parts.push("| --- | --- | --- |");
+            parts.push(
+              `| \`verify:offmeta\`（81 套黑科技 / 93 組係數） | ${
+                offmetaExit === 0
+                  ? "PASS"
+                  : hasOffmetaDrift
+                    ? `DRIFT (${offmetaRes.driftLines.length})`
+                    : "上游暫時異常"
+              } | ${offmetaLog.trim().split("\n").slice(-1)[0] || "N/A"} |`,
+            );
+            parts.push(
+              `| \`verify:combos\`（122 組技能連招時間軸） | ${
+                combosExit === 0
+                  ? "PASS"
+                  : hasCombosDrift
+                    ? `DRIFT (${combosRes.driftLines.length})`
+                    : "上游暫時異常"
+              } | ${combosLog.trim().split("\n").slice(-1)[0] || "N/A"} |`,
+            );
+            parts.push("");
+
+            if (hasOffmetaDrift) {
+              parts.push("#### 黑科技係數／裝備漂移明細\n```text\n" + offmetaRes.driftLines.slice(0, 30).join("\n") + "\n```\n");
+            }
+            if (hasCombosDrift) {
+              parts.push("#### 技能連招模板漂移明細\n```text\n" + combosRes.driftLines.slice(0, 30).join("\n") + "\n```\n");
+            }
+            if (offmetaRes.transientLines.length || combosRes.transientLines.length) {
+              parts.push(
+                "#### 上游暫時性連線警告（不觸發誤報）\n```text\n" +
+                  [...offmetaRes.transientLines, ...combosRes.transientLines].slice(0, 15).join("\n") +
+                  "\n```\n",
+              );
+            }
+
+            parts.push(`---\n*自動監察時間：\`${nowIso}\` · 執行紀錄：[GitHub Actions Run #${context.runNumber}](${runUrl})*`);
+            const fullBody = parts.join("\n");
+
+            if (process.env.GITHUB_STEP_SUMMARY) {
+              fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, fullBody + "\n");
+            }
+
+            // Ensure label exists
+            const LABEL = "patch-drift";
+            try {
+              await github.rest.issues.getLabel({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                name: LABEL,
+              });
+            } catch (e) {
+              if (e.status === 404) {
+                await github.rest.issues.createLabel({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  name: LABEL,
+                  color: "C8AA6E",
+                  description: "LoL official patch or stealth hotfix drift detected by Watchdog",
+                });
+              }
+            }
+
+            const existing = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: "open",
+              labels: LABEL,
+              per_page: 10,
+            });
+            const openIssue = existing.data[0];
+
+            if (hasActionable || forceIssue) {
+              const livePatch = driftJson?.meta?.liveDd || "unknown";
+              const totalCount =
+                (driftJson?.actionableCount || 0) +
+                offmetaRes.driftLines.length +
+                combosRes.driftLines.length;
+              const title = hasActionable
+                ? `[版本改動偵測] LoL ${livePatch} · 偵測到 ${totalCount} 項官方／暗改變動`
+                : `[版本監察測試] LoL ${livePatch} · 全部基線正常（手動強制測試）`;
+
+              if (!openIssue) {
+                const created = await github.rest.issues.create({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  title,
+                  body: fullBody,
+                  labels: [LABEL],
+                });
+                core.info(`Created issue #${created.data.number}: ${created.data.html_url}`);
+              } else {
+                const prevFp = openIssue.body?.match(/<!-- riftzero-drift-fp:([a-f0-9]+) -->/)?.[1];
+                await github.rest.issues.update({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: openIssue.number,
+                  title,
+                  body: fullBody,
+                });
+                if (prevFp !== fp) {
+                  await github.rest.issues.createComment({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    issue_number: openIssue.number,
+                    body: `偵測到新的改動指紋（\`${prevFp || "none"}\` → \`${fp}\`），已更新主樓報告。\n\n執行紀錄：[GitHub Actions Run #${context.runNumber}](${runUrl})`,
+                  });
+                }
+                core.info(`Updated existing issue #${openIssue.number} (fp=${fp})`);
+              }
+            } else if (
+              driftExit === 0 &&
+              offmetaExit === 0 &&
+              combosExit === 0 &&
+              openIssue
+            ) {
+              const comments = await github.rest.issues.listComments({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: openIssue.number,
+                per_page: 5,
+              });
+              const alreadyGreen = comments.data.some((c) =>
+                c.body?.includes("<!-- riftzero-all-green -->"),
+              );
+              if (!alreadyGreen) {
+                await github.rest.issues.createComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: openIssue.number,
+                  body: `<!-- riftzero-all-green -->\n最新自動監察（${nowIso}）已全部通過（DDragon \`${driftJson?.meta?.liveDd}\`、\`kiwi.bin\`、ARAM 光環、81 套黑科技與 122 組連招均與基線一致），確認無誤後可關閉此 Issue。\n\n執行紀錄：[GitHub Actions Run #${context.runNumber}](${runUrl})`,
+                });
+              }
+            }
+
+            if (driftExit === 1) {
+              core.setFailed("Core Riot DDragon endpoint failed during drift check.");
+            }
