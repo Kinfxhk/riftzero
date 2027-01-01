@@ -99,8 +99,16 @@ pub(super) fn magic(champ: &V) -> bool {
 pub(super) fn pure_marksman(champ: &V) -> bool {
     role(champ, "marksman") && !role(champ, "fighter") && !role(champ, "tank")
 }
-pub(super) fn champion_item_style(id: u64, it: &V, marksman: bool) -> Option<StyleId> {
-    if marksman && matches!(id, 3072 | 2517) {
+pub(super) fn champion_item_style(
+    id: u64,
+    it: &V,
+    marksman: bool,
+    cid: u64,
+    mayhem: bool,
+) -> Option<StyleId> {
+    if (marksman && matches!(id, 3072 | 2517))
+        || (id == 123430 && mayhem && matches!(cid, 157 | 777))
+    {
         Some(Crit)
     } else {
         item_style(id, it)
@@ -227,7 +235,13 @@ pub(super) fn derive_playstyles(db: &V, det: &V, champ: &V, mayhem: bool) -> Vec
         {
             continue;
         }
-        let Some(mut style) = champion_item_style(id, &db["item"][id.to_string()], marksman) else {
+        let Some(mut style) = champion_item_style(
+            id,
+            &db["item"][id.to_string()],
+            marksman,
+            n(&champ["id"]),
+            mayhem,
+        ) else {
             continue;
         };
         if hybrid.is_some_and(|b| b.core.contains(&id) || id == 6696) {
@@ -454,8 +468,14 @@ fn normalize(styles: &mut [Playstyle]) {
     }
 }
 
-pub(super) fn commitment(db: &V, owned: &[u64], styles: &[Playstyle]) -> Option<StyleId> {
-    // Two distinct signature items outweigh a generic class vote (e.g. Mandate + Malignance).
+pub(super) fn commitment(
+    db: &V,
+    owned: &[u64],
+    styles: &[Playstyle],
+    cid: u64,
+    mayhem: bool,
+) -> Option<StyleId> {
+    // Two distinct signature items outweigh a generic class vote (e.g. Horizon Focus + Malignance).
     for route in styles.iter().filter(|s| s.curated) {
         let hits = route
             .core
@@ -482,7 +502,7 @@ pub(super) fn commitment(db: &V, owned: &[u64], styles: &[Playstyle]) -> Option<
         if cost < 1000. {
             continue;
         }
-        if let Some(mut style) = champion_item_style(*id, it, adc) {
+        if let Some(mut style) = champion_item_style(*id, it, adc, cid, mayhem) {
             // An AP bridge purchase counts toward the champion's AP route when
             // it is explicitly listed there, including Nashor's Tooth.
             if let Some(route) = ap_route

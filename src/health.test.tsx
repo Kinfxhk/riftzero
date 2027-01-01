@@ -3,7 +3,7 @@ import { afterEach, beforeEach, it, expect, vi } from "vitest";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { invoke } from "@tauri-apps/api/core";
-import { PlaystyleSelector, Hero } from "./work";
+import { PlaystyleSelector, Hero, Work } from "./work";
 import { LazyExplorer, StyleSettings } from "./pages";
 import { useRift, type Ready } from "./useRift";
 import { selectDemo, type StyleHealth, type StyleId } from "./domain";
@@ -319,7 +319,7 @@ it("shares update dismissal, manual checks and live threat controls with the HUD
   vi.mocked(invoke).mockImplementation(async (cmd, args) => {
     if (cmd === "bootstrap")
       return {
-        appVersion: "2.6.0",
+        appVersion: "2.7.0",
         config: { ...data.config, check_updates: true },
         frame: {
           ...data.game,
@@ -361,7 +361,7 @@ it("shares update dismissal, manual checks and live threat controls with the HUD
   }
   await render(<View />);
   expect(node.textContent).toContain("新版本可用 · v2.10.0");
-  expect(node.textContent).toContain("目前 v2.6.0");
+  expect(node.textContent).toContain("目前 v2.7.0");
   expect(node.textContent).toContain("已記 2/4 · 升級無盡");
   expect(node.querySelector(".shop-update")).toBeTruthy();
   await click("前往下載更新");
@@ -425,4 +425,64 @@ it("retries an unchanged failed sync and stops after success", async () => {
       await new Promise((r) => setTimeout(r, ms));
     });
   expect(attempts).toBe(2);
+});
+
+it("clicking a demo bench swap recomputes the roster locally without an LCU action", async () => {
+  const data = state();
+  vi.mocked(invoke).mockImplementation(async (cmd, args) => {
+    if (cmd === "bootstrap")
+      return {
+        config: data.config,
+        frame: { ...selectDemo, phase: "idle", id: 0 },
+        offmetaIndex: catalog,
+      };
+    if (cmd === "catalog") return seed.db;
+    if (cmd === "detail")
+      return seed.details[(args as { id: keyof typeof seed.details }).id];
+    if (cmd === "evaluate")
+      return { cards: [], build: { path: [], notes: [], crit: 0 } };
+    if (cmd === "team_plan") {
+      const { myId, bench } = (args as { p: { myId: number; bench: number[] } })
+        .p;
+      return {
+        bestId: 54,
+        shouldSwap: myId !== 54,
+        activeCombos: [],
+        antiWarnings: [],
+        benchRanking: [myId, ...bench].map((id) => ({
+          id,
+          projectedTeamWr: id === 54 ? 0.534 : 0.452,
+          teamWrDeltaPp: id === myId ? 0 : 8.2,
+          individualWr: 0.505,
+          projectedGrade: "A",
+          reasons: [],
+          warnings: [],
+          combos: [],
+          totalScore: 50,
+          deltaVsCurrent: 0,
+          breakdown: { base: 0, comp: 0, combo: 0, anti: 0 },
+        })),
+      };
+    }
+    return {};
+  });
+  let u!: Ready;
+  function View() {
+    u = useRift() as Ready;
+    return u.demo ? <Work u={u} /> : null;
+  }
+  await render(<View />);
+  await act(async () => u.enter("select"));
+  expect(node.querySelector(".current .bench-score")?.textContent).toContain(
+    "45.2%",
+  );
+  await act(async () => button("交換").click());
+  expect(u.demo?.id).toBe(54);
+  expect(u.demo?.bench).toContain(222);
+  expect(node.querySelector(".current .bench-score")?.textContent).toContain(
+    "53.4%",
+  );
+  expect(vi.mocked(invoke).mock.calls.some(([cmd]) => cmd === "action")).toBe(
+    false,
+  );
 });

@@ -1,6 +1,7 @@
 //! Offline team planner. T=0 is the named setup event, usually the hit,
 //! not the start of travel. A plan is advice, never a game action.
 mod catalog;
+use crate::comp;
 use crate::data::{V, list, s};
 use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, sync::OnceLock};
@@ -204,6 +205,10 @@ struct Breakdown {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Ranking {
+    projected_team_wr: f64,
+    team_wr_delta_pp: f64,
+    individual_wr: f64,
+    projected_grade: &'static str,
     id: u64,
     total_score: f64,
     delta_vs_current: f64,
@@ -215,6 +220,8 @@ struct Ranking {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct TeamPlan {
+    team_comp: Option<comp::Team>,
+    matchup: Option<comp::Matchup>,
     timeline: Option<Combo>,
     active_combos: Vec<Combo>,
     anti_warnings: Vec<Warning>,
@@ -287,12 +294,29 @@ fn combo_score(values: impl Iterator<Item = f64>) -> f64 {
     )
 }
 
+fn evaluate_roster<'a>(db: &'a V, mode: &str, mut team: Vec<u64>) -> (Fight<'a>, comp::Team) {
+    team.sort_unstable();
+    let mut fight = Fight {
+        db,
+        team,
+        combos: vec![],
+        warnings: vec![],
+    };
+    catalog::evaluate(&mut fight);
+    fight.combos.sort_by(|a, b| b.value().total_cmp(&a.value()));
+    let combo = combo_score(fight.combos.iter().map(Combo::value));
+    let anti = fight.warnings.iter().map(|w| w.penalty).sum();
+    let projection = comp::evaluate_team(db, mode, &fight.team, combo, anti);
+    (fight, projection)
+}
+
 pub(crate) fn analyze_team(
     db: &V,
     mode: &str,
     my_id: u64,
     team_ids: &[u64],
     bench_ids: &[u64],
+    enemies: &[u64],
 ) -> TeamPlan {
     let known = |id: &u64| *id > 0 && db["champ"][id.to_string()].is_object();
     let mut allies: Vec<_> = team_ids
@@ -304,6 +328,7 @@ pub(crate) fn analyze_team(
     allies.sort_unstable();
     allies.dedup();
     allies.truncate(4);
+    let mut team_comp = None;
     let mut active_combos = vec![];
     let mut anti_warnings = vec![];
     let mut bench_ranking: Vec<Ranking> = vec![];
@@ -316,15 +341,7 @@ pub(crate) fn analyze_team(
         }
         let mut team = allies.clone();
         team.push(id);
-        team.sort_unstable();
-        let mut fight = Fight {
-            db,
-            team,
-            combos: vec![],
-            warnings: vec![],
-        };
-        catalog::evaluate(&mut fight);
-        fight.combos.sort_by(|a, b| b.value().total_cmp(&a.value()));
+        let (fight, projection) = evaluate_roster(db, mode, team);
         let candidate = &db["champ"][id.to_string()];
         let (comp, mut reasons) = composition(db, &allies, candidate);
         let base = base_score(candidate, mode);
@@ -341,6 +358,10 @@ pub(crate) fn analyze_team(
             .min(10.);
         let total_score = round((50. + base + comp + combo - anti).clamp(0., 100.));
         bench_ranking.push(Ranking {
+            projected_team_wr: projection.estimated_wr,
+            team_wr_delta_pp: 0.,
+            individual_wr: comp::individual_wr(candidate, mode),
+            projected_grade: projection.grade,
             id,
             total_score,
             delta_vs_current: 0.,
@@ -355,6 +376,7 @@ pub(crate) fn analyze_team(
             warnings: fight.warnings.clone(),
         });
         if id == my_id {
+            team_comp = Some(projection);
             active_combos = fight.combos;
             anti_warnings = fight.warnings;
         }
@@ -363,21 +385,43 @@ pub(crate) fn analyze_team(
         .iter()
         .find(|r| r.id == my_id)
         .map(|r| r.total_score);
-    // Stable sort retains the current champion on ties.
-    bench_ranking.sort_by(|a, b| b.total_score.total_cmp(&a.total_score));
+    // Keep the current champion on tied projections, then use the old score.
+    bench_ranking.sort_by(|a, b| {
+        b.projected_team_wr
+            .total_cmp(&a.projected_team_wr)
+            .then_with(|| (b.id == my_id).cmp(&(a.id == my_id)))
+            .then_with(|| b.total_score.total_cmp(&a.total_score))
+    });
     for r in &mut bench_ranking {
+        if let Some(t) = &team_comp {
+            r.team_wr_delta_pp = (r.projected_team_wr - t.estimated_wr) * 100.;
+        }
         r.delta_vs_current = round(r.total_score - current.unwrap_or(r.total_score));
     }
     let best_id = bench_ranking.first().map_or(my_id, |r| r.id);
     let should_swap = best_id != my_id
         && bench_ranking
             .first()
-            .is_some_and(|r| r.delta_vs_current >= 3.);
+            .is_some_and(|r| r.team_wr_delta_pp >= 1.5);
     let timeline = active_combos
         .iter()
         .max_by(|a, b| a.execution_value().total_cmp(&b.execution_value()))
         .cloned();
+    let matchup = team_comp.as_ref().and_then(|ours| {
+        if allies.len() != 4
+            || enemies.len() != 5
+            || enemies.iter().enumerate().any(|(i, id)| {
+                !known(id) || enemies[..i].contains(id) || allies.contains(id) || *id == my_id
+            })
+        {
+            return None;
+        }
+        let (_, theirs) = evaluate_roster(db, mode, enemies.to_vec());
+        Some(comp::evaluate_matchup(ours.clone(), theirs))
+    });
     TeamPlan {
+        team_comp,
+        matchup,
         timeline,
         active_combos,
         anti_warnings,
@@ -393,7 +437,7 @@ mod tests {
     use crate::snapshot;
     use serde_json::json;
     fn plan(team: &[u64]) -> TeamPlan {
-        analyze_team(&snapshot()["db"], "mayhem", team[0], &team[1..], &[])
+        analyze_team(&snapshot()["db"], "mayhem", team[0], &team[1..], &[], &[])
     }
     fn pair(team: &[u64], family: &str) -> Combo {
         plan(team)
@@ -576,6 +620,7 @@ mod tests {
             222,
             &[54, 61, 432, 17, 222, 17],
             &[157, 51, 69, 223, 21, 157, 0, 9999, 54],
+            &[],
         );
         assert_eq!(p.best_id, 157);
         assert!(p.should_swap);
@@ -610,13 +655,14 @@ mod tests {
     #[test]
     fn swap_threshold_modes_and_ties() {
         let db = json!({"champ":{"1":{"id":1,"aram":{"tier":3}},"2":{"id":2,"aram":{"tier":2},"mayhem":{"winRate":0.51}},"3":{"id":3}}});
-        let p = analyze_team(&db, "aram", 1, &[], &[2]);
-        near(p.bench_ranking[0].delta_vs_current, 3.);
-        assert!(p.should_swap);
-        let m = analyze_team(&db, "mayhem", 1, &[], &[2]);
+        let p = analyze_team(&db, "aram", 1, &[], &[2], &[]);
+        near(p.bench_ranking[1].delta_vs_current, 3.);
+        assert_eq!(p.best_id, 1);
+        assert!(!p.should_swap);
+        let m = analyze_team(&db, "mayhem", 1, &[], &[2], &[]);
         assert_eq!(m.best_id, 2);
         assert!(!m.should_swap);
-        let t = analyze_team(&db, "mayhem", 3, &[], &[1]);
+        let t = analyze_team(&db, "mayhem", 3, &[], &[1], &[]);
         assert_eq!(t.best_id, 3);
         assert!(t.timeline.is_none());
     }
@@ -687,7 +733,7 @@ mod tests {
             families.len(),
             conflicts.len()
         );
-        assert!(rules >= 45);
+        assert_eq!(rules, 412);
         assert_eq!(families.len(), 15);
         assert_eq!(conflicts.len(), 5);
     }

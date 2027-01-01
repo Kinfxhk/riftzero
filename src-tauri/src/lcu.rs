@@ -1,4 +1,4 @@
-use crate::{data::*, lockfile::LcuCredentials};
+use crate::{data::*, lockfile::LcuCredentials, store};
 use anyhow::{Context, Result, bail, ensure};
 use futures_util::{SinkExt, StreamExt};
 use rustls::{
@@ -10,7 +10,7 @@ use rustls::{
     pki_types::{CertificateDer, ServerName, UnixTime},
 };
 use serde_json::json;
-use std::{sync::Arc, time::Duration};
+use std::{path::Path, sync::Arc, time::Duration};
 use tokio_tungstenite::{
     Connector, connect_async_tls_with_config,
     tungstenite::{Message, client::IntoClientRequest},
@@ -32,7 +32,7 @@ impl ServerCertVerifier for LocalRiot {
         _: &[u8],
         now: UnixTime,
     ) -> Result<ServerCertVerified, Error> {
-        if name.to_str() != "127.0.0.1" {
+        if *name != ServerName::from(std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST)) {
             return Err(Error::General("loopback only".into()));
         }
         let cert = rustls::server::ParsedCertificate::try_from(end)?;
@@ -272,7 +272,7 @@ pub fn item_set(champ: &V, mode: &str, patch: &str, b: &V, advice: &V) -> Result
         ),
     ];
     Ok(
-        json!({"uid":"riftzero-aram-current","title":format!("[RiftZero] {name} · {label} {patch}"),"associatedChampions":[cid],"associatedMaps":[12,11],"map":"any","mode":"any","sortrank":0,"sortRank":0,"startedFrom":"blank","type":"custom","preferredItemSlots":[],"blocks":blocks.into_iter().filter(|b|!list(&b["items"]).is_empty()).collect::<Vec<_>>() }),
+        json!({"uid":"riftzero-aram-current","title":format!("[RiftZero] {name} · {label} {patch}"),"associatedChampions":[cid],"associatedMaps":[12,11],"map":"any","mode":"any","sortrank":-1,"sortRank":-1,"startedFrom":"blank","type":"custom","preferredItemSlots":[],"blocks":blocks.into_iter().filter(|b|!list(&b["items"]).is_empty()).collect::<Vec<_>>() }),
     )
 }
 fn managed(set: &V) -> bool {
@@ -389,22 +389,176 @@ fn parse_tab(v: &V) -> Option<(u64, bool)> {
             .map(|s| (s, true))
     }
 }
-pub async fn tab(api: &(impl Api + Sync)) -> Result<()> {
+fn patch_persisted_settings(path: &Path) -> Result<bool> {
+    if !path.exists() {
+        return Ok(false);
+    }
+    ensure!(
+        !std::fs::metadata(path)?.permissions().readonly(),
+        "PersistedSettings.json 為唯讀，無法自動切換商店分頁"
+    );
+    let raw = std::fs::read_to_string(path).context("無法讀取 PersistedSettings.json")?;
+    let mut doc: V = serde_json::from_str(&raw).context("PersistedSettings.json 格式異常")?;
+    let files = doc
+        .get_mut("files")
+        .and_then(V::as_array_mut)
+        .context("PersistedSettings.json 缺少 files 欄位")?;
+    let game_cfg = files
+        .iter_mut()
+        .find(|f| s(&f["name"]).eq_ignore_ascii_case("Game.cfg"))
+        .context("PersistedSettings.json 缺少 Game.cfg 區塊")?;
+    let sections = game_cfg
+        .get_mut("sections")
+        .and_then(V::as_array_mut)
+        .context("PersistedSettings.json 缺少 sections 欄位")?;
+    let shop = if let Some(sec) = sections
+        .iter_mut()
+        .find(|sec| s(&sec["name"]) == "ItemShop")
+    {
+        sec
+    } else {
+        sections.push(json!({"name":"ItemShop","settings":[]}));
+        sections.last_mut().unwrap()
+    };
+    let settings = shop
+        .get_mut("settings")
+        .and_then(V::as_array_mut)
+        .context("ItemShop 缺少 settings 欄位")?;
+    let mut changed = false;
+    if let Some(entry) = settings
+        .iter_mut()
+        .find(|st| s(&st["name"]) == "CurrentTab")
+    {
+        if s(&entry["value"]) != "2" {
+            entry["value"] = json!("2");
+            changed = true;
+        }
+    } else {
+        settings.push(json!({"name":"CurrentTab","value":"2"}));
+        changed = true;
+    }
+    if changed {
+        let out = serde_json::to_string_pretty(&doc)?;
+        store::atomic(path, out.as_bytes()).context("寫入 PersistedSettings.json 失敗")?;
+        let verify: V = serde_json::from_str(&std::fs::read_to_string(path)?)?;
+        let ok = list(&verify["files"])
+            .iter()
+            .find(|f| s(&f["name"]).eq_ignore_ascii_case("Game.cfg"))
+            .and_then(|f| {
+                list(&f["sections"])
+                    .iter()
+                    .find(|sec| s(&sec["name"]) == "ItemShop")
+            })
+            .and_then(|sec| {
+                list(&sec["settings"])
+                    .iter()
+                    .find(|st| s(&st["name"]) == "CurrentTab")
+            })
+            .is_some_and(|st| s(&st["value"]) == "2");
+        ensure!(ok, "PersistedSettings.json 回讀驗證失敗");
+    }
+    Ok(true)
+}
+fn patch_game_cfg(path: &Path) -> Result<bool> {
+    if !path.exists() {
+        return Ok(false);
+    }
+    ensure!(
+        !std::fs::metadata(path)?.permissions().readonly(),
+        "game.cfg 為唯讀，無法自動切換商店分頁"
+    );
+    let raw = std::fs::read_to_string(path).context("無法讀取 game.cfg")?;
+    let eol = if raw.contains("\r\n") { "\r\n" } else { "\n" };
+    let mut lines: Vec<String> = raw.lines().map(str::to_owned).collect();
+    let mut in_shop = false;
+    let mut saw_shop = false;
+    let mut insert_at = None;
+    let mut found_key = false;
+    let mut changed = false;
+    for (idx, line) in lines.iter_mut().enumerate() {
+        let trimmed = line.trim();
+        if trimmed.starts_with('[') && trimmed.ends_with(']') {
+            if in_shop && !found_key {
+                insert_at = Some(idx);
+            }
+            in_shop = trimmed.eq_ignore_ascii_case("[ItemShop]");
+            saw_shop |= in_shop;
+            continue;
+        }
+        if in_shop
+            && let Some((k, v)) = trimmed.split_once('=')
+            && k.trim().eq_ignore_ascii_case("CurrentTab")
+        {
+            found_key = true;
+            if v.trim() != "2" {
+                *line = "CurrentTab=2".into();
+                changed = true;
+            }
+            break;
+        }
+    }
+    if !found_key {
+        changed = true;
+        if let Some(pos) = insert_at {
+            lines.insert(pos, "CurrentTab=2".into());
+        } else if saw_shop {
+            lines.push("CurrentTab=2".into());
+        } else {
+            if !lines.is_empty() && !lines.last().unwrap().is_empty() {
+                lines.push(String::new());
+            }
+            lines.push("[ItemShop]".into());
+            lines.push("CurrentTab=2".into());
+        }
+    }
+    if changed {
+        let mut out = lines.join(eol);
+        if raw.ends_with('\n') || !out.is_empty() {
+            out.push_str(eol);
+        }
+        store::atomic(path, out.as_bytes()).context("寫入 game.cfg 失敗")?;
+        let verify = std::fs::read_to_string(path)?;
+        let mut in_s = false;
+        let ok = verify.lines().any(|l| {
+            let t = l.trim();
+            if t.starts_with('[') && t.ends_with(']') {
+                in_s = t.eq_ignore_ascii_case("[ItemShop]");
+                false
+            } else {
+                in_s && t.split_once('=').is_some_and(|(k, v)| {
+                    k.trim().eq_ignore_ascii_case("CurrentTab") && v.trim() == "2"
+                })
+            }
+        });
+        ensure!(ok, "game.cfg 回讀驗證失敗");
+    }
+    Ok(true)
+}
+pub async fn tab(api: &(impl Api + Sync), install_dir: Option<&Path>) -> Result<&'static str> {
     let url = "/lol-game-settings/v1/game-settings";
     let old = api.ok("GET", url, V::Null).await?;
-    let (current, as_str) = parse_tab(&old["ItemShop"]["CurrentTab"])
-        .context("客戶端未公開 CurrentTab，請手動切到自訂裝備")?;
-    if current != 2 {
-        let target = if as_str { json!("2") } else { json!(2) };
-        api.ok("PATCH", url, json!({"ItemShop":{"CurrentTab":target}}))
-            .await?;
-        api.ok("POST", "/lol-game-settings/v1/save", json!({}))
-            .await?;
-        let saved = api.ok("GET", url, V::Null).await?;
-        let verified = parse_tab(&saved["ItemShop"]["CurrentTab"]).map(|(n, _)| n);
-        ensure!(verified == Some(2), "客戶端未保留自訂裝備分頁，請手動切換");
+    if let Some((current, as_str)) = parse_tab(&old["ItemShop"]["CurrentTab"]) {
+        if current != 2 {
+            let target = if as_str { json!("2") } else { json!(2) };
+            api.ok("PATCH", url, json!({"ItemShop":{"CurrentTab":target}}))
+                .await?;
+            api.ok("POST", "/lol-game-settings/v1/save", json!({}))
+                .await?;
+            let saved = api.ok("GET", url, V::Null).await?;
+            let verified = parse_tab(&saved["ItemShop"]["CurrentTab"]).map(|(n, _)| n);
+            ensure!(verified == Some(2), "客戶端未保留自訂裝備分頁，請手動切換");
+        }
+        return Ok("ok");
     }
-    Ok(())
+    let dir = install_dir.context("客戶端未公開 CurrentTab，請手動切到自訂裝備")?;
+    let cfg_dir = dir.join("Config");
+    let persisted = patch_persisted_settings(&cfg_dir.join("PersistedSettings.json"))?;
+    let game_cfg = patch_game_cfg(&cfg_dir.join("game.cfg"))?;
+    ensure!(
+        persisted || game_cfg,
+        "客戶端未公開 CurrentTab 且找不到本機設定檔，請手動切到自訂裝備"
+    );
+    Ok("local")
 }
 pub fn valid_runes(rune: &V) -> bool {
     list(&rune["selectedPerkIds"]).len() == 9
@@ -615,7 +769,7 @@ mod tests {
             (204, V::Null),
             (200, json!({"ItemShop":{"CurrentTab":2}})),
         ]);
-        tab(&api).await.unwrap();
+        assert_eq!(tab(&api, None).await.unwrap(), "ok");
         assert_eq!(api.calls()[1].2, json!({"ItemShop":{"CurrentTab":2}}));
         assert!(api.calls()[2].1.ends_with("/save"));
         assert_eq!(api.calls()[2].2, json!({}));
@@ -628,7 +782,7 @@ mod tests {
             (204, V::Null),
             (200, json!({"ItemShop":{"CurrentTab":"2"}})),
         ]);
-        tab(&api).await.unwrap();
+        assert_eq!(tab(&api, None).await.unwrap(), "ok");
         assert_eq!(api.calls()[1].2, json!({"ItemShop":{"CurrentTab":"2"}}));
         assert_eq!(api.calls()[2].2, json!({}));
     }
@@ -652,16 +806,89 @@ mod tests {
             (204, V::Null),
             (200, old),
         ]);
-        assert!(tab(&api).await.is_err());
+        assert!(tab(&api, None).await.is_err());
         assert_eq!(api.calls()[3].0, "GET")
     }
     #[tokio::test]
     async fn unsupported_and_already_set() {
         for v in [json!({}), json!({"ItemShop":{"CurrentTab":2}})] {
             let api = Mock::new(vec![(200, v.clone())]);
-            assert_eq!(tab(&api).await.is_ok(), v["ItemShop"].is_object());
+            assert_eq!(tab(&api, None).await.is_ok(), v["ItemShop"].is_object());
             assert_eq!(api.calls().len(), 1)
         }
+    }
+    #[tokio::test]
+    async fn tab_falls_back_to_local_persisted_and_game_cfg() {
+        let tmp = std::env::temp_dir().join(format!("rz-tab-test-{}", std::process::id()));
+        let cfg = tmp.join("Config");
+        let _ = std::fs::remove_dir_all(&tmp);
+        std::fs::create_dir_all(&cfg).unwrap();
+        let persisted = cfg.join("PersistedSettings.json");
+        let game_cfg = cfg.join("game.cfg");
+        std::fs::write(
+            &persisted,
+            serde_json::to_string_pretty(&json!({
+                "files": [{
+                    "name": "Game.cfg",
+                    "sections": [
+                        {"name": "HUD", "settings": [{"name": "ShopScale", "value": "0.5"}]},
+                        {"name": "ItemShop", "settings": [
+                            {"name": "NativeOffsetX", "value": "0.08"},
+                            {"name": "CurrentTab", "value": "0"}
+                        ]}
+                    ]
+                }]
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+        std::fs::write(
+            &game_cfg,
+            "[General]\r\nWidth=3840\r\n[ItemShop]\r\nNativeOffsetX=0.08\r\nCurrentTab=0\r\n[HUD]\r\nScale=1\r\n",
+        )
+        .unwrap();
+        let api = Mock::new(vec![(200, json!({"HUD": {}, "General": {}}))]);
+        assert_eq!(tab(&api, Some(&tmp)).await.unwrap(), "local");
+        let after_json: V =
+            serde_json::from_str(&std::fs::read_to_string(&persisted).unwrap()).unwrap();
+        assert_eq!(
+            after_json["files"][0]["sections"][1]["settings"][1]["value"],
+            "2"
+        );
+        assert_eq!(
+            after_json["files"][0]["sections"][0]["settings"][0]["value"],
+            "0.5"
+        );
+        let after_cfg = std::fs::read_to_string(&game_cfg).unwrap();
+        assert!(after_cfg.contains("CurrentTab=2\r\n"));
+        assert!(after_cfg.contains("Width=3840\r\n"));
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+    #[tokio::test]
+    async fn tab_creates_missing_itemshop_section_in_local_configs() {
+        let tmp = std::env::temp_dir().join(format!("rz-tab-create-{}", std::process::id()));
+        let cfg = tmp.join("Config");
+        let _ = std::fs::remove_dir_all(&tmp);
+        std::fs::create_dir_all(&cfg).unwrap();
+        std::fs::write(
+            cfg.join("PersistedSettings.json"),
+            r#"{"files":[{"name":"Game.cfg","sections":[]}]}"#,
+        )
+        .unwrap();
+        std::fs::write(cfg.join("game.cfg"), "[General]\nWidth=1920\n").unwrap();
+        let api = Mock::new(vec![(200, json!({}))]);
+        assert_eq!(tab(&api, Some(&tmp)).await.unwrap(), "local");
+        let after_cfg = std::fs::read_to_string(cfg.join("game.cfg")).unwrap();
+        assert!(after_cfg.contains("[ItemShop]\nCurrentTab=2\n"));
+        let after_json: V = serde_json::from_str(
+            &std::fs::read_to_string(cfg.join("PersistedSettings.json")).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            after_json["files"][0]["sections"][0]["settings"][0]["value"],
+            "2"
+        );
+        let _ = std::fs::remove_dir_all(&tmp);
     }
     #[tokio::test]
     async fn full_pages_never_delete() {

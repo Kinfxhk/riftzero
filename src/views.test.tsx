@@ -477,7 +477,33 @@ describe("team timeline and bench advisor", () => {
       pair.steps[1],
     ],
   };
+  const model: NonNullable<TeamPlan["teamComp"]> = {
+    grade: "C",
+    estimatedWr: 0.452,
+    naiveAvgWr: 0.532,
+    compDeltaPp: -8,
+    damageSplit: { adPct: 90, apPct: 10 },
+    capabilities: {
+      frontline: 0,
+      hardEngage: 0,
+      sustainedDps: 5,
+      marksman: 5,
+      assassin: 0,
+      waveclear: 4,
+      sustainPeel: 0,
+      poke: 2,
+      tankShred: 0,
+      antiAdTank: 0,
+      antiApTank: 0,
+      pureTankSupport: 0,
+    },
+    factors: [
+      { kind: "penalty", label: "無前排 · 缺乏扛傷與進場空間", deltaPp: -6 },
+    ],
+  };
   const teamPlan: TeamPlan = {
+    teamComp: model,
+    matchup: null,
     timeline,
     activeCombos: [timeline, pair],
     antiWarnings: [
@@ -493,6 +519,10 @@ describe("team timeline and bench advisor", () => {
     benchRanking: [
       {
         id: 157,
+        projectedTeamWr: 0.534,
+        teamWrDeltaPp: 8.2,
+        individualWr: 0.505,
+        projectedGrade: "A",
         totalScore: 88.25,
         deltaVsCurrent: 12.45,
         breakdown: { base: 13.25, comp: 7, combo: 22, anti: 4 },
@@ -531,6 +561,92 @@ describe("team timeline and bench advisor", () => {
       expect(strip.match(/width:28px;height:28px/g)).toHaveLength(4);
       expect(html.includes("成隊最優")).toBe(game.phase === "select");
     }
+  });
+  it("renders projected and individual rates, factors and the weighted damage split", () => {
+    const html = renderToStaticMarkup(<Work u={{ ...state, teamPlan }} />);
+    for (const text of [
+      "整隊預估勝率",
+      "45.2%",
+      "個人均勝 53.2%",
+      "-8.0%",
+      "模型推算",
+      "無前排",
+      "-6.0%",
+      "物傷 90%",
+      "魔傷 10%",
+      "換後整隊勝率 / 變化",
+      "53.4%",
+      "+8.2%",
+      "個人勝率",
+      "50.5%",
+    ])
+      expect(html).toContain(text);
+  });
+  it("shows both 5-player rosters with counters and a plan while loading and live", () => {
+    const matchup = {
+      allyWinPct: 57.4,
+      enemyWinPct: 42.6,
+      allyComp: model,
+      enemyComp: model,
+      gameplan: "先補護甲",
+      matchupFactors: [
+        { kind: "bonus" as const, label: "護甲前排完克純物傷陣", deltaPp: 4 },
+      ],
+    };
+    for (const loading of [true, false]) {
+      const html = renderToStaticMarkup(
+        <Work
+          u={{
+            ...state,
+            game: { ...liveDemo, loading },
+            teamPlan: { ...teamPlan, matchup },
+          }}
+        />,
+      );
+      const card = html.split('class="matchup"')[1].split("</section>")[0];
+      expect(card.match(/icon square/g)).toHaveLength(10);
+      for (const text of [
+        "雙方陣容勝率對比",
+        "57.4%",
+        "42.6%",
+        "開局打法提示",
+        "先補護甲",
+        "護甲前排",
+        "+4.0%",
+        "模型推算",
+      ])
+        expect(card).toContain(text);
+      expect(html.includes("對戰載入中")).toBe(loading);
+      expect(html.indexOf("雙方陣容勝率對比")).toBeLessThan(
+        html.indexOf("敵方針對"),
+      );
+    }
+  });
+  it("keeps purchase decisions in the two desktop build views and out of the compact HUD", () => {
+    const a = {
+      ...analysis,
+      build: {
+        ...analysis.build,
+        decisions: [
+          {
+            kind: "breakpoint" as const,
+            title: "收集者 vs 穿透",
+            rule: "護甲超過 64 選多明尼克",
+          },
+        ],
+      },
+    };
+    for (const game of [selectDemo, liveDemo]) {
+      const html = renderToStaticMarkup(
+        <Work u={{ ...state, game, analysis: a }} />,
+      );
+      expect(html).toContain("護甲超過 64");
+    }
+    expect(
+      renderToStaticMarkup(
+        <ShopHUD data={shopData(db, liveDemo, steps, a, true)} />,
+      ),
+    ).not.toContain("護甲超過 64");
   });
   it("keeps score, swap delta, combo bonus and the threshold recommendation separate", () => {
     const html = renderToStaticMarkup(<Work u={{ ...state, teamPlan }} />);

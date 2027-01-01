@@ -409,6 +409,14 @@ fn rate(row: &V) -> Option<f64> {
         .as_f64()
         .or_else(|| (f(&row["play"]) > 0.).then(|| f(&row["win"]) / f(&row["play"])))
 }
+pub fn queue_spells(raw: Vec<u64>, mayhem: bool, champ: &V) -> Vec<u64> {
+    if !mayhem || raw.len() == 2 && !raw.contains(&3) {
+        return raw;
+    }
+    let melee = matches!(n(&champ["range"]), 1..=250)
+        || matches!(s(&champ["roles"][0]), "tank" | "fighter" | "assassin");
+    vec![4, if melee { 32 } else { 21 }]
+}
 pub fn build(gg: &V, op: &V, mayhem: bool, champ: &V) -> V {
     let standard = &op["data"];
     let b = if mayhem {
@@ -514,8 +522,13 @@ pub fn build(gg: &V, op: &V, mayhem: bool, champ: &V) -> V {
     if skills.len() != 3 {
         skills = list(&standard["skill_masteries"][0]["ids"]).to_vec()
     }
+    let valid = |raw: &V| {
+        let pair = ids(raw);
+        pair.len() == 2 && !(mayhem && pair.contains(&3))
+    };
     let spell = list(&b["summonerSpells"])
         .iter()
+        .filter(|x| valid(&x["summonerSpellIds"]))
         .filter(|x| n(&x["queueId"]) == 2400 || x["queueId"].is_null())
         .max_by(|a, b| spell_score(a).total_cmp(&spell_score(b)));
     let mut spells = spell
@@ -524,10 +537,12 @@ pub fn build(gg: &V, op: &V, mayhem: bool, champ: &V) -> V {
     if spells.len() != 2 {
         spells = list(&standard["summoner_spells"])
             .iter()
+            .filter(|x| valid(&x["ids"]))
             .max_by(|a, b| spell_score(a).total_cmp(&spell_score(b)))
             .map(|x| ids(&x["ids"]))
             .unwrap_or_default()
     }
+    let spells = queue_spells(spells, mayhem, champ);
     let r = &standard["runes"][0];
     let perks = ["primary_rune_ids", "secondary_rune_ids", "stat_mod_ids"]
         .iter()
@@ -540,7 +555,7 @@ pub fn build(gg: &V, op: &V, mayhem: bool, champ: &V) -> V {
     } else {
         vec![3033, 3036, 3156, 3140, 3026]
     };
-    json!({"starter":starter,"boots":boots,"bootWr":boot_wr,"core":core,"coreWr":rate(raw),"games":raw["games"].as_u64().or(raw["play"].as_u64()),"single":list(&raw["itemIds"]).len()==1,"late":late,"counter":counter,"skills":skills,"spells":spells,"spellMode":if spell.is_some(){2400}else{450},"runes":{"primaryStyleId":r["primary_page_id"],"subStyleId":r["secondary_page_id"],"selectedPerkIds":perks},"source":if b["coreItems"][0].is_object(){"ARAMGG"}else{"OP.GG"}})
+    json!({"starter":starter,"boots":boots,"bootWr":boot_wr,"core":core,"coreWr":rate(raw),"games":raw["games"].as_u64().or(raw["play"].as_u64()),"single":list(&raw["itemIds"]).len()==1,"late":late,"counter":counter,"skills":skills,"spells":spells,"spellMode":if mayhem{2400}else{450},"runes":{"primaryStyleId":r["primary_page_id"],"subStyleId":r["secondary_page_id"],"selectedPerkIds":perks},"source":if b["coreItems"][0].is_object(){"ARAMGG"}else{"OP.GG"}})
 }
 fn spell_score(x: &V) -> f64 {
     let count = f(&x["games"]).max(f(&x["play"]));
@@ -605,6 +620,22 @@ pub async fn fetch_detail(cache: &Cache, man: &V, champ: &V, background: bool) -
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn mayhem_filters_exhaust_from_both_sources_and_falls_back_by_role() {
+        let gg = json!({"build":{"summonerSpells":[{"summonerSpellIds":[4,3],"winRate":0.9,"games":2000},{"summonerSpellIds":[4,6]}]}});
+        let op = json!({"data":{"summoner_spells":[{"ids":[3,4]}]}});
+        for (id, other) in [(111, 32), (157, 32), (222, 21), (99, 21), (16, 21)] {
+            let c = &crate::snapshot()["db"]["champ"][id.to_string()];
+            assert_eq!(build(&gg, &op, true, c)["spells"], json!([4, 6]));
+            assert_eq!(build(&gg, &op, false, c)["spells"], json!([3, 4]));
+            for fallback in [&op, &V::Null] {
+                assert_eq!(
+                    build(&V::Null, fallback, true, c)["spells"],
+                    json!([4, other])
+                );
+            }
+        }
+    }
     #[test]
     fn lua_braces() {
         let x = wiki(

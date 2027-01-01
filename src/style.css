@@ -2658,3 +2658,149 @@ button.style-pin[aria-pressed="true"] {
 .overlay[data-anchor="bottom_hud"] .shop-context {
   font-size: calc(10 * var(--u));
 }
+
+/* Draft and loading-screen readouts share the same brass and parchment palette. */
+.team:has(.team-estimate) {
+  grid-template-rows: auto auto 1fr;
+  align-content: start;
+}
+.team-estimate,
+.matchup {
+  display: grid;
+  grid-column: 1/-1;
+  gap: 7px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.team-estimate {
+  border-block: 1px solid var(--line);
+  padding: 7px 0 10px;
+}
+.team-estimate strong,
+.opening strong,
+.decisions strong {
+  color: var(--acc);
+}
+.estimate,
+.matchup-odds b {
+  font: 600 24px/1.1 var(--mono);
+  letter-spacing: -0.04em;
+}
+.grade {
+  font: bold 17px var(--title);
+  text-align: center;
+  color: var(--acc);
+  background: var(--soft);
+  border: 1px solid var(--brass);
+  width: 27px;
+  line-height: 25px;
+}
+.factor-list {
+  display: flex;
+  gap: 4px 6px;
+  flex-wrap: wrap;
+  font-size: 11px;
+}
+.factor-list span {
+  padding: 2px 6px;
+  color: var(--sec);
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+.factor-list .bonus b {
+  color: var(--ok);
+}
+.factor-list .penalty b,
+.matchup-odds strong:last-child {
+  color: #ff8792;
+}
+.paper .factor-list .penalty b,
+.paper .matchup-odds strong:last-child {
+  color: var(--neg);
+}
+.ap-share,
+.matchup-odds strong:first-child {
+  color: var(--magic);
+}
+.damage-track,
+.match-track {
+  height: 5px;
+  background: var(--magic);
+  box-shadow: 0 0 0 1px var(--slot);
+}
+.damage-track > div {
+  height: 100%;
+  background: var(--acc);
+}
+.match-track {
+  background: linear-gradient(90deg, #6c2632, #c94459);
+  height: 8px;
+  margin: 1px 0 5px;
+}
+.match-track > div {
+  position: relative;
+  height: 100%;
+  background: linear-gradient(90deg, #007e91, #29d4c6);
+}
+.match-track > div::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #c8aa6e;
+  background: #091428;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.match-teams {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  color: var(--sec);
+}
+.match-side {
+  display: grid;
+  gap: 4px;
+}
+.match-side:last-child {
+  text-align: right;
+  justify-items: end;
+}
+.opening,
+.decisions {
+  padding: 7px 10px;
+  border-left: 2px solid var(--brass);
+  background: var(--soft);
+  color: var(--sec);
+}
+.opening strong,
+.decisions strong {
+  margin-right: 9px;
+}
+.decisions {
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.decisions strong {
+  white-space: nowrap;
+}
+.bench > * {
+  grid-template-columns: 82px minmax(114px, 26%) 58px minmax(0, 1fr) 48px;
+}
+.bench .thead {
+  white-space: normal;
+  line-height: 1.4;
+}
+.bench-score {
+  display: grid;
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 961px) and (max-width: 1120px) {
+  .bench > * {
+    grid-template-columns: 68px minmax(95px, 25%) 48px minmax(0, 1fr) 44px;
+  }
+}

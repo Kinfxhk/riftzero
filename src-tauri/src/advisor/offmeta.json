@@ -6,8 +6,8 @@
     "category": "ult_cdr",
     "offmeta": true,
     "starter": [3802, 2003],
-    "core": [3118, 4005, 4628],
-    "late": [6696, 3137, 3089, 2503],
+    "core": [3118, 4628, 6696],
+    "late": [2503, 3137, 3089, 3157],
     "boots": [3158, 3020],
     "skills": ["W", "Q", "E"],
     "runes": {
@@ -15,7 +15,7 @@
       "subStyleId": 8100,
       "selectedPerkIds": [8229, 8224, 8210, 8237, 8126, 8106, 5007, 5008, 5001]
     },
-    "scalingNote": "R 120% AP 魔傷 · 惡意配合帝王命令消耗，公理弧刃加速下一箭",
+    "scalingNote": "R 120% AP 魔傷 · W 已不觸發帝王命令，改用惡意＋視界專注＋公理弧刃循環冰箭",
     "keyAugments": [
       "ultimaterevolution",
       "recursion",

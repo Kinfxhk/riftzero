@@ -52,6 +52,54 @@ fn selection(v: &V) -> V {
         .collect::<Vec<_>>();
     json!({"phase":"select","id":id,"team":team,"bench":bench})
 }
+// Use the gameflow roster only once both teams are complete. Prefer account
+// identity over the last selection, which can lag a last-second swap.
+fn loading_frame(flow: &V, me: &V, prev: &V, db: &V) -> Option<V> {
+    if !matches!(s(&flow["phase"]), "GameStart" | "InProgress" | "Reconnect") {
+        return None;
+    }
+    let data = &flow["gameData"];
+    let one = list(&data["teamOne"]);
+    let two = list(&data["teamTwo"]);
+    if one.len() != 5 || two.len() != 5 {
+        return None;
+    }
+    let mut seen = Vec::with_capacity(10);
+    let mut mine = None;
+    for p in one.iter().chain(two) {
+        let id = n(&p["championId"]);
+        if id == 0 || !db["champ"][id.to_string()].is_object() || seen.contains(&id) {
+            return None;
+        }
+        if (n(&me["summonerId"]) > 0 && me["summonerId"] == p["summonerId"])
+            || (!s(&me["puuid"]).is_empty() && me["puuid"] == p["puuid"])
+        {
+            if mine.is_some() {
+                return None;
+            }
+            mine = Some(id);
+        }
+        seen.push(id);
+    }
+    let id = mine.unwrap_or_else(|| n(&prev["id"]));
+    if !seen.contains(&id) {
+        return None;
+    }
+    let (mut allies, mut opponents) = seen.split_at(5);
+    if opponents.contains(&id) {
+        std::mem::swap(&mut allies, &mut opponents);
+    }
+    let team = allies
+        .iter()
+        .copied()
+        .filter(|cid| *cid != id)
+        .collect::<Vec<_>>();
+    let enemies = opponents
+        .iter()
+        .map(|cid| json!({"id":cid,"owned":[]}))
+        .collect::<Vec<_>>();
+    Some(json!({"phase":"live","loading":true,"id":id,"team":team,"enemies":enemies,"owned":[]}))
+}
 fn strip_raw_champ(raw: &str) -> &str {
     let trimmed = raw.trim();
     if let Some(rest) = trimmed
@@ -153,13 +201,16 @@ fn live(v: &V, db: &V) -> Option<V> {
     }
     let stats = &me["championStats"];
     Some(
-        json!({"phase":"live","id":id,"team":team,"enemies":enemies,"owned":inventory(p),"gold":f(&me["currentGold"]).floor(),"level":me["level"],"dead":p["isDead"],"time":v["gameData"]["gameTime"],"crit":stats["critChance"],"ap":stats["abilityPower"],"speed":stats["attackSpeed"]}),
+        json!({"phase":"live","loading":false,"id":id,"team":team,"enemies":enemies,"owned":inventory(p),"gold":f(&me["currentGold"]).floor(),"level":me["level"],"dead":p["isDead"],"time":v["gameData"]["gameTime"],"crit":stats["critChance"],"ap":stats["abilityPower"],"speed":stats["attackSpeed"]}),
     )
 }
 async fn live_data(state: &Shared) -> Option<V> {
     let response = state
         .local
-        .get("https://127.0.0.1:2999/liveclientdata/allgamedata")
+        .get(format!(
+            "https://{}:2999/liveclientdata/allgamedata",
+            std::net::Ipv4Addr::LOCALHOST
+        ))
         .timeout(Duration::from_millis(1800))
         .send()
         .await
@@ -208,6 +259,7 @@ pub async fn monitor(app: App) {
         let mut connected = false;
         let mut tag = String::new();
         let mut queue = None;
+        let mut loading = None;
         let mut probe = creds.is_none();
         if let Some(c) = &creds {
             let api = Lcu {
@@ -225,12 +277,20 @@ pub async fn monitor(app: App) {
                     tag.push_str(s(&me["tagLine"]));
                 }
             }
-            connected = identity.is_ok_and(|v| n(&v["summonerId"]) > 0);
+            connected = identity.as_ref().is_ok_and(|v| n(&v["summonerId"]) > 0);
             if let Ok(flow) = flow {
                 queue = mode(&flow);
                 let phase = s(&flow["phase"]);
                 probe =
                     matches!(phase, "GameStart" | "InProgress" | "Reconnect") && queue.is_some();
+                if probe {
+                    loading = loading_frame(
+                        &flow,
+                        identity.as_ref().unwrap_or(&V::Null),
+                        &prev,
+                        &*state.db.read().await,
+                    );
+                }
                 if phase != "ReadyCheck" {
                     accepted = false
                 }
@@ -270,8 +330,15 @@ pub async fn monitor(app: App) {
                 queue = Some(m);
                 frame = data;
                 misses = 0;
-            } else if prev["phase"] == "live" && misses < 2 {
-                misses += 1;
+            } else if let Some(data) = loading
+                .filter(|_| prev["phase"] != "live" || prev["loading"] == true || misses >= 2)
+            {
+                frame = data;
+                misses = 0;
+            } else if prev["phase"] == "live"
+                && (misses < 2 || prev["loading"] == true && queue.is_some())
+            {
+                misses = (misses + 1).min(2);
                 frame = prev.clone();
                 queue = Some(if prev["mode"] == "aram" {
                     "aram"
@@ -398,8 +465,8 @@ pub async fn perform(st: &Shared, cmd: &str, p: V) -> Result<V> {
     }
     let mut out = json!({"id":id,"time":chrono::Local::now().format("%H:%M:%S").to_string()});
     if cmd == "tab" {
-        lcu::tab(&api).await?;
-        out["tab"] = json!("ok");
+        let mode = lcu::tab(&api, Some(cred.install_dir.as_path())).await?;
+        out["tab"] = json!(mode);
         return Ok(out);
     }
     if matches!(cmd, "swap" | "auto" | "runes" | "spells") {
@@ -478,8 +545,8 @@ pub async fn perform(st: &Shared, cmd: &str, p: V) -> Result<V> {
                 out["method"] = json!(method);
                 out["patch"] = json!(patch);
                 if cfg.auto_switch_shop_tab {
-                    out["tab"] = match lcu::tab(&api).await {
-                        Ok(()) => json!("ok"),
+                    out["tab"] = match lcu::tab(&api, Some(cred.install_dir.as_path())).await {
+                        Ok(mode) => json!(mode),
                         Err(e) => {
                             tracing::warn!(%e,"shop tab");
                             json!(e.to_string())
@@ -507,7 +574,8 @@ pub async fn perform(st: &Shared, cmd: &str, p: V) -> Result<V> {
         {
             return Ok(out);
         }
-        let [a, b] = lcu::spells(&ids(&b["spells"]), &cfg.flash);
+        let pair = queue_spells(ids(&b["spells"]), mode == "mayhem", champion);
+        let [a, b] = lcu::spells(&pair, &cfg.flash);
         out["spells"] = json!(
             api.ok(
                 "PATCH",
@@ -566,8 +634,8 @@ mod tests {
     }
     #[test]
     fn live_enemy_scores_and_inventory() {
-        let v = json!({"activePlayer":{"riotId":"Player#TW2"},"allPlayers":[
-          {"team":"ORDER","riotId":"Player#TW2","rawChampionName":"Character_Jinx_Name"},
+        let v = json!({"activePlayer":{"riotId":"fixture"},"allPlayers":[
+          {"team":"ORDER","riotId":"fixture","rawChampionName":"Character_Jinx_Name"},
           {"team":"CHAOS","rawChampionName":"Character_Lux_Name","items":[{"itemID":3089}],"level":13,"scores":{"kills":8,"deaths":2,"assists":11}}
         ]});
         assert_eq!(
@@ -578,10 +646,37 @@ mod tests {
     #[test]
     fn reject_spectator() {
         let db = &crate::snapshot()["db"];
-        let mut v = json!({"activePlayer":{"error":"replay"},"allPlayers":[{"team":"ORDER","riotId":"Player#TW2","riotIdGameName":"Player","rawChampionName":"Character_Jinx_Name","championName":"金克絲"}]});
+        let mut v = json!({"activePlayer":{"error":"replay"},"allPlayers":[{"team":"ORDER","riotId":"fixture","riotIdGameName":"Player","rawChampionName":"Character_Jinx_Name","championName":"金克絲"}]});
         assert!(live(&v, db).is_none());
         v["activePlayer"]["riotIdGameName"] = json!("Player");
         assert_eq!(live(&v, db).unwrap()["id"], 222)
+    }
+    #[test]
+    fn loading_requires_two_complete_teams_and_resolves_both_sides() {
+        let db = &crate::snapshot()["db"];
+        let roster = |ids: [u64; 5]| ids.map(|id| json!({"championId":id}));
+        let mut flow = json!({"phase":"GameStart","gameData":{"teamOne":roster([54,61,157,432,222]),"teamTwo":roster([51,22,21,5,14])}});
+        flow["gameData"]["teamTwo"][0]["summonerId"] = json!(7);
+        flow["gameData"]["teamOne"][1]["puuid"] = json!("local");
+        let prev = json!({"id":222});
+        let loading = |v: &V, me: V| loading_frame(v, &me, &prev, db).unwrap();
+        let frame = loading(&flow, json!({"summonerId":7}));
+        assert_eq!(frame["phase"], "live");
+        assert_eq!(frame["loading"], true);
+        assert_eq!(frame["team"], json!([22, 21, 5, 14]));
+        assert_eq!(list(&frame["enemies"]).len(), 5);
+        assert_eq!(frame["enemies"][0], json!({"id":54,"owned":[]}));
+        flow["phase"] = json!("Reconnect");
+        assert_eq!(loading(&flow, json!({"puuid":"local"}))["id"], 61);
+        flow["phase"] = json!("InProgress");
+        assert_eq!(loading(&flow, V::Null)["id"], 222);
+        assert!(loading_frame(&flow, &V::Null, &V::Null, db).is_none());
+        for unknown in [0, 9999, 222] {
+            flow["gameData"]["teamTwo"][0]["championId"] = json!(unknown);
+            assert!(loading_frame(&flow, &V::Null, &prev, db).is_none());
+        }
+        flow["gameData"]["teamTwo"] = V::Null;
+        assert!(loading_frame(&flow, &V::Null, &prev, db).is_none());
     }
     #[test]
     fn bench() {
@@ -614,10 +709,10 @@ mod tests {
             "crit"
         );
         let p = json!({"style":"ult_haste"});
-        db["item"].as_object_mut().unwrap().remove("6696");
+        db["item"].as_object_mut().unwrap().remove("2503");
         let a = checked_advice(&db, d, p.clone(), &cfg).unwrap();
-        assert!(!ids(&a["build"]["late"]).contains(&6696));
-        db["item"].as_object_mut().unwrap().remove("4005");
+        assert!(!ids(&a["build"]["late"]).contains(&2503));
+        db["item"].as_object_mut().unwrap().remove("6696");
         let invalid = advisor::analyze(&db, d, &p);
         assert_eq!(invalid["activeStyle"]["health"]["status"], "invalid");
         assert_eq!(invalid["syncAllowed"], false);

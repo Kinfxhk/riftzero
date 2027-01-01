@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod advisor;
 mod combos;
+mod comp;
 mod data;
 mod desktop;
 mod engine;
@@ -292,6 +293,7 @@ async fn team_plan(state: State<'_, Shared>, p: V) -> Result<combos::TeamPlan, S
         n(&p["myId"]),
         &ids(&p["team"]),
         &ids(&p["bench"]),
+        &ids(&p["enemies"]),
     ))
 }
 #[tauri::command]

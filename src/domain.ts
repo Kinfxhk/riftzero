@@ -173,11 +173,18 @@ export type UpdateStatus = {
   error?: boolean;
   url?: string;
 };
+export type Decision = {
+  kind: "breakpoint" | "bias" | "queue" | "antiheal";
+  title: string;
+  rule: string;
+};
 export type Analysis = {
   pickedCount?: number;
   enemyAnalysis?: {
     apPct: number | null;
     tankCount: number;
+    largeCount?: number;
+    smallCount?: number;
     hpStackers: number;
     armorStackers: number;
     mrStackers: number;
@@ -206,6 +213,7 @@ export type Analysis = {
   build: Partial<
     Pick<Build, "starter" | "core" | "late" | "skills" | "runes">
   > & {
+    decisions?: Decision[];
     path: number[];
     boots?: number[];
     counter?: number[];
@@ -229,6 +237,7 @@ export type Frame = {
   id: number;
   connected: boolean;
   generation: number;
+  loading?: boolean;
   matchScope?: number;
   team?: number[];
   bench?: number[];
@@ -265,7 +274,48 @@ export type ComboWarning = {
   note: string;
   penalty: number;
 };
+export type Grade = "S" | "A" | "B" | "C" | "D";
+export type CompFactor = {
+  kind: "bonus" | "penalty";
+  label: string;
+  deltaPp: number;
+};
+export type TeamComp = {
+  estimatedWr: number;
+  naiveAvgWr: number;
+  compDeltaPp: number;
+  grade: Grade;
+  damageSplit: { adPct: number; apPct: number };
+  capabilities: Record<
+    | "frontline"
+    | "hardEngage"
+    | "sustainedDps"
+    | "marksman"
+    | "assassin"
+    | "waveclear"
+    | "sustainPeel"
+    | "poke"
+    | "tankShred"
+    | "antiAdTank"
+    | "antiApTank"
+    | "pureTankSupport",
+    number
+  >;
+  factors: CompFactor[];
+};
+export type Matchup = {
+  allyWinPct: number;
+  enemyWinPct: number;
+  allyComp: TeamComp;
+  enemyComp: TeamComp;
+  matchupFactors: CompFactor[];
+  gameplan: string;
+};
 export type BenchRanking = {
+  projectedTeamWr: number;
+  teamWrDeltaPp: number;
+  individualWr: number;
+  projectedGrade: Grade;
   id: number;
   totalScore: number;
   deltaVsCurrent: number;
@@ -275,6 +325,8 @@ export type BenchRanking = {
   warnings: ComboWarning[];
 };
 export type TeamPlan = {
+  teamComp: TeamComp | null;
+  matchup: Matchup | null;
   timeline: Combo | null;
   activeCombos: Combo[];
   antiWarnings: ComboWarning[];
@@ -288,7 +340,8 @@ export function teamRequest(game: Frame, mode: Mode) {
   return JSON.stringify({
     mode,
     myId: game.id,
-    team: game.team ?? [],
+    team: [...(game.team ?? [])].sort((a, b) => a - b),
+    enemies: (game.enemies ?? []).map((e) => e.id).sort((a, b) => a - b),
     bench: game.phase === "select" ? (game.bench ?? []) : [],
   });
 }
@@ -583,8 +636,8 @@ export function plan(
 export const selectDemo: Frame = {
   phase: "select",
   id: 222,
-  team: [54, 61, 17, 432],
-  bench: [157, 69, 51, 223, 21],
+  team: [51, 22, 21, 236],
+  bench: [54, 57, 223, 69, 99],
   mode: "mayhem",
   connected: false,
   generation: -1,
@@ -603,10 +656,10 @@ export const liveDemo: Frame = {
   speed: 2.43,
   ap: 60,
   enemies: [
-    { id: 99, owned: [3157, 3102] },
-    { id: 16, owned: [] },
-    { id: 57, owned: [3084] },
-    { id: 81, owned: [3072] },
-    { id: 21, owned: [3072] },
+    { id: 51, owned: [3032, 3031] },
+    { id: 22, owned: [3153] },
+    { id: 21, owned: [6676, 3072] },
+    { id: 5, owned: [6610, 6333] },
+    { id: 14, owned: [3084, 3102] },
   ],
 };

@@ -176,7 +176,7 @@ impl<'a> Context<'a> {
                 .collect()
         };
         let styles = derive_playstyles(db, det, champ, mayhem);
-        let mut commitment = commitment(db, &owned, &styles);
+        let mut commitment = commitment(db, &owned, &styles, n(&champ["id"]), mayhem);
         // A hybrid opener can belong to a different class from its ordered core.
         // Buying that opener should not switch the next two purchases.
         let hybrid = match n(&champ["id"]) {
@@ -400,13 +400,29 @@ impl<'a> Context<'a> {
             score -= 45.;
             conflict = Some("禁用大招，與大招流衝突");
         }
+        if k == "adapt" {
+            notes.push("物攻→魔攻（AD轉AP · 搭魔劍／精進）".into());
+        } else if k == "escapade" {
+            if role(self.champ, "mage")
+                && magic(self.champ)
+                && !matches!(n(&self.champ["id"]), 4 | 10 | 42 | 55 | 81 | 84 | 145)
+            {
+                notes.insert(0, "魔攻→物攻（AP清零 · 純法師僅普攻受惠）".into());
+            } else {
+                notes.push("魔攻→物攻（AP清零轉AD · 轉普攻／混傷）".into());
+            }
+        }
         if id == 1195 {
-            if self.enemy.bulky() {
-                score += 12.;
-                notes.insert(0, "針對敵方多坦／變大".into());
-            } else if self.enemy.known() && self.enemy.tank_count == 0 {
-                score -= 14.;
-                notes.insert(0, "敵方無坦／無變大 · 增傷偏低".into());
+            let tier = match self.enemy.large_count {
+                2.. => Some((12., "針對敵方大體型／變大 · 最高 +25–30%")),
+                1 => Some((4., "含大體型目標 · 穩定 +15–25%")),
+                _ if !self.enemy.known() => None,
+                _ if self.enemy.small_count >= 3 => Some((-6., "多小型目標 · 體型增傷約 +10%")),
+                _ => Some((0., "按體型分級 · 中型目標仍享 +15% 與 20% 跑速")),
+            };
+            if let Some((delta, note)) = tier {
+                score += delta;
+                notes.insert(0, note.into());
             }
         }
         let tier = if conflict.is_some() {
@@ -741,10 +757,10 @@ mod tests {
             assert!(f(&style(&open, id)["share"]) > 0.)
         }
         let core = n(&ult["keyAugments"][0]);
-        let owned = champ(22, json!({"owned":[3118,4005],"offer":[core]}));
+        let owned = champ(22, json!({"owned":[3118,4628],"offer":[core]}));
         assert_eq!(owned["activeStyle"]["id"], "ult_haste");
         assert_eq!(owned["activeStyle"]["reason"], "依已買裝備延續");
-        assert!(ids(&owned["build"]["path"]).starts_with(&[3118, 4005, 4628, 6696]));
+        assert!(ids(&owned["build"]["path"]).starts_with(&[3118, 4628, 6696]));
         assert!(list(&owned["cards"][0]["notes"]).contains(&json!("流派核心海克斯")));
         assert!(aug_styles(&json!({"mech":{"tags":1024}})).contains(&UltHaste));
         assert!(aug_styles(&json!({"mech":{"build":2048}})).contains(&UltHaste));
@@ -869,6 +885,8 @@ mod tests {
                         id,
                         &crate::snapshot()["db"]["item"][id.to_string()],
                         pure_marksman(&crate::snapshot()["db"]["champ"][cid.to_string()]),
+                        cid,
+                        true,
                     )
                     .unwrap();
                     assert!(
@@ -913,9 +931,9 @@ mod tests {
             "3":{"price":1201,"ap":40},"4":{"price":2400,"tags":["Boots"],"ap":100},
             "5":{"price":999,"armor":10},"6":{"price":2399,"hp":500}
         }});
-        assert_eq!(commitment(&db, &[1, 2, 4], &[]), Some(Tank));
+        assert_eq!(commitment(&db, &[1, 2, 4], &[], 0, false), Some(Tank));
         for items in [vec![1, 3], vec![6], vec![5, 5, 5], vec![4]] {
-            assert_eq!(commitment(&db, &items, &[]), None)
+            assert_eq!(commitment(&db, &items, &[], 0, false), None)
         }
     }
     #[test]
@@ -1155,7 +1173,7 @@ mod tests {
         let bare = analyze(&seed["db"], &d, &p);
         assert_eq!(bare["build"]["core"], d["aram"]["core"]);
         assert_eq!(bare["activeStyle"]["health"]["status"], "unobserved");
-        d["aram"]["coreSets"] = json!([{"ids":[3032,3085,3153],"win":300,"play":500},{"ids":[3118,4005,4628],"win":190,"play":500}]);
+        d["aram"]["coreSets"] = json!([{"ids":[3032,3085,3153],"win":300,"play":500},{"ids":[3118,4628,6696],"win":190,"play":500}]);
         let a = analyze(&seed["db"], &d, &p);
         assert_eq!(style(&a, "ult_haste")["health"]["status"], "weak");
         assert_eq!(a["activeStyle"]["health"]["queue"], 450);

@@ -11,11 +11,16 @@ pub struct LcuCredentials {
 
 impl LcuCredentials {
     pub fn base_url(&self) -> String {
-        format!("{}://127.0.0.1:{}", self.protocol, self.port)
+        format!(
+            "{}://{}:{}",
+            self.protocol,
+            std::net::Ipv4Addr::LOCALHOST,
+            self.port
+        )
     }
 
     pub fn ws_url(&self) -> String {
-        format!("wss://127.0.0.1:{}/", self.port)
+        format!("wss://{}:{}/", std::net::Ipv4Addr::LOCALHOST, self.port)
     }
 
     pub fn auth_header(&self) -> String {

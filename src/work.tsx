@@ -43,7 +43,9 @@ import {
   pct,
   queue,
   rankBench,
-  signed,
+  type TeamComp,
+  type CompFactor,
+  type Decision,
   spellOrder,
   type Champ,
   type Mode,
@@ -332,6 +334,62 @@ export function Hero({
     </section>
   );
 }
+const pp = (value: number) => (value > 0 ? "+" : "") + value.toFixed(1) + "%";
+function Factors({
+  items,
+  compact = false,
+}: {
+  items: CompFactor[];
+  compact?: boolean;
+}) {
+  if (!items.length) return null;
+  return (
+    <div className="factor-list">
+      {items.map(({ label, kind, deltaPp }) => (
+        <span
+          className={kind}
+          key={kind + label}
+          title={label + " · 以五五波為基準的單項影響，百分點不可直接相加"}
+        >
+          {compact ? label.split(" · ")[0] : label} <b>{pp(deltaPp)}</b>
+        </span>
+      ))}
+    </div>
+  );
+}
+function TeamEstimate({ model }: { model: TeamComp }) {
+  const { estimatedWr, naiveAvgWr, compDeltaPp, grade, damageSplit, factors } =
+    model;
+  const ad = Math.round(damageSplit.adPct);
+  return (
+    <div className="team-estimate" aria-live="polite">
+      <div className="row spread">
+        <strong>整隊預估勝率</strong>
+        <div className="row">
+          <b className={"estimate " + (grade === "D" ? "bad" : "accent")}>
+            {pct(estimatedWr)}
+          </b>
+          <span className="grade">{grade}</span>
+        </div>
+      </div>
+      <div className="row spread wrap">
+        <span>
+          個人均勝 {pct(naiveAvgWr)} · 陣容修正{" "}
+          <b className={compDeltaPp < 0 ? "bad" : "ok"}>{pp(compDeltaPp)}</b>
+        </span>
+        <small>模型推算 · 隊友換角即時重算</small>
+      </div>
+      <Factors items={factors} compact />
+      <div className="row spread">
+        <span className="accent">物傷 {ad}%</span>
+        <span className="ap-share">魔傷 {100 - ad}%</span>
+      </div>
+      <div className="damage-track">
+        <div style={{ width: damageSplit.adPct + "%" }} />
+      </div>
+    </div>
+  );
+}
 function Team({ u }: { u: Ready }) {
   const list = [u.game.id, ...(u.game.team ?? [])]
     .map((id) => u.db.champ[id])
@@ -351,15 +409,18 @@ function Team({ u }: { u: Ready }) {
         </h2>
         <small>己方 {list.length}/5</small>
       </div>
+      {u.teamPlan?.teamComp && <TeamEstimate model={u.teamPlan.teamComp} />}
       <div className="row portraits">
         {list.map((c, i) => (
           <Icon data={c} key={i} size={42} />
         ))}
       </div>
       <Radar values={values} />
-      <div className={"diagnosis " + (alerts.length ? "warn" : "ok")}>
-        {alerts.join(" · ") || "傷害及功能分佈均衡"}
-      </div>
+      {!u.teamPlan?.teamComp && (
+        <div className={"diagnosis " + (alerts.length ? "warn" : "ok")}>
+          {alerts.join(" · ") || "傷害及功能分佈均衡"}
+        </div>
+      )}
     </section>
   );
 }
@@ -393,13 +454,19 @@ export function SyncStatus({ u }: { u: Ready }) {
               : "尚未核實裝備配置")}
       </div>
       <div className="row spread">
-        <span className={result?.tab === "ok" ? "ok" : "muted"}>
+        <span
+          className={
+            result?.tab === "ok" || result?.tab === "local" ? "ok" : "muted"
+          }
+        >
           {result?.tab === "ok"
             ? "商店分頁已設為「自訂裝備」Tab 2"
-            : result?.tab ||
-              (!u.config.auto_switch_shop_tab
-                ? "自動切換已關閉"
-                : "尚未確認商店分頁")}
+            : result?.tab === "local"
+              ? "本機商店已設為「裝備配置」Tab 2（進場若開推薦頁，按 Ctrl+Tab）"
+              : result?.tab ||
+                (!u.config.auto_switch_shop_tab
+                  ? "自動切換已關閉"
+                  : "尚未確認商店分頁")}
         </span>
         <button className="link" onClick={() => void u.act("tab")}>
           切換預設分頁
@@ -558,6 +625,18 @@ export function PlaystyleSelector({ u }: { u: Ready }) {
   );
 }
 
+function Decisions({ cards }: { cards?: Decision[] }) {
+  if (!cards?.length) return null;
+  return (
+    <div className="decisions">
+      {cards.slice(0, 3).map((card) => (
+        <div key={card.title} data-kind={card.kind}>
+          <strong>{card.title}</strong> {card.rule}
+        </div>
+      ))}
+    </div>
+  );
+}
 export function BuildPanel({ u, full = false }: { u: Ready; full?: boolean }) {
   const { b, db, config } = u;
   return (
@@ -612,6 +691,7 @@ export function BuildPanel({ u, full = false }: { u: Ready; full?: boolean }) {
             </div>
           </div>
           <Path steps={u.steps.slice(0, full ? 6 : 4)} />
+          <Decisions cards={u.analysis.build.decisions} />
           <div className="row runes">
             <small>符文 · {queue(u.activeMode)}</small>
             {b.runes.selectedPerkIds.slice(0, 6).map((id, i) => (
@@ -668,31 +748,38 @@ function Select({ u }: { u: Ready }) {
                 ? teamPlan.shouldSwap
                   ? "建議交換 · " + u.db.champ[teamPlan.bestId]?.name
                   : "建議保留目前英雄"
-                : "陣容與版本 · 基礎估分"}
+                : "等待整隊勝率推算"}
             </small>
           </div>
           <div className="table bench">
             <div className="thead">
-              <span title="總分及與目前英雄的分差">分數 / 差</span>
+              <span title="模型推算 · 較目前陣容增加至少 1.5 個百分點才建議交換">
+                換後整隊勝率 / 變化
+              </span>
               <span>英雄</span>
-              <span>勝率</span>
+              <span>個人勝率</span>
               <span>陣容與技能聯動</span>
               <span />
             </div>
-            {candidates.map(({ c, reasons, score, ranking }) => (
+            {candidates.map(({ c, reasons, ranking }) => (
               <div
                 key={c.id}
                 className={"bench-row " + (c.id === u.current ? "current" : "")}
               >
                 <div className="bench-score">
-                  <b className="accent">{ranking ? score.toFixed(2) : score}</b>
+                  <b
+                    className="accent"
+                    title={ranking && "模型推算 · " + ranking.projectedGrade}
+                  >
+                    {pct(ranking?.projectedTeamWr)}
+                  </b>
                   {ranking && c.id !== u.current && (
                     <small
                       className={
-                        ranking.deltaVsCurrent > 0 ? "ok mono" : "muted mono"
+                        ranking.teamWrDeltaPp > 0 ? "ok mono" : "muted mono"
                       }
                     >
-                      {signed(ranking.deltaVsCurrent)}
+                      {pp(ranking.teamWrDeltaPp)}
                     </small>
                   )}
                 </div>
@@ -706,7 +793,7 @@ function Select({ u }: { u: Ready }) {
                     <Balance c={c} small />
                   </div>
                 </div>
-                <b>{pct(c[u.activeMode]?.winRate)}</b>
+                <b>{pct(ranking?.individualWr ?? c[u.activeMode]?.winRate)}</b>
                 {ranking ? (
                   <BenchValue row={ranking} best={teamPlan?.bestId === c.id} />
                 ) : (
@@ -806,6 +893,61 @@ export function EnemyPanel({ u }: { u: Ready }) {
     </section>
   );
 }
+function MatchupPanel({ u }: { u: Ready }) {
+  const m = u.teamPlan?.matchup;
+  if (!m) return null;
+  const { game, db } = u;
+  const side = (comp: TeamComp, ids: number[]) => {
+    const { frontline, hardEngage, tankShred } = comp.capabilities;
+    const ad = Math.round(comp.damageSplit.adPct);
+    return (
+      <div className="match-side">
+        <div className="row">
+          {ids.map((id) => (
+            <Icon key={id} square data={db.champ[id]} size={32} />
+          ))}
+        </div>
+        <span>
+          AD {ad}% / AP {100 - ad}% · 前排 {frontline} · 開戰 {hardEngage} ·
+          切坦 {tankShred} · 等級 {comp.grade}
+        </span>
+      </div>
+    );
+  };
+  return (
+    <section className="matchup">
+      <div className="row spread wrap">
+        <h2>
+          <Swords />
+          雙方陣容勝率對比
+        </h2>
+        <small>
+          模型推算 · 依版本勝率、陣容結構、412 組連招與雙方克制計算
+        </small>
+      </div>
+      <div className="row spread matchup-odds">
+        <strong>
+          我方 <b>{m.allyWinPct.toFixed(1)}%</b>
+        </strong>
+        <strong>
+          <b>{m.enemyWinPct.toFixed(1)}%</b> 敵方
+        </strong>
+      </div>
+      <div className="match-track">
+        <div style={{ width: m.allyWinPct + "%" }} />
+      </div>
+      <div className="match-teams">
+        {side(m.allyComp, [game.id, ...(game.team ?? [])])}
+        {side(m.enemyComp, game.enemies?.map((e) => e.id) ?? [])}
+      </div>
+      <Factors items={m.matchupFactors} />
+      <div className="opening">
+        <strong>開局打法提示</strong>
+        {m.gameplan}
+      </div>
+    </section>
+  );
+}
 function Live({ u }: { u: Ready }) {
   const { db, game, shopPayload: d, analysis: a } = u;
   return (
@@ -815,17 +957,20 @@ function Live({ u }: { u: Ready }) {
           <Icon data={db.champ[game.id]} size={50} />
           <div>
             <small>
-              {modeName(game.mode)}　·　LV {game.level}
+              {modeName(game.mode)}　·　
+              {game.loading ? "對戰載入中" : "LV " + game.level}
             </small>
             <h2>{db.champ[game.id]?.name}</h2>
           </div>
         </div>
         {game.mode === "mayhem" && <Picks u={u} />}
         <div className="row wrap">
-          <span className="row accent mono">
-            <Coins />
-            {num(game.gold)} G
-          </span>
+          {!game.loading && (
+            <span className="row accent mono">
+              <Coins />
+              {num(game.gold)} G
+            </span>
+          )}
           <button onClick={() => u.setShop(!u.shop)}>
             {u.shop ? <Check /> : <ShoppingBag />}商店浮窗
           </button>
@@ -842,6 +987,7 @@ function Live({ u }: { u: Ready }) {
           )}
         </div>
       </section>
+      <MatchupPanel u={u} />
       <EnemyPanel u={u} />
       {game.mode === "mayhem" && (
         <section className="offers">
@@ -918,6 +1064,7 @@ function Live({ u }: { u: Ready }) {
             {game.mode === "mayhem" ? "（選卡後按 Alt+1–4 記錄以連動）" : ""}
           </small>
           <Path steps={u.steps.slice(0, 6)} live />
+          <Decisions cards={a.build.decisions} />
           <div className="pills">
             {a.build.notes.map((t) => (
               <span key={t} className="accent">

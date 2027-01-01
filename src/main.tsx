@@ -105,13 +105,13 @@ function Desktop() {
                   className={u.game.phase === "select" ? "selected" : ""}
                   onClick={() => void u.enter("select")}
                 >
-                  選角與換角
+                  模擬選角
                 </button>
                 <button
                   className={u.game.phase === "live" ? "selected" : ""}
                   onClick={() => void u.enter("live")}
                 >
-                  局內選卡
+                  模擬海克斯
                 </button>
               </div>
             </div>

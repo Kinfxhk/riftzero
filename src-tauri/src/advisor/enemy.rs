@@ -6,6 +6,10 @@ use serde::Serialize;
 #[serde(rename_all = "camelCase")]
 pub(super) struct Analysis {
     pub ap_pct: Option<u64>,
+    pub large_count: usize,
+    pub small_count: usize,
+    #[serde(skip)]
+    pub high_pen: bool,
     pub tank_count: usize,
     pub hp_stackers: usize,
     pub armor_stackers: usize,
@@ -38,6 +42,11 @@ impl Analysis {
             let c = &db["champ"][id.to_string()];
             let tags = s(&c["tags"]);
             let mut hp = false;
+            let mut large = [
+                3, 6, 12, 14, 31, 33, 36, 48, 50, 53, 54, 57, 58, 72, 75, 77, 79, 82, 89, 106, 111,
+                113, 120, 122, 136, 154, 201, 223, 266, 420, 516, 526, 875, 897,
+            ]
+            .contains(&id);
             let (mut armor, mut mr) = (0., 0.);
             let healers = [
                 8, 10, 11, 16, 19, 23, 25, 36, 37, 40, 44, 50, 57, 60, 75, 76, 114, 122, 141, 147,
@@ -55,6 +64,8 @@ impl Analysis {
             let (mut ap, mut ad) = (0., 0.);
             for item in ids(&e["owned"]) {
                 let row = &db["item"][item.to_string()];
+                large |= item == 3084;
+                out.high_pen |= matches!(item, 3036 | 3033 | 3135 | 3137 | 6694 | 3071);
                 hp |= matches!(item, 3084 | 3083 | 2502 | 3119 | 3121 | 3068 | 6664);
                 heal |= matches!(
                     item,
@@ -71,6 +82,15 @@ impl Analysis {
                 ap += f(&row["ap"]) / 75.;
                 ad += f(&row["ad"]) / 50.;
             }
+            out.large_count += usize::from(large);
+            out.small_count += usize::from(
+                !large
+                    && [
+                        1, 17, 18, 32, 42, 45, 68, 74, 78, 85, 105, 115, 117, 142, 150, 240, 350,
+                        711, 901, 902,
+                    ]
+                    .contains(&id),
+            );
             out.hp_stackers += usize::from(hp);
             out.armor_stackers += usize::from(armor >= 40.);
             out.mr_stackers += usize::from(mr >= 40.);
@@ -98,6 +118,7 @@ impl Analysis {
         if total > 0. {
             out.ap_pct = Some((100. * magic_weight / total).round() as u64)
         }
+        out.large_count += 2 * usize::from(flags["giant"] == true);
         out.hp_stackers += usize::from(flags["giant"] == true);
         out.heal_count += usize::from(out.heal);
         out.shield_count += usize::from(out.shield);

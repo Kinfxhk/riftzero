@@ -34,7 +34,12 @@ pub(super) fn item_crit(db: &V, id: u64) -> f64 {
     // Yun Tal's stacked crit is missing from Data Dragon's flat stats.
     db["item"][id.to_string()]["crit"]
         .as_f64()
-        .unwrap_or(if id == 3032 { 0.25 } else { 0. })
+        .filter(|v| *v > 0.)
+        .unwrap_or(if matches!(id, 3032 | 123430) {
+            0.25
+        } else {
+            0.
+        })
 }
 fn attack_speed(row: &V) -> bool {
     f(&row["as"]) > 0. || list(&row["tags"]).iter().any(|x| x == "AttackSpeed")
@@ -255,15 +260,23 @@ impl Queue {
         // Windspeaker. Keep the legacy AP order without granting 1095 crit.
         if style.ap() && (has("jeweledgauntlet") || mana && c.picks.iter().any(|a| a["id"] == 1095))
         {
-            self.schedule(2, 2, &[4645, 3089]);
-            self.notes.push(
+            if has("jeweledgauntlet") && has("adapt") {
+                // Math-verified (Patch 16.24): ADAPt converts IE's 75 AD into +143.75 AP,
+                // adds +31.5% spell crit and raises spell crit 145% -> 175% (beating Deathcap at 200-650 AP).
+                self.schedule(2, 2, &[3031, 3089]);
+                self.notes
+                    .push("物攻→魔攻＋寶石手套 · 無盡直轉 144 AP 且技暴 175%".into());
+            } else {
+                self.schedule(2, 2, &[4645, 3089]);
                 if has("jeweledgauntlet") {
-                    "寶石手套 · 黯影後補死帽"
+                    // Late slot 4-5 capstone once prior AP > ~550 (IE's +25% crit & 175% mult turn positive).
+                    self.schedule(4, 3, &[3031]);
+                    self.notes
+                        .push("寶石手套 · 先黯影與死帽，第4–5件補無盡技暴 175%".into());
                 } else {
-                    "魔力裝後補黯影與死帽"
+                    self.notes.push("魔力裝後補黯影與死帽".into());
                 }
-                .into(),
-            );
+            }
         }
         if has("apexinventor") {
             let (start, items): (_, &[_]) = match style {
@@ -281,10 +294,10 @@ impl Queue {
         if style.ap() && has("adapt") {
             if mana && c.active.conversion && !role(c.champ, "mage") {
                 self.schedule(1, 2, &[3004, 3161, 3089])
-            } else {
+            } else if !has("jeweledgauntlet") {
                 self.schedule(3, 2, &[3089, 3161])
             }
-            self.notes.push("靈活轉換 · 物攻轉魔攻".into());
+            self.notes.push("靈活轉換（物攻→魔攻 · AD轉AP）".into());
         }
         if style.physical() && has("escapade") {
             if style == Onhit
@@ -294,7 +307,8 @@ impl Queue {
                 self.schedule(1, 2, &[3115]);
             }
             self.schedule(3, 2, &[3157]);
-            self.notes.push("轉換惡作劇 · 魔攻轉物攻".into());
+            self.notes
+                .push("轉換惡作劇（魔攻→物攻 · AP清零轉AD）".into());
         }
         if style == Crit && c.used >= 0.5 && base.contains(&3031) {
             self.schedule(1, 2, &[3031]);
@@ -365,8 +379,13 @@ pub(super) fn build_plan(c: &Context) -> V {
     }
     if recipe.is_none() {
         for i in buy_ids(&b["core"]).into_iter().chain(buy_ids(&b["late"])) {
-            let group =
-                champion_item_style(i, &c.db["item"][i.to_string()], pure_marksman(c.champ));
+            let group = champion_item_style(
+                i,
+                &c.db["item"][i.to_string()],
+                pure_marksman(c.champ),
+                n(&c.champ["id"]),
+                c.mayhem,
+            );
             if group == Some(style)
                 || style.ap() && group.is_some_and(StyleId::ap)
                 || matches!(style, Crit | Onhit) && matches!(group, Some(Crit | Onhit))
@@ -404,7 +423,13 @@ pub(super) fn build_plan(c: &Context) -> V {
     if route.is_none() {
         for row in list(&c.det["items"]) {
             let id = buy_id(n(&row["id"]));
-            let class = item_style(id, &c.db["item"][id.to_string()]);
+            let class = champion_item_style(
+                id,
+                &c.db["item"][id.to_string()],
+                pure_marksman(c.champ),
+                n(&c.champ["id"]),
+                c.mayhem,
+            );
             if class == Some(style) || style.ap() && class.is_some_and(StyleId::ap) {
                 base.push(id);
             }
@@ -426,6 +451,17 @@ pub(super) fn build_plan(c: &Context) -> V {
     }
     let mut boots = route.map_or_else(|| style.boots().to_vec(), |r| r.boots.clone());
     let mut q = Queue::default();
+    if c.mayhem && style == Crit && matches!(n(&c.champ["id"]), 157 | 777) {
+        let observed =
+            |id| base.contains(&id) || list(&c.det["items"]).iter().any(|r| n(&r["id"]) == id);
+        if observed(123430) && health::legal(c.db, 123430) && complete(c.db, 123430) {
+            let prefix = [3153, 123430, 6333, 3031]
+                .into_iter()
+                .filter(|i| observed(*i))
+                .collect::<Vec<_>>();
+            base.splice(..0, prefix);
+        }
+    }
     let completed = c.owned.iter().filter(|i| complete(c.db, **i)).count();
     q.upgrades(c, style, &base, completed);
     q.counters(c, style, &mut boots);
@@ -440,7 +476,8 @@ pub(super) fn build_plan(c: &Context) -> V {
     let stack_mana = has("overflow") || has("mindtomatter");
     let no_ult = has("backtobasics");
     let legal = |id| {
-        health::legal(c.db, id)
+        id != 3041
+            && health::legal(c.db, id)
             && !(no_ult && matches!(id, 3118 | 6696))
             && (mana || !matches!(id, 3004 | 3003 | 3119 | 3110 | 6657 | 6655 | 2503 | 3118))
             && !(id == 3036 && c.enemy.healing())
@@ -525,7 +562,13 @@ pub(super) fn build_plan(c: &Context) -> V {
             }
             match timing(id) {
                 ApCapstone => slot >= 3 || slot == 2 && has("quest_woogletswitchcap"),
-                CritCapstone => used >= 0.5 || slot >= 2 && crit_ready,
+                CritCapstone => {
+                    used >= 0.5
+                        || slot >= 2 && crit_ready
+                        || style.ap()
+                            && has("jeweledgauntlet")
+                            && (has("adapt") && slot >= 2 || slot >= 4)
+                }
                 PercentPen => {
                     slot >= if c.enemy.fragile() && !(id == 3033 && c.enemy.healing()) {
                         4
@@ -578,6 +621,10 @@ pub(super) fn build_plan(c: &Context) -> V {
         path.push(id);
         slot += 1;
     }
+    if c.mayhem && style == Crit && matches!(n(&c.champ["id"]), 157 | 777) && path.contains(&123430)
+    {
+        q.notes.push("海克斯雙倍暴擊 · 殞落之祭高頻洗盾".into());
+    }
     let (core, late) = path.split_at(path.len().min(3));
     let mut counter = match style {
         Tank => vec![3075, 3110, 3065, 4401],
@@ -602,5 +649,103 @@ pub(super) fn build_plan(c: &Context) -> V {
         .collect::<Vec<_>>();
     json!({"starter":starter,"skills":recipe.map_or_else(||b["skills"].clone(),|r|json!(r.skills)),
         "runes":recipe.map_or(&b["runes"],|r|&r.runes),"core":core,"late":late,"path":path,"boots":boots,"counter":counter,
-        "notes":q.notes,"recommendations":q.recommendations,"crit":c.used,"capped":c.as_capped})
+        "decisions":decisions(c,style,&path),"notes":q.notes,"recommendations":q.recommendations,"crit":c.used,"capped":c.as_capped})
+}
+
+#[derive(serde::Serialize)]
+struct Decision {
+    kind: &'static str,
+    title: &'static str,
+    rule: &'static str,
+}
+fn decisions(c: &Context, style: StyleId, path: &[u64]) -> Vec<Decision> {
+    let has = |items: &[u64]| items.iter().any(|id| path.contains(id));
+    let has_aug = |target: &str| c.picks.iter().any(|a| key(a) == target);
+    let mut cards = Vec::with_capacity(3);
+    let mut add = |kind, title, rule| {
+        if cards.len() < 3 {
+            cards.push(Decision { kind, title, rule });
+        }
+    };
+    if style.ap() && has_aug("adapt") && has_aug("jeweledgauntlet") {
+        add(
+            "breakpoint",
+            "物攻→魔攻＋寶石手套",
+            "無盡可轉 144 AP 兼技暴 175%，200–650 AP 區間甚至勝過死帽，第 2–3 件即成神裝",
+        );
+    } else if style.ap() && has_aug("adapt") {
+        add(
+            "bias",
+            "靈活轉換（物攻→魔攻）",
+            "無寶石手套時勿出無盡（暴擊浪費），優先魔劍（167 AP）／死帽／精進之矛",
+        );
+    } else if style.ap() && has_aug("jeweledgauntlet") {
+        add(
+            "breakpoint",
+            "寶石手套與無盡時機",
+            "前 3 件必先法力／黯影／死帽；第 4–5 件（AP >550）補無盡技暴 175% 效益轉正",
+        );
+    } else if has_aug("escapade") {
+        add(
+            "breakpoint",
+            "轉換惡作劇（魔攻→物攻）",
+            "AP 會清零轉為 AD；純 AP 法師慎選，轉普攻暴擊或混傷流時無盡增傷逾 31%",
+        );
+    }
+    if has(&[3084]) {
+        add(
+            "queue",
+            "心之鋼模式倍率",
+            if c.mayhem {
+                "海克斯 2400 疊層轉換 10%（經典僅 5%），搭鋼化任務收益翻倍"
+            } else {
+                "經典 450 疊層轉換僅 5% 且無雙防，逆風或對面多百分比傷慎首出"
+            },
+        );
+    }
+    if c.enemy.healing() || has(&[3165, 6609, 3075, 3033]) {
+        add(
+            "antiheal",
+            "重創節奏",
+            "800G 重創小件已具完整 40% 減療，前期先卡散件保核心裝，後期再合大件",
+        );
+    }
+    if matches!(style, Tank | Bruiser)
+        && (c.enemy.high_pen || c.enemy.ap_pct.is_some_and(|p| p <= 30 || p >= 70))
+    {
+        add(
+            "breakpoint",
+            "血抗配比",
+            "雙防無 200 遞減上限；對面出 35% 穿透時提高生命值預算比例效益最佳",
+        );
+    }
+    if has(&[6676, 3036, 3033]) {
+        add(
+            "breakpoint",
+            "收集者 vs 穿透",
+            "Lv11 +500血：護甲 >64 選多明尼克（吃不到斬殺線 >41 即勝收集者）；高回復改致死宣告",
+        );
+    }
+    if has(&[3089, 3135, 3137]) {
+        add(
+            "breakpoint",
+            "死帽 vs 虛空杖",
+            "前置 100 AP：目標魔抗 >90 虛空杖反超死帽；對手多魔防時先穿後帽",
+        );
+    }
+    if has(&[4645, 4646]) {
+        add(
+            "breakpoint",
+            "黯影 vs 雷霆",
+            "目標低於 40% 血黯影之炎領先；最大生命 >2,165 時雷霆風暴單套難觸發",
+        );
+    }
+    if has(&[6697, 126697, 6676]) {
+        add(
+            "bias",
+            "順風偏誤提醒",
+            "狂妄／收集者原始勝率含「贏先買」倖存偏誤，逆風或對面多前排優先穿透／核心",
+        );
+    }
+    cards
 }

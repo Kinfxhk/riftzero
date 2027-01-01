@@ -149,7 +149,7 @@ export function useRift() {
       : game.mode;
   // Team planning is independent of the hero detail, shop and augment requests.
   // Repeated live frames with changing gold/time share the same roster key.
-  const roster = teamRequest(game, activeMode);
+  const roster = teamRequest(game, game.mode);
   const [planned, setPlanned] = useState<{
     key: string;
     result: TeamPlan;
@@ -162,18 +162,15 @@ export function useRift() {
   useEffect(() => {
     if (!db || !roster) return;
     let valid = true;
-    const timer = window.setTimeout(() => {
-      void invoke<TeamPlan>("team_plan", { p: JSON.parse(roster) })
-        .then((result) => {
-          if (valid) setPlanned({ key: roster, result, db });
-        })
-        .catch((e) => {
-          if (valid) log("無法計算隊伍聯動 · " + String(e), false);
-        });
-    }, 120);
+    void invoke<TeamPlan>("team_plan", { p: JSON.parse(roster) })
+      .then((result) => {
+        if (valid) setPlanned({ key: roster, result, db });
+      })
+      .catch((e) => {
+        if (valid) log("無法計算隊伍聯動 · " + String(e), false);
+      });
     return () => {
       valid = false;
-      window.clearTimeout(timer);
     };
   }, [db, roster]);
   const linked =
@@ -225,7 +222,7 @@ export function useRift() {
       ...r,
     }));
     const problems = [r.error, r.tab, r.spells, r.runes].filter(
-      (x) => x && x !== "ok",
+      (x) => x && x !== "ok" && x !== "local",
     );
     log(
       problems.length
@@ -406,6 +403,7 @@ export function useRift() {
   useEffect(() => {
     if (
       game.phase !== "live" ||
+      game.loading ||
       demo ||
       game.mode !== "mayhem" ||
       !config?.watch ||
@@ -416,7 +414,14 @@ export function useRift() {
       void invoke("scan", { light: true });
     }, 1500);
     return () => clearInterval(t);
-  }, [game.phase, !!demo, game.mode, config?.watch, picked.length]);
+  }, [
+    game.phase,
+    game.loading,
+    !!demo,
+    game.mode,
+    config?.watch,
+    picked.length,
+  ]);
   const {
     scope,
     style: selectedStyle,
@@ -536,7 +541,7 @@ export function useRift() {
   } else if (game.phase !== "live" || (live && evaluated === signature)) {
     lastShop.current = null;
   }
-  const visible = game.phase === "live" && (!demo || preview);
+  const visible = game.phase === "live" && !game.loading && (!demo || preview);
   const hudCards =
     visible &&
     live &&
@@ -579,6 +584,7 @@ export function useRift() {
     (!lab || linked || game.phase === "select");
   const readyToSync = !!(
     inMatch &&
+    !game.loading &&
     !demo &&
     config?.auto_sync &&
     frame.connected &&
@@ -667,6 +673,8 @@ export function useRift() {
     try {
       if (demo) {
         if (cmd === "swap") {
+          if (demo.phase !== "select" || !demo.bench?.includes(id))
+            return false;
           setDemo({
             ...demo,
             id,

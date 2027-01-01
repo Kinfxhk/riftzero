@@ -26,7 +26,7 @@ Project root: `riftzero-v2/`
   2. `overlay-augment`: Transparent, frameless, always-on-top, click-through (`ignoreCursorEvents = true` / `WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST | WS_EX_NOACTIVATE`) card-aligned floating overlay positioned directly above the 3 (or 4!) in-game Hextech Augment cards on the LoL monitor!
   3. `overlay-shop`: Compact, transparent, click-through floating **Live Shop & Build Companion HUD** (toggleable via `Alt+B`, auto-shown during active ARAM matches if enabled) showing your adapted build path, owned-item checkmarks, live `currentGold` "可購買" highlight, augment pivot notes, and enemy AP/AD/Heal threat cues.
 - **Compliance & Safety**:
-  - **100% Riot-compliant**: Zero memory reading, zero DLL injection, zero input automation/macros. Strictly LCU REST/WebSocket (`127.0.0.1:{port}`), Live Client Data (`127.0.0.1:2999`), and local read-only screen capture via Windows WinRT OCR (`Windows.Media.Ocr`).
+  - **100% Riot-compliant**: Zero memory reading, zero DLL injection, zero input automation/macros. Strictly LCU REST/WebSocket (`{loopback}:{port}`), Live Client Data (`{loopback}:2999`), and local read-only screen capture via Windows WinRT OCR (`Windows.Media.Ocr`).
   - **Exclude from Capture**: Call `SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE)` on EVERY RiftZero window on Windows (Win10 2004+) so OCR **never** reads RiftZero's own HUD!
   - **Zero Data Loss**:
     - Never wipe user custom Item Sets on LCU `GET` failure; strip ONLY `riftzero-*` / `[RiftZero]` sets.
@@ -152,9 +152,9 @@ THIS IS A TOP PRIORITY REQUIREMENT. Implement a rock-solid **3-Layer Shop Sync E
      - Show an explicit status indicator in the Shop Sync Card:
        - `商店分頁：已自動設為「自訂裝備 (Tab 2)」` (green badge) or clear fallback hint if game settings couldn't be patched.
 
-3. **Layer 3 — Real-Time In-Game Floating Shop & Augment-Pivot Companion (`overlay-shop`, `127.0.0.1:2999`)**:
+3. **Layer 3 — Real-Time In-Game Floating Shop & Augment-Pivot Companion (`overlay-shop`, `{loopback}:2999`)**:
    - Because Riot's game engine loads LCU Item Sets once at match load, mid-game Hextech Augments (`ADAPt`, `escAPADe`, `Jeweled Gauntlet`, `Heartsteel Quest`, `Crit Overflow`, `Apex Inventor`, `Dual Wield`) can dramatically change what you should buy next!
-   - During live matches, poll Live Client Data `https://127.0.0.1:2999/liveclientdata/allgamedata` (every 1.5s, ONLY validating live when `activePlayer.riotId` or `summonerName` is non-empty so replays/spectate never falsely trigger!).
+   - During live matches, poll Live Client Data `https://{loopback}:2999/liveclientdata/allgamedata` (every 1.5s, ONLY validating live when `activePlayer.riotId` or `summonerName` is non-empty so replays/spectate never falsely trigger!).
    - The **Live Build Adapter** dynamically re-ranks your `第1件 → 第2件 → 第3件 → 第4件+` based on:
      - Picked Hextech Augments (using real `kiwi.bin` DataValues — fixing v1's DoubleTap crit bug, Zealot AP crit scaling, Yasuo/Yone 2× crit, Tryndamere Fury crit, AS 2.5 cap, and late-item core-fill bug!)
      - Already-owned items (crossed off / green check!)

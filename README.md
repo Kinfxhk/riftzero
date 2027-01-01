@@ -2,14 +2,14 @@
 
 > **《英雄聯盟》Windows x64 極地大亂鬥（ARAM 450）＆ 海克斯大亂鬥（ARAM: Mayhem 2400 / KIWI）實戰助手**
 >
-> 依版本表現推薦流派、按英雄與模式釘選個人預設、自動切換遊戲內商店分頁、81 套 Wiki 覆核冷門黑科技流派、412 組量化隊伍技能連招與時間軸、本機 WinRT OCR 海克斯選卡推演，以及針對 720p～4K 精調的零遮擋 Hextech 浮窗。
+> 即時推算選角換人後的整隊勝率，載入時比較雙方 5v5 陣容，依版本表現推薦流派、按英雄與模式釘選個人預設、自動切換遊戲內商店分頁、81 套 Wiki 覆核冷門黑科技流派、412 組量化隊伍技能連招與時間軸、本機 WinRT OCR 海克斯選卡推演，以及針對 720p～4K 精調的零遮擋 Hextech 浮窗。
 
-[![Latest Release](https://img.shields.io/github/v/release/Kinfxhk/riftzero?label=Release&color=c8aa6e&style=flat-square)](https://github.com/Kinfxhk/riftzero/releases/tag/v2.6.0)
+[![Latest Release](https://img.shields.io/github/v/release/Kinfxhk/riftzero?label=Release&color=c8aa6e&style=flat-square)](https://github.com/Kinfxhk/riftzero/releases/tag/v2.7.0)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0ac8b9?style=flat-square)](#快速安裝指南)
 [![Modes](https://img.shields.io/badge/Modes-ARAM%20450%20%7C%20Mayhem%202400-1e282d?style=flat-square)](#核心特色)
 [![Stack](https://img.shields.io/badge/Stack-Tauri%202%20%C2%B7%20Rust%20%C2%B7%20React%2019-785a28?style=flat-square)](#從原始碼建置)
 
-**立即下載最新版本**：前往 [GitHub Releases (`v2.6.0`)](https://github.com/Kinfxhk/riftzero/releases/tag/v2.6.0) 取得 Windows 安裝檔或免安裝可攜版。
+**立即下載最新版本**：前往 [GitHub Releases (`v2.7.0`)](https://github.com/Kinfxhk/riftzero/releases/tag/v2.7.0) 取得 Windows 安裝檔或免安裝可攜版。
 
 ---
 
@@ -22,6 +22,8 @@
 - **按購裝次序調整**。主流與 81 套黑科技共用規劃。按已完成裝備安排首件、第二件及後期裝，支援 14 張升級與任務卡。水滴進化前後視作同一件，已有散件只抵扣一次。
 - **局內針對**。依敵方等級、戰績與裝備估算傷害比例。看到敵方海克斯後，可在對戰頁標記巨人、吸血、厚盾與雙防。浮窗會調整切坦、重傷、破盾及防裝次序。選卡後按 `Alt+1–4` 記錄，查看下一件建議。
 - **版本與更新**。預設啟動時檢查 GitHub 正式版，快取 24 小時，沒有遊戲資料上傳。可在設定停用或手動檢查。主視窗可稍後提醒或略過版本，局內只在死亡、商店展開且沒有選卡時顯示一行提示。
+- **購裝取捨**在桌面出裝路線下方列出最多三項建議，涵蓋穿透、爆發門檻、重創時機、順風偏誤與心之鋼模式倍率。經典疊層轉換為 5%，海克斯為 10%。
+- **模式修正**依目標體型評估巨人殺手。海克斯的犽宿、犽凝可在殞落王者之劍後買殞落之祭，雙倍暴擊計入 50%。艾希 W 已不觸發帝王命令。海克斯排除虛弱，兩種模式均排除梅賈的竊魂卷。
 
 ### 2. 81 套 Wiki 覆核冷門／黑科技流派（71 位英雄 · 7 大分類）
 - **雙模式全面支援（ARAM 450 + 海克斯大亂鬥 2400）**：於 **「英雄榜 → 黑科技總覽」** 可按七種分類或本版表現篩選。只會按需載入可見英雄的資料，點選即可預覽出裝、符文與主點順序。查看本場英雄時，按 **「套用至本場」** 才會切換對戰流派。
@@ -29,7 +31,7 @@
 
 | 分類 | 代表流派舉例（全數經 DDragon `16.24` ＆ Riot Wiki 實時覆核） |
 | --- | --- |
-| **大招冷卻 (`ult_cdr`)** | **艾希「主R大招流」**（保留 `惡意 + 帝王命令 + 視界專注 + 公理弧刃` 混搭出裝與 `奧術彗星 + 公理奧術大師 + 終焉獵人`）、剛普朗克 AP 全圖核彈、卡爾瑟斯、夜曲、好運姐公理流 |
+| **大招冷卻 (`ult_cdr`)** | **艾希「主R大招流」**（保留 `惡意 + 視界專注 + 公理弧刃` 混搭出裝與 `奧術彗星 + 公理奧術大師 + 終焉獵人`）、剛普朗克 AP 全圖核彈、卡爾瑟斯、夜曲、好運姐公理流 |
 | **AD 轉 AP (`ad_to_ap`)** | **路西恩 AP W 消耗**、**圖奇 AP E 毒爆**（保留 `納什之牙` 首核心）、**法洛士 AP 枯萎秒坦**、好運姐 AP E 灼燒、凱莎 AP W 狙擊、寇格魔、伊澤瑞爾、婕莉穿牆雷射、納瑟斯 AP E 圈、嘉文四世 AP E 旗、雷葛爾雙 W 核彈、賈克斯、趙信、希瓦娜、薩科、烏迪爾、弗力貝爾、伊瑞莉雅、沃維克等 |
 | **坦轉 AP (`tank_to_ap`)** | 墨菲特、茂凱、布里茨、阿姆姆、納帝魯斯、努努、亞歷斯塔、科加斯、札克、古拉格斯、貪啃奇、加里歐、史瓦妮、瑟雷西 |
 | **心之鋼坦 (`heartsteel_tank`)** | 飛斯、阿卡莉、卡特蓮娜特效坦、黛安娜、艾克冰拳坦、維迦純坦法師、斯溫、泰達米爾、巴德、嘉文、李星 |
@@ -50,10 +52,12 @@
 | 自由探索 | 直接展開所有流派 | 可依海克斯或陣容轉入娛樂玩法 |
 | 嚴謹上分 | 收起偏弱、娛樂玩法，保留本場已選或已投入的路線 | 只自動推薦有足夠證據的流派 |
 
-### 3. 412 組量化隊伍技能連招 ＆ 板凳換角最優解
+### 3. 整隊勝率、5v5 對比與 412 組技能連招
 - **精確出招次序與時間差**：選角與對戰即時計算最多四步的團隊連招時間軸（以進場或命中為 `T+0.00s`，負值代表提前掛球／預埋陷阱），並以 **122/122 Riot Wiki 實時技能模板** 核對施法時間、彈道與控制秒數。
 - **控場區間聯集不重複計算**：重疊控制只計聯集（例如墨菲特 R 1.50s + 奧莉安娜 R + 犽宿 R 1.00s 預留 0.15s 安全緩衝，精算為 2.35s 淨控場），並標出 **5 大反配合防雷**（如巴德 R 令爆發落空、雷娜塔 W 與極靈 R 復活衝突、貪啃奇無法吞引導中大招等）。
-- **板凳換角量化評分**：把候選區每位英雄代入同隊友重算「英雄強度 + 陣容傷害／前排補缺 + 解鎖連招加分 − 反配合扣分」，明確顯示分數差額與推薦原因（僅提示，不自動換角）。
+- **整隊預估勝率**依模式將個人勝率按樣本數向 50% 收縮，再以對數勝算合併 173 位英雄的傷害比重、12 項能力、技能連招和反配合。整隊修正是模型估計與收縮後個人平均的差距。單項影響以五五波為基準，不能直接加總。
+- **候選區分析**按換後整隊勝率排序。最佳候選比原陣容高至少 1.5 個百分點才建議交換。試用「模擬選角」時，按「交換」即可比較五射手與補前排後的預估勝率。
+- **載入與對戰**在確認十位英雄後顯示雙方機率、傷害比例、開戰與切坦能力和開局建議。兩方勝率合計 100%。模型推算只反映陣容，未計玩家操作、經濟或即時戰況，亦未以獨立對局樣本驗證預測準確度。
 
 ### 4. 海克斯大亂鬥三卡／四卡本機 OCR ＆ 選後路線推演
 - **純本機 WinRT OCR**：無須上傳截圖或額外模型，自動偵測或按 `F8` 辨識三選一／四選一海克斯卡（支援繁體中文、簡體中文、英文多語別名）。
@@ -87,10 +91,10 @@
 - **遊戲視窗設定**：請在《英雄聯盟》局內設定 → 影像 → 視窗模式選用 **「無邊框視窗 (Borderless)」**（獨佔全螢幕無法顯示置頂透明浮窗及擷取畫面）
 
 ### 方式 A：安裝版（推薦）
-1. 前往 [Releases 最新版本](https://github.com/Kinfxhk/riftzero/releases/tag/v2.6.0) 下載 **`RiftZero_2.6.0_x64-setup.exe`**。
+1. 前往 [Releases 最新版本](https://github.com/Kinfxhk/riftzero/releases/tag/v2.7.0) 下載 **`RiftZero_2.7.0_x64-setup.exe`**。
 2. （建議）下載同頁的 `SHA256SUMS.txt`，於 PowerShell 核對雜湊值：
    ```powershell
-   Get-FileHash .\RiftZero_2.6.0_x64-setup.exe -Algorithm SHA256
+   Get-FileHash .\RiftZero_2.7.0_x64-setup.exe -Algorithm SHA256
    ```
 3. 執行安裝程式即可自動建立桌面與開始功能表捷徑（安裝於目前使用者目錄 `%LOCALAPPDATA%\RiftZero`，無需系統管理員權限）。
 
@@ -98,8 +102,8 @@
 > 目前發佈檔尚未購買商業程式碼簽署憑證。若 Windows Defender SmartScreen 顯示「Windows 已保護您的電腦」，確認檔案來自本倉庫 Releases 且 SHA-256 吻合後，點選 **「其他資訊」 → 「仍要執行」** 即可繼續安裝。
 
 ### 方式 B：可攜免安裝版（Portable ZIP）
-1. 前往 [Releases 最新版本](https://github.com/Kinfxhk/riftzero/releases/tag/v2.6.0) 下載 **`RiftZero-v2.6.0-Windows-x64.zip`**。
-2. 解壓縮至任意資料夾（例如 `D:\Tools\RiftZero`），直接執行 `riftzero.exe`。
+1. 前往 [Releases 最新版本](https://github.com/Kinfxhk/riftzero/releases/tag/v2.7.0) 下載 **`RiftZero-v2.7.0-Windows-x64.zip`**。
+2. 解壓縮至任意資料夾，直接執行 `riftzero.exe`。
 
 ### 前置設定（首次使用只需做一次）
 1. **安裝繁體中文 OCR 語言包（僅海克斯大亂鬥自動辨識需要）**：
@@ -146,7 +150,7 @@
   - [League Wiki](https://wiki.leagueoflegends.com/en-us/Module:ChampionData/data?action=raw)：ARAM 平衡修正與 200+ 技能模板數值覆核（[spells.json](src-tauri/src/combos/spells.json)、[offmeta.json](src-tauri/src/advisor/offmeta.json)）。
 - **離線快照**：內附 16.24.6 本機快照（173 位英雄、244 張 KIWI 卡、16 份英雄詳情與 81 套黑科技配置），無網路或首次開啟仍可正常運作。
 - **零侵入安全原則**：
-  - 僅使用本機 LCU REST / WebSocket（固定 `127.0.0.1` 並以公開 Riot 根憑證驗證 TLS）、Live Client (`127.0.0.1:2999`) 與本機 Windows WinRT OCR。
+  - 僅使用本機 LCU REST / WebSocket（限回環介面 並以公開 Riot 根憑證驗證 TLS）、Live Client（本機連接埠 2999） 與本機 Windows WinRT OCR。
   - **絕不**讀取遊戲記憶體、**絕不**注入 DLL、**絕不**模擬鍵鼠巨集、**絕不**上傳或保存任何遊戲截圖。
 - **Riot Games 政策聲明**：
   - 依 [Riot 開發者政策](https://developer.riotgames.com/docs/lol#use-cases-for-production-keys)，介面不直接展示海克斯增幅裝置勝率，改以綜合契合度評分、排名與樣本量呈現。
@@ -179,6 +183,6 @@ pnpm tauri dev
 export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
 export PATH="$(brew --prefix lld)/bin:$(brew --prefix llvm)/bin:$(brew --prefix rustup)/bin:$(brew --prefix)/bin:$HOME/.cargo/bin:$PATH"
 RUSTFLAGS="-C target-feature=+crt-static --remap-path-prefix=$HOME=./build --remap-path-prefix=$PWD=./source" \
-  XWIN_ACCEPT_LICENSE=yes pnpm tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc
+  XWIN_ACCEPT_LICENSE=yes pnpm tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis
 sh scripts/package-windows.sh
 ```

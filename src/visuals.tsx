@@ -220,7 +220,9 @@ export function BenchValue({
         </summary>
         <div className="bench-details">
           <span>
-            基礎 {signed(d.base)}　陣容 {signed(d.comp)}　聯動 {signed(d.combo)}
+            評分 {row.totalScore.toFixed(2)}（{signed(row.deltaVsCurrent)}
+            ）　基礎 {signed(d.base)}　陣容 {signed(d.comp)}　聯動{" "}
+            {signed(d.combo)}
             　防雷 {signed(-d.anti)}
           </span>
           {combos.map((c, i) => (

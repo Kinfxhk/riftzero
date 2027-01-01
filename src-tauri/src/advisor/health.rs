@@ -105,6 +105,9 @@ impl StyleHealth {
 }
 
 pub(super) fn legal(db: &V, id: u64) -> bool {
+    if id == 3041 {
+        return false;
+    }
     if db["catalogLive"] != true {
         return true;
     }

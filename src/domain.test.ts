@@ -137,7 +137,7 @@ describe("HUD", () => {
   it("owned is never offered for purchase", () =>
     expect(plan(db, [3031], [3031], 4000)[0].available).toBe(false));
   it("identifies visible enemy protections", () => {
-    expect(visibleGuards(liveDemo.enemies!)).toContain(3157);
+    expect(visibleGuards(liveDemo.enemies!)).toContain(3102);
     expect(visibleGuards([])).toEqual([]);
   });
 });
@@ -244,8 +244,9 @@ describe("team planning", () => {
     expect(JSON.parse(key)).toEqual({
       mode: "mayhem",
       myId: 222,
-      team: [54, 61, 17, 432],
-      bench: [157, 69, 51, 223, 21],
+      team: [21, 22, 51, 236],
+      enemies: [],
+      bench: [54, 57, 223, 69, 99],
     });
     for (const game of [
       { ...selectDemo, id: 157 },
@@ -258,6 +259,23 @@ describe("team planning", () => {
     expect(
       teamRequest({ ...liveDemo, gold: 1287, bench: [99] }, "mayhem"),
     ).toBe(teamRequest(liveDemo, "mayhem"));
+    const liveKey = teamRequest(liveDemo, "mayhem");
+    expect(JSON.parse(liveKey).enemies).toEqual([5, 14, 21, 22, 51]);
+    expect(
+      teamRequest(
+        {
+          ...liveDemo,
+          enemies: [...liveDemo.enemies!]
+            .reverse()
+            .map((e) => ({ ...e, owned: [] })),
+          team: [...liveDemo.team!].reverse(),
+        },
+        "mayhem",
+      ),
+    ).toBe(liveKey);
+    expect(teamRequest({ ...liveDemo, enemies: [] }, "mayhem")).not.toBe(
+      liveKey,
+    );
     expect(liveDemo.team).toEqual(expect.arrayContaining([54, 61, 157]));
     for (const id of selectDemo.bench!)
       expect(seed.details).toHaveProperty(String(id));
@@ -265,6 +283,10 @@ describe("team planning", () => {
   it("uses the native bench order, exact deltas and warnings instead of re-scoring", () => {
     const rows = [69, 222].map((id, i) => ({
       id,
+      projectedTeamWr: i ? 0.49 : 0.53,
+      teamWrDeltaPp: i ? 0 : 4,
+      individualWr: 0.51,
+      projectedGrade: "A" as const,
       totalScore: 73.25 - i * 4,
       deltaVsCurrent: i ? 0 : 4,
       breakdown: { base: 3.25 - i * 4, comp: 7, combo: 15, anti: 2 },
@@ -280,6 +302,8 @@ describe("team planning", () => {
       ],
     }));
     const result = rankBench(db, selectDemo, {
+      teamComp: null,
+      matchup: null,
       bestId: 69,
       shouldSwap: true,
       benchRanking: rows,

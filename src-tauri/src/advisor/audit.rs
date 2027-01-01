@@ -16,6 +16,7 @@ fn roster_audit() {
     let seed = crate::snapshot();
     let db = &seed["db"];
     let dir = std::env::var("RZ_AUDIT_DIR").ok();
+    let mut simulations = 0;
     let mut counts = [0usize; 9];
     for (cid, champ) in db["champ"].as_object().unwrap() {
         let det = if let Some(folder) = &dir {
@@ -66,7 +67,9 @@ fn roster_audit() {
         assert!(!path.is_empty(), "{cid}");
         assert!(ctx.active.id != Enchanter || cid != "99");
         for a in db["aug"].as_object().unwrap().values() {
+            simulations += 1;
             let route = ctx.route(a);
+            assert!(!ids(&route["core"]).contains(&3041));
             let preview = ids(&route["core"]);
             assert_ne!(preview.first(), Some(&3089), "{cid} {}", a["id"]);
             assert!(
@@ -88,6 +91,7 @@ fn roster_audit() {
     }
     assert_eq!(db["champ"].as_object().unwrap().len(), 173);
     assert_eq!(db["aug"].as_object().unwrap().len(), 244);
+    assert_eq!(simulations, 42212);
     assert_eq!(counts, [0; 9]);
     println!(
         "RESULTS low winners/low eligible champs/IE traps/manaless adapt/evolved/double chapter/IE first/DC first/DD first {counts:?}"
@@ -133,8 +137,8 @@ fn ordered_opgg_cores() {
         (103, vec![6655, 4646, 3089]),
         (222, vec![3032, 3085, 3031]),
         (81, vec![3078, 3004, 3161]),
-        (157, vec![3153, 6673, 3031, 6333]),
-        (777, vec![3153, 6673, 3031, 6333]),
+        (157, vec![3153, 123430, 6333, 3031]),
+        (777, vec![3153, 123430, 6333, 3031]),
         (82, vec![4633, 3116, 3065]),
         (122, vec![3078, 6333]),
         (266, vec![6692, 6333]),
@@ -212,9 +216,30 @@ fn generic_conversions_and_mana() {
     }
     for id in [99, 134, 61, 103] {
         assert!(path(id, json!({"picked":[1095]})).starts_with(&[6655, 4645, 3089]));
-        assert!(path(id, json!({"picked":[1048]})).starts_with(&[6655, 4645, 3089]));
+        let jg = path(id, json!({"picked":[1048]}));
+        assert!(jg.starts_with(&[6655, 4645, 3089]), "{id} {jg:?}");
+        // Pure Jeweled Gauntlet unlocks IE only as late slot 4-5 capstone, never slots 1-3.
+        assert!(!jg[..3].contains(&3031), "{id} {jg:?}");
+        assert!(jg[3..].contains(&3031), "{id} {jg:?}");
+        // ADAPt ONLY (no Jeweled Gauntlet) keeps IE out of mage builds.
+        let adapt_only = result(id, json!({"picked":[1205]}));
+        assert!(!ids(&adapt_only["build"]["path"]).contains(&3031));
+        assert!(
+            list(&adapt_only["build"]["decisions"])
+                .iter()
+                .any(|d| s(&d["title"]).contains("物攻→魔攻"))
+        );
+        // ADAPt + Jeweled Gauntlet unlocks IE immediately in core slot 2/3 after opener.
+        let combo = path(id, json!({"picked":[1205, 1048]}));
+        assert!(combo.starts_with(&[6655, 3031, 3089]), "{id} {combo:?}");
         assert!(path(id, json!({"picked":[1002]})).starts_with(&[6655, 3157]));
     }
+    let esc_warn = result(99, json!({"offer":[1206]}));
+    assert!(
+        list(&esc_warn["cards"][0]["notes"])
+            .iter()
+            .any(|n| s(n).contains("魔攻→物攻") && s(n).contains("AP清零"))
+    );
     for id in [22, 30, 238] {
         let p = path(id, json!({"picked":[1004]}));
         assert!(!p.contains(&3118) && !p.contains(&6696));
@@ -230,7 +255,15 @@ fn enemy_scores_and_threats() {
     let base = check(json!({}));
     let score = |r: &V| f(&r["cards"][0]["score"]);
     let soft = check(json!({"enemies":[{"id":51}]}));
-    assert_eq!(score(&base) - score(&soft), 14.);
+    assert_eq!(score(&base), score(&soft));
+    assert!(s(&soft["cards"][0]["notes"][0]).contains("中型"));
+    for (ids, delta) in [(&[31][..], 4.), (&[17, 18, 45], -6.), (&[245, 51, 222], 0.)] {
+        let enemies = ids.iter().map(|id| json!({"id":id})).collect::<Vec<_>>();
+        assert_eq!(
+            score(&check(json!({"enemies":enemies}))) - score(&base),
+            delta
+        );
+    }
     for id in [222, 99] {
         let p = path(id, json!({"enemies":[{"id":51}]}));
         assert!(!p[..3].iter().any(|i| matches!(i, 3036 | 3135 | 6694)));
@@ -242,7 +275,10 @@ fn enemy_scores_and_threats() {
         json!({"enemyThreats":{"giant":true}}),
     ] {
         let r = check(p.clone());
-        assert_eq!(score(&r) - score(&base), 12.);
+        assert_eq!(
+            score(&r) - score(&base),
+            if p["enemies"][0]["id"] == 51 { 4. } else { 12. }
+        );
         assert_eq!(r["build"]["core"][2], 3036);
         assert_eq!(path(99, p)[2], 6653);
     }
@@ -302,8 +338,8 @@ fn tear_equivalence_in_preview_and_plan() {
 #[test]
 fn owned_hybrid_openers_continue_and_upgrades_combine() {
     for (id, owned, next) in [
-        (157, 3153, 6673),
-        (777, 3153, 6673),
+        (157, 3153, 123430),
+        (777, 3153, 123430),
         (81, 3078, 3004),
         (50, 6657, 3116),
         (82, 4633, 3116),
@@ -324,4 +360,87 @@ fn blossom_requires_a_purchasable_catalog_entry() {
     db["item"]["124011"]["purchasable"] = json!(false);
     let out = analyze(&db, &fixture(16), &json!({"picked":[1379]}));
     assert!(!ids(&out["build"]["path"]).contains(&124011));
+}
+
+#[test]
+fn rite_is_a_mayhem_crit_anchor_only_for_the_wind_brothers() {
+    let db = &crate::snapshot()["db"];
+    assert_eq!(planner::item_crit(db, 123430), 0.25);
+    assert_eq!(planner::item_crit(&V::Null, 123430), 0.25);
+    for champ in db["champ"].as_object().unwrap().values() {
+        let cid = n(&champ["id"]);
+        for mayhem in [false, true] {
+            let expected = if mayhem && matches!(cid, 157 | 777) {
+                Crit
+            } else {
+                ApBurst
+            };
+            assert_eq!(
+                champion_item_style(
+                    123430,
+                    &db["item"]["123430"],
+                    pure_marksman(champ),
+                    cid,
+                    mayhem
+                ),
+                Some(expected)
+            );
+        }
+    }
+    for cid in [157, 777] {
+        let build = &result(cid, json!({"owned":[3153,123430]}))["build"];
+        assert_eq!(build["crit"], 0.5);
+        let items = ids(&build["path"]);
+        assert!(items.contains(&3031));
+        assert_eq!(
+            items
+                .iter()
+                .map(|id| planner::item_crit(db, *id))
+                .sum::<f64>(),
+            0.5
+        );
+        assert!(!path(cid, json!({"mode":"aram"})).contains(&123430));
+    }
+    for cid in [30, 134, 84, 68] {
+        assert!(!path(cid, json!({})).contains(&3031));
+    }
+}
+
+#[test]
+fn decision_cards_match_path_and_queue() {
+    let checks = |id, p: V| {
+        let result = result(id, p);
+        let cards = list(&result["build"]["decisions"]);
+        assert!(!cards.is_empty() && cards.len() <= 3);
+        cards
+            .iter()
+            .map(|v| s(&v["rule"]))
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    assert!(checks(54, json!({"style":"tank","picked":[1152]})).contains("10%"));
+    let classic = analyze(
+        &crate::snapshot()["db"],
+        &json!({"id":54,"aram":{"core":[3084,2502,3075]}}),
+        &json!({"mode":"aram","style":"tank"}),
+    );
+    assert!(s(&classic["build"]["decisions"][0]["rule"]).contains("經典 450"));
+    assert!(
+        checks(
+            54,
+            json!({"style":"tank","enemies":[{"id":51,"owned":[3036]}]})
+        )
+        .contains("35%")
+    );
+    let adc = checks(222, json!({"picked":[1320],"enemyThreats":{"heal":true}}));
+    for term in ["800G", "40%", ">64", ">41", "偏誤"] {
+        assert!(adc.contains(term), "{adc}");
+    }
+    let mage = checks(99, json!({}));
+    for term in [">90", "40%", "2,165"] {
+        assert!(mage.contains(term), "{mage}");
+    }
+    let ashe = path(22, json!({"style":"ult_haste"}));
+    assert!(ashe.starts_with(&[3118, 4628, 6696]) && !ashe.contains(&4005));
+    assert!(!health::legal(&crate::snapshot()["db"], 3041));
 }
