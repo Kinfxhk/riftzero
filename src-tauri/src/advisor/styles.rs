@@ -1,9 +1,10 @@
 //! Item distribution and champion-specific routes. Each item contributes to one cluster only.
+use super::offmeta::{self, Build};
 use crate::data::*;
 use StyleId::*;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub(super) enum StyleId {
     Crit,
@@ -14,9 +15,10 @@ pub(super) enum StyleId {
     Tank,
     Bruiser,
     Enchanter,
+    UltHaste,
 }
-pub(super) const ALL: [StyleId; 8] = [
-    Crit, Onhit, Lethality, ApBurst, ApBurn, Tank, Bruiser, Enchanter,
+pub(super) const ALL: [StyleId; 9] = [
+    Crit, Onhit, Lethality, ApBurst, ApBurn, Tank, Bruiser, Enchanter, UltHaste,
 ];
 
 impl StyleId {
@@ -30,6 +32,7 @@ impl StyleId {
             Tank => "護甲坦克",
             Bruiser => "鬥士續戰",
             Enchanter => "治療護盾",
+            UltHaste => "大招冷卻",
         }
     }
     pub fn parse(raw: &str) -> Option<Self> {
@@ -42,6 +45,7 @@ impl StyleId {
             "tank" => Tank,
             "bruiser" => Bruiser,
             "enchanter" => Enchanter,
+            "ult_haste" => UltHaste,
             _ => return None,
         })
     }
@@ -60,12 +64,14 @@ impl StyleId {
             ApBurn => &[2503, 6653, 3116, 3118, 4645, 3089, 3135],
             Tank => &[3084, 2502, 3075, 3110, 3083, 3065, 6665, 2504],
             Bruiser => &[3078, 3161, 6333, 3071, 3156, 3072, 2517],
+            UltHaste => &[3118, 4005, 4628, 6696],
             Enchanter => &[6617, 6616, 3504, 3107, 6621, 6620, 2530],
         }
     }
     pub fn boots(self) -> &'static [u64] {
         match self {
             Tank | Bruiser => &[3047, 3111],
+            UltHaste => &[3158, 3020],
             ApBurst | ApBurn => &[3020, 3158],
             Enchanter => &[3158, 3009, 3111],
             Lethality => &[3158, 3008],
@@ -77,11 +83,16 @@ impl StyleId {
 #[serde(rename_all = "camelCase")]
 pub(super) struct Playstyle {
     pub id: StyleId,
-    label: &'static str,
+    pub label: &'static str,
+    pub curated: bool,
+    pub offmeta: bool,
+    pub key_augments: Vec<u64>,
+    #[serde(flatten)]
+    pub definition: Option<&'static Build>,
     pub core: Vec<u64>,
     pub late: Vec<u64>,
     pub boots: Vec<u64>,
-    share: f64,
+    pub share: f64,
     win_rate: Option<f64>,
 }
 
@@ -90,6 +101,16 @@ pub(super) fn role(champ: &V, name: &str) -> bool {
 }
 pub(super) fn magic(champ: &V) -> bool {
     champ["damage"] == "Magic" || (s(&champ["damage"]).is_empty() && champ["roles"][0] == "mage")
+}
+pub(super) fn pure_marksman(champ: &V) -> bool {
+    role(champ, "marksman") && !role(champ, "fighter") && !role(champ, "tank")
+}
+pub(super) fn champion_item_style(id: u64, it: &V, marksman: bool) -> Option<StyleId> {
+    if marksman && matches!(id, 3072 | 2517) {
+        Some(Crit)
+    } else {
+        item_style(id, it)
+    }
 }
 fn tag(it: &V, name: &str) -> bool {
     list(&it["tags"]).iter().any(|t| t == name)
@@ -107,7 +128,7 @@ pub(super) fn item_style(id: u64, it: &V) -> Option<StyleId> {
         6617 | 6616 | 3504 | 3107 | 6621 | 6620 | 2530 | 3222 | 4005 => Enchanter,
         3031 | 6676 | 3085 | 3036 | 3033 | 3032 | 3094 | 6675 => Crit,
         3118 | 4645 | 4646 | 3089 | 3135 | 3157 | 3102 | 6655 | 3137 => ApBurst,
-        3078 | 3161 | 6333 | 3071 | 3156 | 3072 | 2517 => Bruiser,
+        3053 | 6610 | 3073 | 3078 | 3161 | 6333 | 3071 | 3156 | 3072 | 2517 => Bruiser,
         _ if f(&it["crit"]) > 0. || tag(it, "CriticalStrike") => Crit,
         _ if tag(it, "HealAndShieldPower") || tag(it, "ManaRegen") && tag(it, "SpellDamage") => {
             Enchanter
@@ -138,11 +159,19 @@ struct Group {
     wins: f64,
     games: f64,
 }
-pub(super) fn derive_playstyles(db: &V, det: &V, champ: &V) -> Vec<Playstyle> {
-    let b = &det["mayhem"];
+pub(super) fn derive_playstyles(db: &V, det: &V, champ: &V, mayhem: bool) -> Vec<Playstyle> {
+    let b = &det[if mayhem { "mayhem" } else { "aram" }];
+    let curated = offmeta::catalog()
+        .iter()
+        .filter(|b| b.champ_id == n(&det["id"]))
+        .collect::<Vec<_>>();
+    let marksman = pure_marksman(champ);
     let mut boots = ids(&b["boots"]);
-    let mut groups: [Group; 8] = Default::default();
-    let mut rows = list(&det["items"]).iter().collect::<Vec<_>>();
+    let mut groups: [Group; ALL.len()] = Default::default();
+    let mut rows = list(&det["items"])
+        .iter()
+        .filter(|_| mayhem)
+        .collect::<Vec<_>>();
     rows.sort_by(|a, b| f(&b["pickRate"]).total_cmp(&f(&a["pickRate"])));
     let mut items = vec![];
     for row in rows {
@@ -155,7 +184,10 @@ pub(super) fn derive_playstyles(db: &V, det: &V, champ: &V) -> Vec<Playstyle> {
                 boots.push(id)
             }
         } else {
-            items.push((id, f(&row["pickRate"]), row));
+            let weight = f(&row["pickRate"]);
+            if weight > 0. {
+                items.push((id, weight, row));
+            }
         }
     }
     // Older details have only a ranked buy list. Use rank as weight, never invent game counts.
@@ -174,15 +206,26 @@ pub(super) fn derive_playstyles(db: &V, det: &V, champ: &V) -> Vec<Playstyle> {
         .iter()
         .find_map(|(id, _, _)| item_style(*id, &db["item"][id.to_string()]).filter(|s| s.ap()))
         == Some(ApBurn);
+    // Require a defining first purchase and another core piece before pooling hybrid stats.
+    let hybrid = curated.iter().find(|b| {
+        b.style == UltHaste
+            && items.iter().any(|r| r.0 == b.core[0])
+            && b.core
+                .iter()
+                .skip(1)
+                .any(|id| items.iter().any(|r| r.0 == *id))
+    });
     let mut seen = std::collections::HashSet::new();
     for (id, weight, row) in items {
         if boots.contains(&id) || !seen.insert(id) {
             continue;
         }
-        let Some(mut style) = item_style(id, &db["item"][id.to_string()]) else {
+        let Some(mut style) = champion_item_style(id, &db["item"][id.to_string()], marksman) else {
             continue;
         };
-        if style == ApBurst && burn_first {
+        if hybrid.is_some_and(|b| b.core.contains(&id) || id == 6696) {
+            style = UltHaste;
+        } else if style == ApBurst && burn_first {
             style = ApBurn
         }
         let group = &mut groups[style as usize];
@@ -196,6 +239,14 @@ pub(super) fn derive_playstyles(db: &V, det: &V, champ: &V) -> Vec<Playstyle> {
             group.games += f(&row["games"]);
         }
     }
+    if marksman
+        && !groups[Bruiser as usize]
+            .ids
+            .iter()
+            .any(|id| matches!(id, 3078 | 3161 | 3071 | 3053 | 6610 | 3073))
+    {
+        groups[Bruiser as usize] = Group::default();
+    }
     let mut ranked = ALL;
     ranked.sort_by(|a, b| {
         groups[*b as usize]
@@ -206,7 +257,7 @@ pub(super) fn derive_playstyles(db: &V, det: &V, champ: &V) -> Vec<Playstyle> {
     let mut styles = vec![];
     for id in ranked {
         let g = &groups[id as usize];
-        if g.ids.is_empty() || (!styles.is_empty() && (g.ids.len() < 2 || g.weight < top * 0.10)) {
+        if g.ids.is_empty() || (!styles.is_empty() && (g.ids.len() < 2 || g.weight < top * 0.04)) {
             continue;
         }
         let mut path = g.ids.clone();
@@ -239,6 +290,10 @@ pub(super) fn derive_playstyles(db: &V, det: &V, champ: &V) -> Vec<Playstyle> {
         styles.push(Playstyle {
             id,
             label: id.label(),
+            curated: false,
+            offmeta: !styles.is_empty(),
+            key_augments: vec![],
+            definition: None,
             core: path,
             late: late.into_iter().take(8).collect(),
             boots: shoes,
@@ -249,18 +304,6 @@ pub(super) fn derive_playstyles(db: &V, det: &V, champ: &V) -> Vec<Playstyle> {
                 None
             },
         });
-        if styles.len() == 3 {
-            break;
-        }
-    }
-    let total = styles.iter().map(|s| s.share).sum::<f64>();
-    let count = styles.len();
-    for style in &mut styles {
-        style.share = if total > 0. {
-            style.share / total
-        } else {
-            1. / count as f64
-        };
     }
     if styles.is_empty() {
         let id = if role(champ, "tank") {
@@ -274,29 +317,100 @@ pub(super) fn derive_playstyles(db: &V, det: &V, champ: &V) -> Vec<Playstyle> {
         } else {
             Bruiser
         };
+        // With no item evidence a role fallback must never impersonate an off-meta build.
+        let id = std::iter::once(id)
+            .chain(ALL)
+            .find(|id| !curated.iter().any(|b| b.style == *id))
+            .unwrap_or(id);
         styles.push(Playstyle {
             id,
             label: id.label(),
+            curated: false,
+            offmeta: false,
+            key_augments: vec![],
+            definition: None,
             core: ids(&b["core"]),
             late: ids(&b["late"]),
             boots,
-            share: 1.,
+            share: 0.,
             win_rate: None,
         });
+    }
+    for build in curated {
+        let existing = styles.iter().position(|s| s.id == build.style);
+        let route = Playstyle {
+            id: build.style,
+            label: &build.title,
+            definition: Some(build),
+            curated: true,
+            offmeta: existing != Some(0),
+            key_augments: build.augment_ids(db),
+            core: build.core.clone(),
+            late: build.late.clone(),
+            boots: build.boots.clone(),
+            share: existing.map_or(0., |i| styles[i].share),
+            win_rate: existing.and_then(|i| styles[i].win_rate),
+        };
+        if let Some(i) = existing {
+            styles[i] = route
+        } else {
+            styles.push(route)
+        }
+    }
+    // Reserve slots for every curated choice while preserving popularity order.
+    while styles.len() > 5 {
+        let i = styles
+            .iter()
+            .rposition(|s| !s.curated)
+            .expect("at most four curated alternatives");
+        styles.remove(i);
+    }
+    let total = styles.iter().map(|s| s.share).sum::<f64>();
+    if total > 0. {
+        for style in &mut styles {
+            style.share /= total;
+        }
     }
     styles
 }
 
 pub(super) fn commitment(db: &V, owned: &[u64], styles: &[Playstyle]) -> Option<StyleId> {
-    let mut gold = [0.; 8];
+    // Two distinct signature items outweigh a generic class vote (e.g. Mandate + Malignance).
+    for route in styles.iter().filter(|s| s.curated) {
+        let hits = route
+            .core
+            .iter()
+            .chain(route.late.first().filter(|_| route.id == UltHaste))
+            .filter(|id| owned.contains(id))
+            .count();
+        if hits >= 2 {
+            return Some(route.id);
+        }
+    }
+    let mut gold = [0.; ALL.len()];
+    let ap_route = styles.iter().find(|s| s.curated && s.id.ap());
+    let adc = styles.iter().any(|s| {
+        s.id == Crit
+            && s.core
+                .iter()
+                .chain(&s.late)
+                .any(|id| matches!(id, 3072 | 2517))
+    });
     for id in owned {
         let it = &db["item"][id.to_string()];
         let cost = f(&it["price"]);
         if cost < 1000. {
             continue;
         }
-        if let Some(mut style) = item_style(*id, it) {
-            if style == ApBurst
+        if let Some(mut style) = champion_item_style(*id, it, adc) {
+            // An AP bridge purchase counts toward the champion's AP route when
+            // it is explicitly listed there, including Nashor's Tooth.
+            if let Some(route) = ap_route
+                && (matches!(id, 3115 | 3146 | 2510) && route.core.contains(id)
+                    || style.ap() && !styles.iter().any(|s| s.id == style))
+            {
+                style = route.id;
+            } else if style == ApBurst
                 && styles.iter().any(|s| s.id == ApBurn)
                 && !styles.iter().any(|s| s.id == ApBurst)
             {

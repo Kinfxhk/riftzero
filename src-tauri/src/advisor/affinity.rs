@@ -44,6 +44,21 @@ pub(super) fn tank_anchor(k: &str) -> bool {
     )
 }
 pub(super) fn aug_styles(a: &V) -> Vec<StyleId> {
+    let mut styles = base_styles(a);
+    let k = key(a);
+    if n(&a["mech"]["tags"]) & 1024 != 0
+        || n(&a["mech"]["build"]) & 2048 != 0
+        || burn_haste(&k)
+        || matches!(
+            k.as_str(),
+            "ultimaterevolution" | "adapt" | "jeweledgauntlet"
+        )
+    {
+        styles.push(UltHaste);
+    }
+    styles
+}
+fn base_styles(a: &V) -> Vec<StyleId> {
     let k = key(a);
     let k = k.as_str();
     // Specific mechanics override broad KIWI masks (e.g. Goliath also has an AP amplifier).
@@ -170,7 +185,14 @@ impl Resolution<'_> {
     fn hard(&self, k: &str) -> Option<StyleId> {
         let c = self.champ;
         match k {
-            "adapt" => Some(self.preferred(&[ApBurst, ApBurn])),
+            "adapt" => Some(
+                self.styles
+                    .iter()
+                    .find(|s| {
+                        s.curated && (s.id.ap() || s.id == UltHaste && s.core.contains(&3118))
+                    })
+                    .map_or_else(|| self.preferred(&[ApBurst, ApBurn]), |s| s.id),
+            ),
             "escapade" => Some(self.preferred(&[Crit, Lethality, Bruiser])),
             _ if tank_anchor(k)
                 && (self.viable(Tank)
@@ -215,7 +237,7 @@ impl Resolution<'_> {
         if let Some(id) = self.owned {
             return choose(id, "依已買裝備鎖定", true);
         }
-        let mut votes = [0; 8];
+        let mut votes = [0; ALL.len()];
         for a in picks {
             let affinities = aug_styles(a);
             for id in affinities.iter().copied() {
@@ -223,7 +245,7 @@ impl Resolution<'_> {
             }
         }
         // A role-specific card can unlock a specialist build below the observed
-        // top three. Ties still favor a more popular observed cluster.
+        // cap. Ties still favor a more popular observed cluster.
         let mut consensus = None;
         let mut high = 0;
         let candidates = self
@@ -231,7 +253,13 @@ impl Resolution<'_> {
             .iter()
             .map(|s| s.id)
             .chain(role(self.champ, "support").then_some(Enchanter))
-            .chain(role(self.champ, "marksman").then_some(Onhit));
+            .chain(role(self.champ, "marksman").then_some(Onhit))
+            .filter(|id| {
+                !self
+                    .styles
+                    .iter()
+                    .any(|s| s.id == *id && s.curated && s.share == 0.)
+            });
         for id in candidates {
             let score = votes[id as usize];
             if score > high {
@@ -249,13 +277,13 @@ impl Resolution<'_> {
                         .iter()
                         .any(|tag| s(&c["tags"]).contains(tag))
             });
-            if !frontline && self.viable(Tank) {
+            if !frontline && self.styles.iter().any(|s| s.id == Tank && s.share >= 0.12) {
                 return choose(Tank, "隊伍缺前排", false);
             }
             if self.team.iter().filter(|c| !magic(c)).count() >= 4
-                && self.styles.iter().any(|s| s.id.ap())
+                && let Some(ap) = self.styles.iter().find(|s| s.id.ap() && s.share >= 0.12)
             {
-                return choose(self.preferred(&[ApBurst, ApBurn]), "補隊伍法傷", false);
+                return choose(ap.id, "補隊伍法傷", false);
             }
         }
         choose(self.styles[0].id, "版本主流", false)

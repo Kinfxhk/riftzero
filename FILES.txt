@@ -1,80 +1,165 @@
-RiftZero 2.2.0　｜　交付與驗證清單
+RiftZero 2.3.0　｜　交付與驗證清單
 riftzero-v2
 
 2027-01-01　macOS Apple Silicon → Windows x86_64-pc-windows-msvc
-pnpm verify:combos 即時核對 League Wiki 122 份原始模板，全部通過。
-173 位英雄兩兩檢查，涵蓋 412 條雙人規則、15 類聯動及 5 類防雷。另測三人連招。
+黑科技總覽涵蓋 71 位英雄、81 套配置、7 個分類。兩個模式均可切換流派。
+pnpm verify:offmeta 通過 DDragon 16.24.1 英雄、地圖 12 裝備、起手預算、九個符文與快照海克斯代碼核對。
+League Wiki 81/81 份技能模板、93 項數值及機制比對通過，差異 0 項。
+pnpm verify:combos 即時核對 League Wiki 122/122 份技能模板，差異 0 項。
 pnpm typecheck、pnpm build、cargo fmt --check、cargo clippy --all-targets -- -D warnings 通過。
-pnpm test -- --run 通過 31 項，含時間軸、換角分差、流派切換及選卡路線。
-cargo test 通過 71 項，含施法時間、控制重疊、聯動遞減、反配合、換角與商店同步。
-離線快照涵蓋 173 位英雄、244 張 KIWI 卡、13 份英雄詳情，每份含 25 筆裝備選用資料。
+pnpm test -- --run 通過 35 項，含 450 流派、裝備與符文切換、分類篩選及指定流派。
+cargo test 通過 79 項，含所有流派在兩種模式下的選擇、混合裝備、選卡衝突及商店同步。
+離線快照 16.24.6 涵蓋 173 位英雄、244 張 KIWI 卡、16 份英雄詳情，每份含 25 筆裝備選用資料。
 
-使用 cargo-xwin 清理 Windows 發行目標後交叉編譯。獨立主程式與 NSIS 內置主程式皆為 PE32+ GUI x86-64。
+使用 cargo-xwin 交叉編譯並重映射編譯路徑。獨立主程式與 NSIS 內置主程式皆為 PE32+ GUI x86-64。
 NSIS 使用標準 PE32 Nullsoft 啟動器。解開比對後，只有 Tauri 安裝方式標記 UNK / NSS 不同。
 ZIP 通過完整性測試，主程式與獨立版相同，說明為 UTF-8 及 CRLF。
 建置警告涉及缺少 CRT 偵錯符號、跨平台支援、未簽署及 NSIS 輸出字元集選項。
 發佈檔案未簽署，已核對 dist-windows/SHA256SUMS.txt。Windows 實機與 League Client 連線尚未測試。
 LCU 測試使用模擬回應，OCR 單元測試使用字框。未取得 Riot 認證。
 
-原始建置輸出（位元組及相對路徑）
-  16,860,160  src-tauri/target/x86_64-pc-windows-msvc/release/riftzero.exe
-   5,438,718  src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/RiftZero_2.2.0_x64-setup.exe
+SHA-256
+7e1ec19a2b362d76863279bdda1eaa1893900a18b469071dc8f8b60e41e0669d  RiftZero_2.3.0_x64-setup.exe
+29e665090a731de9b629f5fe4a00f07bacebcb6f0aa0b9a0fc5fbe149be0d7c4  RiftZero-v2.3.0-Windows-x64.zip
+16eb1c147da9276ed37b06a1a92a5dff307a461f4b0bba4136154b21e7f76c19  riftzero.exe
 
-本版交付檔案（含本清單共 266 個）
+原始建置輸出（位元組及相對路徑）
+  19,275,264  src-tauri/target/x86_64-pc-windows-msvc/release/riftzero.exe
+   7,670,276  src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/RiftZero_2.3.0_x64-setup.exe
+
+本版交付檔案（含本清單共 375 個）
 不列出其他版本、可重建的前端輸出、依賴、Rust 編譯快取及 Tauri 自動產生的結構描述。
-              FILES.txt
           82  .gitignore
-       9,527  README.md
-       3,728  README_WINDOWS.txt
-   6,840,585  dist-windows/RiftZero-v2.2.0-Windows-x64.zip
-   5,438,718  dist-windows/RiftZero_2.2.0_x64-setup.exe
+              FILES.txt
+      10,771  README.md
+       4,322  README_WINDOWS.txt
+   9,084,238  dist-windows/RiftZero-v2.3.0-Windows-x64.zip
+   7,670,276  dist-windows/RiftZero_2.3.0_x64-setup.exe
          272  dist-windows/SHA256SUMS.txt
-  16,860,160  dist-windows/riftzero.exe
+  19,275,264  dist-windows/riftzero.exe
       12,721  docs/RIFTZERO_V2_1_ENGINE_SPEC.md
       16,079  docs/RIFTZERO_V2_2_COMBO_ENGINE_SPEC.md
-      30,014  docs/RIFTZERO_V2_SPEC.md
+      20,540  docs/RIFTZERO_V2_3_OFFMETA_SPEC.md
+      29,904  docs/RIFTZERO_V2_SPEC.md
          399  index.html
-         887  package.json
+         944  package.json
       62,028  pnpm-lock.yaml
           29  pnpm-workspace.yaml
      161,141  public/demo/Jinx_0.jpg
      132,277  public/demo/TahmKench_0.jpg
       10,433  public/demo/aug1002.png
       10,515  public/demo/aug1022.png
+       9,593  public/demo/aug1037.png
       15,063  public/demo/aug1041.png
       11,913  public/demo/aug1045.png
        9,947  public/demo/aug1047.png
       11,109  public/demo/aug1048.png
+       9,565  public/demo/aug1068.png
       10,892  public/demo/aug1071.png
+       9,552  public/demo/aug1077.png
       10,020  public/demo/aug1081.png
+      11,792  public/demo/aug1084.png
+      10,948  public/demo/aug1088.png
+      12,799  public/demo/aug1095.png
       10,096  public/demo/aug1097.png
+       9,235  public/demo/aug1104.png
+      10,117  public/demo/aug1113.png
+      10,443  public/demo/aug1118.png
+       8,361  public/demo/aug1129.png
       13,410  public/demo/aug1133.png
       11,413  public/demo/aug1152.png
+       8,448  public/demo/aug1181.png
       10,182  public/demo/aug1205.png
+      10,182  public/demo/aug1206.png
        8,336  public/demo/aug1328.png
+      11,530  public/demo/aug1329.png
        8,761  public/demo/aug1353.png
+       8,546  public/demo/aug1390.png
        9,952  public/demo/aug2010.png
+      11,591  public/demo/aug2087.png
+      12,479  public/demo/aug3039.png
       20,358  public/demo/aug3049.png
+      10,032  public/demo/aug3055.png
        9,394  public/demo/aug3081.png
+      23,173  public/demo/champ10.png
+      32,595  public/demo/champ102.png
+      27,741  public/demo/champ103.png
+      27,493  public/demo/champ105.png
+      28,292  public/demo/champ106.png
+      29,849  public/demo/champ107.png
+      27,616  public/demo/champ110.png
+      27,749  public/demo/champ111.png
+      31,275  public/demo/champ113.png
+      28,964  public/demo/champ117.png
+      27,691  public/demo/champ12.png
+      23,624  public/demo/champ131.png
+      25,428  public/demo/champ14.png
       26,272  public/demo/champ145.png
+      27,471  public/demo/champ15.png
+      25,228  public/demo/champ154.png
       27,699  public/demo/champ157.png
       31,023  public/demo/champ16.png
       16,259  public/demo/champ17.png
+      29,824  public/demo/champ18.png
+      24,214  public/demo/champ19.png
+      27,100  public/demo/champ20.png
       25,297  public/demo/champ21.png
       31,795  public/demo/champ22.png
+      28,106  public/demo/champ221.png
       27,621  public/demo/champ222.png
       26,665  public/demo/champ223.png
+      30,039  public/demo/champ23.png
+      26,904  public/demo/champ236.png
+      26,183  public/demo/champ24.png
+      25,953  public/demo/champ245.png
+      27,337  public/demo/champ267.png
+      27,828  public/demo/champ29.png
+      23,884  public/demo/champ3.png
+      27,349  public/demo/champ30.png
+      31,583  public/demo/champ31.png
+      24,094  public/demo/champ32.png
+      27,895  public/demo/champ35.png
+      25,662  public/demo/champ37.png
+      28,491  public/demo/champ39.png
+      24,191  public/demo/champ4.png
+      27,675  public/demo/champ40.png
+      28,145  public/demo/champ41.png
+      25,988  public/demo/champ412.png
+      25,538  public/demo/champ427.png
+      27,870  public/demo/champ429.png
+      29,591  public/demo/champ43.png
       30,967  public/demo/champ432.png
+      26,249  public/demo/champ45.png
+      27,629  public/demo/champ497.png
+      26,322  public/demo/champ498.png
+      27,244  public/demo/champ5.png
+      23,414  public/demo/champ50.png
       25,269  public/demo/champ51.png
+      28,032  public/demo/champ518.png
+      29,447  public/demo/champ53.png
       24,999  public/demo/champ54.png
+      26,171  public/demo/champ55.png
+      26,813  public/demo/champ56.png
       27,152  public/demo/champ57.png
+      27,993  public/demo/champ59.png
       21,165  public/demo/champ61.png
+      24,260  public/demo/champ64.png
       25,520  public/demo/champ69.png
+      27,735  public/demo/champ7.png
+      29,277  public/demo/champ75.png
+      28,623  public/demo/champ77.png
+      28,452  public/demo/champ79.png
       30,508  public/demo/champ81.png
+      26,143  public/demo/champ84.png
+      25,570  public/demo/champ85.png
+      26,891  public/demo/champ888.png
+      29,259  public/demo/champ901.png
+      28,408  public/demo/champ96.png
       28,676  public/demo/champ99.png
        4,268  public/demo/item1011.png
        3,210  public/demo/item1026.png
        2,991  public/demo/item1028.png
+       3,665  public/demo/item1036.png
        2,957  public/demo/item1037.png
        3,255  public/demo/item1038.png
        2,921  public/demo/item1042.png
@@ -82,6 +167,7 @@ LCU 測試使用模擬回應，OCR 單元測試使用字框。未取得 Riot 認
        4,290  public/demo/item126697.png
        3,306  public/demo/item2003.png
        3,087  public/demo/item2031.png
+       4,032  public/demo/item2051.png
        4,648  public/demo/item2501.png
        4,977  public/demo/item2502.png
        4,552  public/demo/item2503.png
@@ -130,6 +216,7 @@ LCU 測試使用模擬回應，OCR 單元測試使用字框。未取得 Riot 認
        4,841  public/demo/item3109.png
        4,753  public/demo/item3110.png
        4,672  public/demo/item3111.png
+       4,143  public/demo/item3112.png
        4,514  public/demo/item3115.png
        4,792  public/demo/item3116.png
        4,375  public/demo/item3118.png
@@ -142,17 +229,20 @@ LCU 測試使用模擬回應，OCR 單元測試使用字框。未取得 Riot 認
        4,473  public/demo/item3142.png
        4,754  public/demo/item3143.png
        4,874  public/demo/item3146.png
+       5,123  public/demo/item3152.png
        4,643  public/demo/item3153.png
        4,554  public/demo/item3156.png
        4,831  public/demo/item3157.png
        4,477  public/demo/item3158.png
        4,314  public/demo/item3161.png
        4,787  public/demo/item3165.png
+       4,644  public/demo/item3184.png
        4,770  public/demo/item3190.png
        4,763  public/demo/item3222.png
        4,919  public/demo/item3302.png
        4,476  public/demo/item3504.png
        4,122  public/demo/item3508.png
+       4,828  public/demo/item3748.png
        4,626  public/demo/item3802.png
        4,686  public/demo/item3814.png
        4,781  public/demo/item4005.png
@@ -176,19 +266,42 @@ LCU 測試使用模擬回應，OCR 單元測試使用字框。未取得 Riot 認
        4,603  public/demo/item6665.png
        4,678  public/demo/item6672.png
        4,659  public/demo/item6673.png
+       4,223  public/demo/item6675.png
        4,592  public/demo/item6676.png
        4,362  public/demo/item6694.png
        4,734  public/demo/item6695.png
        5,092  public/demo/item6696.png
+       4,806  public/demo/item6698.png
        4,327  public/demo/item6699.png
        4,352  public/demo/item6701.png
        4,728  public/demo/item8010.png
       55,298  public/demo/rune8008.png
        4,806  public/demo/rune8009.png
        4,762  public/demo/rune8014.png
+      14,739  public/demo/rune8106.png
+       5,943  public/demo/rune8126.png
+      51,567  public/demo/rune8128.png
        5,206  public/demo/rune8135.png
        5,000  public/demo/rune8139.png
+       5,337  public/demo/rune8140.png
+       5,942  public/demo/rune8210.png
+      49,583  public/demo/rune8214.png
+       6,109  public/demo/rune8224.png
+      45,377  public/demo/rune8229.png
+       4,910  public/demo/rune8236.png
+       5,029  public/demo/rune8237.png
+       5,568  public/demo/rune8401.png
+       5,300  public/demo/rune8429.png
+      78,682  public/demo/rune8437.png
+       5,106  public/demo/rune8446.png
+       5,741  public/demo/rune8451.png
+       4,880  public/demo/rune8453.png
+       4,429  public/demo/rune8463.png
        4,587  public/demo/rune9103.png
+       5,128  public/demo/rune9104.png
+       6,696  public/demo/rune9105.png
+       4,200  public/demo/rune9111.png
+      60,768  public/demo/rune9923.png
        6,401  public/demo/spell21.png
        4,799  public/demo/spell32.png
        6,403  public/demo/spell4.png
@@ -196,20 +309,11 @@ LCU 測試使用模擬回應，OCR 單元測試使用字框。未取得 Riot 認
        5,673  public/demo/spell7.png
          346  public/load.js
          537  public/mark.svg
-       1,705  scripts/demo-assets.mjs
+       2,257  scripts/demo-assets.mjs
          537  scripts/mark.svg
        1,013  scripts/package-windows.sh
        2,915  scripts/verify-combos.mjs
-      11,549  src/demo-assets.json
-       7,315  src/domain.test.ts
-      12,958  src/domain.ts
-       4,712  src/main.tsx
-      18,067  src/pages.tsx
-      35,466  src/style.css
-      16,864  src/useRift.ts
-      11,004  src/views.test.tsx
-      19,330  src/visuals.tsx
-      22,889  src/work.tsx
+       5,581  scripts/verify-offmeta.mjs
           81  src-tauri/.cargo/config.toml
      144,388  src-tauri/Cargo.lock
        1,363  src-tauri/Cargo.toml
@@ -268,23 +372,35 @@ LCU 測試使用模擬回應，OCR 單元測試使用字框。未取得 Riot 認
        5,517  src-tauri/icons/ios/AppIcon-76x76@2x.png
        5,930  src-tauri/icons/ios/AppIcon-83.5x83.5@2x.png
        1,493  src-tauri/riotgames.pem
-     622,529  src-tauri/snapshot.json
-       8,020  src-tauri/src/advisor/affinity.rs
-      10,276  src-tauri/src/advisor/styles.rs
-      39,242  src-tauri/src/advisor.rs
+     666,398  src-tauri/snapshot.json
+      47,156  src-tauri/src/advisor.rs
+       8,914  src-tauri/src/advisor/affinity.rs
+      63,432  src-tauri/src/advisor/offmeta.json
+       2,832  src-tauri/src/advisor/offmeta.rs
+      14,587  src-tauri/src/advisor/styles.rs
+      22,717  src-tauri/src/combos.rs
       27,948  src-tauri/src/combos/catalog.rs
       15,118  src-tauri/src/combos/spells.json
-      22,717  src-tauri/src/combos.rs
-      25,098  src-tauri/src/data.rs
+      25,187  src-tauri/src/data.rs
        6,918  src-tauri/src/desktop.rs
-      19,896  src-tauri/src/engine.rs
-      24,511  src-tauri/src/lcu.rs
+      20,840  src-tauri/src/engine.rs
+      25,755  src-tauri/src/lcu.rs
        8,606  src-tauri/src/lockfile.rs
-      13,822  src-tauri/src/main.rs
+      13,886  src-tauri/src/main.rs
        9,780  src-tauri/src/platform/matcher.rs
        1,629  src-tauri/src/platform/mod.rs
        9,267  src-tauri/src/platform/ocr_win.rs
        5,792  src-tauri/src/store.rs
        2,412  src-tauri/tauri.conf.json
+      20,350  src/demo-assets.json
+       8,506  src/domain.test.ts
+      14,052  src/domain.ts
+       4,712  src/main.tsx
+      20,087  src/pages.tsx
+      36,887  src/style.css
+      17,175  src/useRift.ts
+      13,586  src/views.test.tsx
+      19,330  src/visuals.tsx
+      23,947  src/work.tsx
          350  tsconfig.json
          295  vite.config.ts

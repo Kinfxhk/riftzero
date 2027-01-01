@@ -1,0 +1,2423 @@
+[
+  {
+    "champId": 22,
+    "style": "ult_haste",
+    "title": "主R大招流",
+    "category": "ult_cdr",
+    "offmeta": true,
+    "starter": [3802, 2003],
+    "core": [3118, 4005, 4628],
+    "late": [6696, 3137, 3089, 2503],
+    "boots": [3158, 3020],
+    "skills": ["W", "Q", "E"],
+    "runes": {
+      "primaryStyleId": 8200,
+      "subStyleId": 8100,
+      "selectedPerkIds": [8229, 8224, 8210, 8237, 8126, 8106, 5007, 5008, 5001]
+    },
+    "scalingNote": "R 120% AP 魔傷 · 惡意配合帝王命令消耗，公理弧刃加速下一箭",
+    "keyAugments": [
+      "ultimaterevolution",
+      "recursion",
+      "eureka",
+      "skilledsniper",
+      "infernalconduit",
+      "adapt"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Ashe/Enchanted_Crystal_Arrow",
+        "slot": "R",
+        "checks": ["120% AP"]
+      }
+    ],
+    "antiAugments": ["backtobasics"]
+  },
+  {
+    "champId": 41,
+    "style": "ult_haste",
+    "title": "AP 全圖核彈",
+    "category": "ult_cdr",
+    "offmeta": true,
+    "starter": [3802, 2003],
+    "core": [3118, 6653, 4645],
+    "late": [3089, 3135, 3157, 4628],
+    "boots": [3158, 3020],
+    "skills": ["Q", "E", "W"],
+    "runes": {
+      "primaryStyleId": 8200,
+      "subStyleId": 8100,
+      "selectedPerkIds": [8229, 8224, 8210, 8237, 8126, 8106, 5007, 5008, 5001]
+    },
+    "scalingNote": "R 每波 10% AP · 等隊友定身再封住退路",
+    "keyAugments": [
+      "ultimaterevolution",
+      "ultimaterecursion",
+      "recursion",
+      "infernalconduit",
+      "adapt"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Gangplank/Cannon_Barrage",
+        "slot": "R",
+        "checks": ["10% AP"]
+      }
+    ],
+    "antiAugments": ["backtobasics"]
+  },
+  {
+    "champId": 30,
+    "style": "ult_haste",
+    "title": "惡意終極大招",
+    "category": "ult_cdr",
+    "offmeta": true,
+    "starter": [3802, 2003],
+    "core": [3118, 4645, 3089],
+    "late": [3135, 3157, 4628, 3102],
+    "boots": [3158, 3020],
+    "skills": ["Q", "E", "W"],
+    "runes": {
+      "primaryStyleId": 8200,
+      "subStyleId": 8100,
+      "selectedPerkIds": [8229, 8224, 8210, 8237, 8126, 8106, 5007, 5008, 5001]
+    },
+    "scalingNote": "R 70% AP · 在安全位置或死亡後吟唱收割",
+    "keyAugments": [
+      "ultimaterevolution",
+      "recursion",
+      "eureka",
+      "skilledsniper",
+      "infernalconduit"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Karthus/Requiem",
+        "slot": "R",
+        "checks": ["70% AP"]
+      }
+    ],
+    "antiAugments": ["backtobasics"]
+  },
+  {
+    "champId": 56,
+    "style": "ult_haste",
+    "title": "公理大招流",
+    "category": "ult_cdr",
+    "offmeta": true,
+    "starter": [3184, 2003],
+    "core": [6696, 126697, 3073],
+    "late": [6694, 3814, 3156, 6333],
+    "boots": [3158, 3008],
+    "skills": ["Q", "E", "W"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8200,
+      "selectedPerkIds": [8128, 8126, 8140, 8106, 8210, 8236, 5007, 5008, 5001]
+    },
+    "scalingNote": "R 120% 額外 AD · 關燈隔斷視野後飛向後排",
+    "keyAugments": [
+      "ultimaterevolution",
+      "recursion",
+      "ultimaterecursion",
+      "threadtheneedle"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Nocturne/Paranoia",
+        "slot": "R",
+        "checks": ["120% bonus AD"]
+      }
+    ],
+    "antiAugments": ["backtobasics"]
+  },
+  {
+    "champId": 21,
+    "style": "ult_haste",
+    "title": "公理穿甲大招",
+    "category": "ult_cdr",
+    "offmeta": true,
+    "starter": [3184, 2003],
+    "core": [6696, 126697, 6694],
+    "late": [6676, 3142, 3814, 6695],
+    "boots": [3158, 3008],
+    "skills": ["Q", "E", "W"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8200,
+      "selectedPerkIds": [8128, 8126, 8140, 8106, 8210, 8236, 5007, 5008, 5001]
+    },
+    "scalingNote": "R 每波 60% AD · 先用 E 減速再掃射狹道",
+    "keyAugments": [
+      "ultimaterevolution",
+      "recursion",
+      "ultimaterecursion",
+      "threadtheneedle"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Miss_Fortune/Bullet_Time",
+        "slot": "R",
+        "checks": ["60% AD"]
+      }
+    ],
+    "antiAugments": ["backtobasics"]
+  },
+  {
+    "champId": 21,
+    "style": "ap_burn",
+    "title": "AP E灼燒",
+    "category": "ad_to_ap",
+    "offmeta": true,
+    "starter": [3802, 2003],
+    "core": [2503, 6653, 4645],
+    "late": [3089, 3135, 3157, 4628],
+    "boots": [3158, 3020],
+    "skills": ["E", "Q", "W"],
+    "runes": {
+      "primaryStyleId": 8200,
+      "subStyleId": 8100,
+      "selectedPerkIds": [8229, 8224, 8210, 8237, 8126, 8106, 5007, 5008, 5001]
+    },
+    "scalingNote": "E 全段 120% AP · 封橋減速，持續觸發灼燒",
+    "keyAugments": [
+      "adapt",
+      "infernalconduit",
+      "magicmissile",
+      "recursion",
+      "eureka"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Miss_Fortune/Make_It_Rain",
+        "slot": "E",
+        "checks": ["120% AP"]
+      }
+    ]
+  },
+  {
+    "champId": 145,
+    "style": "ap_burst",
+    "title": "AP W狙擊",
+    "category": "ad_to_ap",
+    "offmeta": true,
+    "starter": [3802, 2003],
+    "core": [6655, 4645, 4628],
+    "late": [3089, 3135, 3157, 3102],
+    "boots": [3020, 3158],
+    "skills": ["W", "Q", "E"],
+    "runes": {
+      "primaryStyleId": 8200,
+      "subStyleId": 8100,
+      "selectedPerkIds": [8229, 8224, 8210, 8237, 8126, 8106, 5007, 5008, 5001]
+    },
+    "scalingNote": "W 45% AP · 進化後命中英雄返還 75% 冷卻",
+    "keyAugments": [
+      "adapt",
+      "jeweledgauntlet",
+      "archmage",
+      "eureka",
+      "phenomenalevil"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Kai'Sa/Void_Seeker",
+        "slot": "W",
+        "checks": ["45% AP", "refunds 75%"]
+      }
+    ]
+  },
+  {
+    "champId": 236,
+    "style": "ap_burst",
+    "title": "AP W消耗流",
+    "category": "ad_to_ap",
+    "offmeta": true,
+    "starter": [3802, 2003],
+    "core": [6655, 3118, 4645],
+    "late": [4628, 3089, 3135, 3157],
+    "boots": [3020, 3158],
+    "skills": ["W", "E", "Q"],
+    "runes": {
+      "primaryStyleId": 8200,
+      "subStyleId": 8100,
+      "selectedPerkIds": [8229, 8224, 8210, 8237, 8126, 8106, 5007, 5008, 5001]
+    },
+    "scalingNote": "W 90% AP · 瞄準兵線側翼，利用十字爆炸消耗",
+    "keyAugments": [
+      "adapt",
+      "jeweledgauntlet",
+      "archmage",
+      "eureka",
+      "phenomenalevil"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Lucian/Ardent_Blaze",
+        "slot": "W",
+        "checks": ["90% AP"]
+      }
+    ]
+  },
+  {
+    "champId": 29,
+    "style": "ap_burst",
+    "title": "AP E毒爆",
+    "category": "ad_to_ap",
+    "offmeta": true,
+    "starter": [3112, 2003],
+    "core": [3115, 3089, 4645],
+    "late": [3135, 3157, 3102, 4633],
+    "boots": [3020, 3006],
+    "skills": ["E", "W", "Q"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8000,
+      "selectedPerkIds": [9923, 8139, 8140, 8106, 9104, 8014, 5005, 5008, 5001]
+    },
+    "scalingNote": "E 每層 35% AP 魔傷 · 隱身繞側，疊毒後引爆",
+    "keyAugments": [
+      "adapt",
+      "marksmage",
+      "deft",
+      "jeweledgauntlet",
+      "archmage"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Twitch/Contaminate",
+        "slot": "E",
+        "checks": ["35% AP", "for each stack"]
+      }
+    ]
+  },
+  {
+    "champId": 110,
+    "style": "ap_burst",
+    "title": "AP 枯萎秒坦",
+    "category": "ad_to_ap",
+    "offmeta": true,
+    "starter": [3112, 2003],
+    "core": [3115, 4645, 3089],
+    "late": [3135, 3157, 4628, 4633],
+    "boots": [3020, 3006],
+    "skills": ["W", "Q", "E"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8000,
+      "selectedPerkIds": [9923, 8139, 8140, 8106, 9104, 8014, 5005, 5008, 5001]
+    },
+    "scalingNote": "W 每層每 100 AP 追加 1.4% 目標最大生命傷害，蓄力 Q 引爆",
+    "keyAugments": [
+      "adapt",
+      "marksmage",
+      "deft",
+      "jeweledgauntlet",
+      "archmage"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Varus/Blighted_Quiver",
+        "slot": "W",
+        "checks": ["1.4% per 100 AP", "maximum health"]
+      }
+    ]
+  },
+  {
+    "champId": 96,
+    "style": "ap_burst",
+    "title": "AP 遠程砲台",
+    "category": "ad_to_ap",
+    "offmeta": true,
+    "starter": [3112, 3070, 2003],
+    "core": [3040, 3118, 4645],
+    "late": [3089, 3135, 3157, 4628],
+    "boots": [3020, 3158],
+    "skills": ["E", "Q", "W"],
+    "runes": {
+      "primaryStyleId": 8200,
+      "subStyleId": 8100,
+      "selectedPerkIds": [8229, 8224, 8210, 8237, 8126, 8106, 5007, 5008, 5001]
+    },
+    "scalingNote": "R 基礎 35–45% AP · 間隔施放節省魔力，優先收殘血",
+    "keyAugments": [
+      "adapt",
+      "jeweledgauntlet",
+      "archmage",
+      "eureka",
+      "phenomenalevil"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Kog'Maw/Living_Artillery",
+        "slot": "R",
+        "checks": ["35 to 45% AP"]
+      }
+    ],
+    "antiAugments": ["backtobasics"]
+  },
+  {
+    "champId": 81,
+    "style": "ap_burst",
+    "title": "AP W+R秒殺",
+    "category": "ad_to_ap",
+    "offmeta": true,
+    "starter": [3802, 2003],
+    "core": [3118, 3100, 4645],
+    "late": [3089, 3135, 3157, 4628],
+    "boots": [3020, 3158],
+    "skills": ["W", "E", "Q"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8200,
+      "selectedPerkIds": [8128, 8126, 8140, 8106, 8210, 8236, 5007, 5008, 5001]
+    },
+    "scalingNote": "R 120% AP · 先掛 W 再以大招引爆",
+    "keyAugments": [
+      "adapt",
+      "jeweledgauntlet",
+      "archmage",
+      "eureka",
+      "phenomenalevil"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Ezreal/Trueshot_Barrage",
+        "slot": "R",
+        "checks": ["120% AP"]
+      }
+    ],
+    "antiAugments": ["backtobasics"]
+  },
+  {
+    "champId": 221,
+    "style": "ap_burst",
+    "title": "AP 穿牆雷射",
+    "category": "ad_to_ap",
+    "offmeta": true,
+    "starter": [3802, 2003],
+    "core": [3118, 4645, 3089],
+    "late": [3135, 3157, 4628, 3102],
+    "boots": [3020, 3158],
+    "skills": ["W", "Q", "E"],
+    "runes": {
+      "primaryStyleId": 8200,
+      "subStyleId": 8100,
+      "selectedPerkIds": [8229, 8224, 8210, 8237, 8126, 8106, 5007, 5008, 5001]
+    },
+    "scalingNote": "W 50% AP 物傷 · 借牆擴大射線，近身用 R 收尾",
+    "keyAugments": [
+      "adapt",
+      "jeweledgauntlet",
+      "archmage",
+      "eureka",
+      "phenomenalevil"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Zeri/Ultrashock_Laser",
+        "slot": "W",
+        "checks": ["50% AP", "terrain"]
+      }
+    ]
+  },
+  {
+    "champId": 75,
+    "style": "ap_burn",
+    "title": "AP E圈灼燒",
+    "category": "ad_to_ap",
+    "offmeta": true,
+    "starter": [3802, 2003],
+    "core": [2503, 6653, 3116],
+    "late": [3089, 3135, 3157, 4645],
+    "boots": [3158, 3020],
+    "skills": ["E", "Q", "W"],
+    "runes": {
+      "primaryStyleId": 8200,
+      "subStyleId": 8100,
+      "selectedPerkIds": [8229, 8224, 8210, 8237, 8126, 8106, 5007, 5008, 5001]
+    },
+    "scalingNote": "E 全段 120% AP · 圈住兵線與敵方前排",
+    "keyAugments": [
+      "adapt",
+      "infernalconduit",
+      "magicmissile",
+      "recursion",
+      "eureka"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Nasus/Spirit_Fire",
+        "slot": "E",
+        "checks": ["120% AP"]
+      }
+    ]
+  },
+  {
+    "champId": 59,
+    "style": "ap_burn",
+    "title": "AP E旗消耗",
+    "category": "ad_to_ap",
+    "offmeta": true,
+    "starter": [3802, 2003],
+    "core": [2503, 6653, 3118],
+    "late": [3089, 3135, 3157, 4645],
+    "boots": [3158, 3020],
+    "skills": ["E", "Q", "W"],
+    "runes": {
+      "primaryStyleId": 8200,
+      "subStyleId": 8100,
+      "selectedPerkIds": [8229, 8224, 8210, 8237, 8126, 8106, 5007, 5008, 5001]
+    },
+    "scalingNote": "E 80% AP · 旗尖反覆消耗，保留 Q 退場",
+    "keyAugments": [
+      "adapt",
+      "infernalconduit",
+      "magicmissile",
+      "recursion",
+      "eureka"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Jarvan_IV/Demacian_Standard",
+        "slot": "E",
+        "checks": ["80% AP"]
+      }
+    ]
+  },
+  {
+    "champId": 107,
+    "style": "ap_burst",
+    "title": "AP 雙W核彈",
+    "category": "ad_to_ap",
+    "offmeta": true,
+    "starter": [3112, 2003],
+    "core": [3100, 3118, 4645],
+    "late": [3089, 3157, 3135, 3146],
+    "boots": [3020, 3158],
+    "skills": ["W", "Q", "E"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8200,
+      "selectedPerkIds": [8128, 8126, 8140, 8106, 8210, 8236, 5007, 5008, 5001]
+    },
+    "scalingNote": "W 80% AP · 進草攢殘虐，連接強化戰吼",
+    "keyAugments": [
+      "adapt",
+      "jeweledgauntlet",
+      "archmage",
+      "eureka",
+      "phenomenalevil"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Rengar/Battle_Roar",
+        "slot": "W",
+        "checks": ["80% AP"]
+      }
+    ]
+  },
+  {
+    "champId": 24,
+    "style": "ap_burst",
+    "title": "AP 瞬爆",
+    "category": "ad_to_ap",
+    "offmeta": true,
+    "starter": [3112, 2003],
+    "core": [3100, 4645, 3157],
+    "late": [3115, 3089, 3135, 3146],
+    "boots": [3020, 3006],
+    "skills": ["E", "W", "Q"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8000,
+      "selectedPerkIds": [9923, 8139, 8140, 8106, 9104, 8014, 5005, 5008, 5001]
+    },
+    "scalingNote": "E 最低 70% AP · 先開反擊再跳入人群",
+    "keyAugments": [
+      "adapt",
+      "marksmage",
+      "deft",
+      "jeweledgauntlet",
+      "archmage"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Jax/Counter_Strike",
+        "slot": "E",
+        "checks": ["70% AP"]
+      }
+    ]
+  },
+  {
+    "champId": 5,
+    "style": "ap_burst",
+    "title": "AP 吸血",
+    "category": "ad_to_ap",
+    "offmeta": true,
+    "starter": [3112, 2003],
+    "core": [3115, 4633, 4645],
+    "late": [2510, 3089, 3157, 3065],
+    "boots": [3020, 3006],
+    "skills": ["W", "E", "Q"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8000,
+      "selectedPerkIds": [9923, 8139, 8140, 8106, 9104, 8014, 5005, 5008, 5001]
+    },
+    "scalingNote": "被動第三擊回血 40/50/70% AP · 以攻速維持續戰",
+    "keyAugments": [
+      "adapt",
+      "marksmage",
+      "deft",
+      "jeweledgauntlet",
+      "archmage"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Xin_Zhao/Determination",
+        "slot": "I",
+        "checks": ["40;50;70 1;6;11 key=% AP", "third stack", "heal"]
+      }
+    ]
+  },
+  {
+    "champId": 102,
+    "style": "ap_burst",
+    "title": "AP 噴火龍",
+    "category": "ad_to_ap",
+    "offmeta": true,
+    "starter": [3112, 2003],
+    "core": [2503, 4645, 4628],
+    "late": [3089, 3135, 3157, 3102],
+    "boots": [3020, 3158],
+    "skills": ["E", "W", "Q"],
+    "runes": {
+      "primaryStyleId": 8200,
+      "subStyleId": 8100,
+      "selectedPerkIds": [8229, 8224, 8210, 8237, 8126, 8106, 5007, 5008, 5001]
+    },
+    "scalingNote": "E 人形 60–80% AP · 龍形火球穿透並留下灼燒區",
+    "keyAugments": [
+      "adapt",
+      "jeweledgauntlet",
+      "archmage",
+      "eureka",
+      "phenomenalevil"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Shyvana/Molten_Burst",
+        "slot": "E",
+        "checks": ["60 to 80% AP", "scorch"]
+      }
+    ]
+  },
+  {
+    "champId": 35,
+    "style": "ap_burn",
+    "title": "AP 魔盒",
+    "category": "ad_to_ap",
+    "offmeta": true,
+    "starter": [3802, 2003],
+    "core": [2503, 6653, 3118],
+    "late": [3089, 3135, 3157, 4645],
+    "boots": [3158, 3020],
+    "skills": ["W", "E", "Q"],
+    "runes": {
+      "primaryStyleId": 8200,
+      "subStyleId": 8100,
+      "selectedPerkIds": [8229, 8224, 8210, 8237, 8126, 8106, 5007, 5008, 5001]
+    },
+    "scalingNote": "W 單體每擊 15% AP · 盒子埋在草邊與退路",
+    "keyAugments": [
+      "adapt",
+      "infernalconduit",
+      "magicmissile",
+      "recursion",
+      "eureka"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Shaco/Jack_in_the_Box",
+        "slot": "W",
+        "checks": ["15% AP"]
+      }
+    ]
+  },
+  {
+    "champId": 77,
+    "style": "ap_burn",
+    "title": "AP 鳳凰灼燒",
+    "category": "ad_to_ap",
+    "offmeta": true,
+    "starter": [3802, 2003],
+    "core": [2503, 6653, 3116],
+    "late": [3089, 3135, 3157, 4645],
+    "boots": [3158, 3020],
+    "skills": ["R", "W", "E"],
+    "runes": {
+      "primaryStyleId": 8200,
+      "subStyleId": 8100,
+      "selectedPerkIds": [8229, 8224, 8210, 8237, 8126, 8106, 5007, 5008, 5001]
+    },
+    "scalingNote": "R 強化普攻 35% AP · 貼身後覺醒風暴追擊",
+    "keyAugments": ["adapt", "infernalconduit", "recursion", "magicmissile"],
+    "wikiChecks": [
+      {
+        "page": "Udyr/Wingborne_Storm",
+        "slot": "R",
+        "checks": ["35% AP"]
+      }
+    ]
+  },
+  {
+    "champId": 106,
+    "style": "ap_burst",
+    "title": "AP 納什峽谷",
+    "category": "ad_to_ap",
+    "offmeta": true,
+    "starter": [3112, 2003],
+    "core": [3115, 4633, 3065],
+    "late": [2510, 3157, 3089, 6653],
+    "boots": [3020, 3006],
+    "skills": ["W", "E", "Q"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8000,
+      "selectedPerkIds": [9923, 8139, 8140, 8106, 9104, 8014, 5005, 5008, 5001]
+    },
+    "scalingNote": "被動連鎖閃電 45% AP · 疊滿後借兵線傳導",
+    "keyAugments": [
+      "adapt",
+      "marksmage",
+      "deft",
+      "jeweledgauntlet",
+      "archmage"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Volibear/The_Relentless_Storm",
+        "slot": "I",
+        "checks": ["45% AP"]
+      }
+    ]
+  },
+  {
+    "champId": 39,
+    "style": "ap_burst",
+    "title": "AP 核爆",
+    "category": "ad_to_ap",
+    "offmeta": true,
+    "starter": [3802, 2003],
+    "core": [3118, 3100, 4645],
+    "late": [3089, 3135, 3157, 4628],
+    "boots": [3020, 3158],
+    "skills": ["W", "E", "Q"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8200,
+      "selectedPerkIds": [8128, 8126, 8140, 8106, 8210, 8236, 5007, 5008, 5001]
+    },
+    "scalingNote": "R 100% AP · 劍陣命中後再突進觸發巫妖",
+    "keyAugments": [
+      "adapt",
+      "jeweledgauntlet",
+      "archmage",
+      "eureka",
+      "phenomenalevil"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Irelia/Vanguard's_Edge",
+        "slot": "R",
+        "checks": ["100% AP"]
+      }
+    ],
+    "antiAugments": ["backtobasics"]
+  },
+  {
+    "champId": 19,
+    "style": "ap_burst",
+    "title": "AP Q咬秒殺",
+    "category": "ad_to_ap",
+    "offmeta": true,
+    "starter": [3112, 2003],
+    "core": [3100, 3115, 4645],
+    "late": [3089, 3135, 3157, 4628],
+    "boots": [3020, 3006],
+    "skills": ["Q", "W", "E"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8000,
+      "selectedPerkIds": [9923, 8139, 8140, 8106, 9104, 8014, 5005, 5008, 5001]
+    },
+    "scalingNote": "Q 100% AP · 長按跟隨位移並利用傷害回血",
+    "keyAugments": [
+      "adapt",
+      "marksmage",
+      "deft",
+      "jeweledgauntlet",
+      "archmage"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Warwick/Jaws_of_the_Beast",
+        "slot": "Q",
+        "checks": ["100% AP"]
+      }
+    ]
+  },
+  {
+    "champId": 23,
+    "style": "ap_burst",
+    "title": "AP 轉轉回血",
+    "category": "ad_to_ap",
+    "offmeta": true,
+    "starter": [3112, 2003],
+    "core": [3115, 3100, 3089],
+    "late": [3135, 3157, 4645, 4628],
+    "boots": [3020, 3006],
+    "skills": ["E", "Q", "W"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8000,
+      "selectedPerkIds": [9923, 8139, 8140, 8106, 9104, 8014, 5005, 5008, 5001]
+    },
+    "scalingNote": "Q 滿怒治療 150% AP · 旋入換血後消耗怒氣回復",
+    "keyAugments": [
+      "adapt",
+      "marksmage",
+      "deft",
+      "jeweledgauntlet",
+      "archmage"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Tryndamere/Bloodlust",
+        "slot": "Q",
+        "checks": ["150% AP"]
+      }
+    ]
+  },
+  {
+    "champId": 901,
+    "style": "ap_burn",
+    "title": "AP W消耗",
+    "category": "ad_to_ap",
+    "offmeta": true,
+    "starter": [3802, 2003],
+    "core": [2503, 6653, 3116],
+    "late": [3089, 3135, 3157, 4645],
+    "boots": [3158, 3020],
+    "skills": ["W", "Q", "E"],
+    "runes": {
+      "primaryStyleId": 8200,
+      "subStyleId": 8100,
+      "selectedPerkIds": [8229, 8224, 8210, 8237, 8126, 8106, 5007, 5008, 5001]
+    },
+    "scalingNote": "W 爆炸 80% AP 物傷 · 瞄準聚集的英雄",
+    "keyAugments": [
+      "adapt",
+      "infernalconduit",
+      "magicmissile",
+      "recursion",
+      "eureka"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Smolder/Achooo!",
+        "slot": "W",
+        "checks": ["80% AP", "Explosion Physical Damage"]
+      }
+    ]
+  },
+  {
+    "champId": 18,
+    "style": "ap_burst",
+    "title": "AP 跳爆",
+    "category": "ad_to_ap",
+    "offmeta": true,
+    "starter": [3112, 2003],
+    "core": [3118, 4645, 3089],
+    "late": [3135, 3157, 4628, 3102],
+    "boots": [3020, 3158],
+    "skills": ["W", "E", "Q"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8200,
+      "selectedPerkIds": [8128, 8126, 8140, 8106, 8210, 8236, 5007, 5008, 5001]
+    },
+    "scalingNote": "W 50% AP · 先掛炸彈，跳入後以大招收尾",
+    "keyAugments": [
+      "adapt",
+      "jeweledgauntlet",
+      "archmage",
+      "eureka",
+      "phenomenalevil"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Tristana/Rocket_Jump",
+        "slot": "W",
+        "checks": ["50% AP"]
+      }
+    ]
+  },
+  {
+    "champId": 10,
+    "style": "ap_burst",
+    "title": "AP 納什聖焰",
+    "category": "ad_to_ap",
+    "offmeta": true,
+    "starter": [3112, 2003],
+    "core": [3115, 3089, 3100],
+    "late": [3135, 3157, 4645, 4628],
+    "boots": [3020, 3006],
+    "skills": ["E", "Q", "W"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8000,
+      "selectedPerkIds": [9923, 8139, 8140, 8106, 9104, 8014, 5005, 5008, 5001]
+    },
+    "scalingNote": "E 被動 20% AP · 拉開距離普攻，主動收殘血",
+    "keyAugments": [
+      "adapt",
+      "marksmage",
+      "deft",
+      "jeweledgauntlet",
+      "archmage"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Kayle/Starfire_Spellblade",
+        "slot": "E",
+        "checks": ["20% AP"]
+      }
+    ]
+  },
+  {
+    "champId": 54,
+    "style": "ap_burst",
+    "title": "AP 核彈撞擊",
+    "category": "tank_to_ap",
+    "offmeta": true,
+    "starter": [3802, 2003],
+    "core": [3118, 4645, 4646],
+    "late": [3089, 3135, 3157, 4628],
+    "boots": [3020, 3158],
+    "skills": ["Q", "E", "W"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8200,
+      "selectedPerkIds": [8128, 8126, 8140, 8106, 8210, 8236, 5007, 5008, 5001]
+    },
+    "scalingNote": "R 90% AP · 從視野外撞向密集後排",
+    "keyAugments": [
+      "ultimaterevolution",
+      "jeweledgauntlet",
+      "archmage",
+      "eureka",
+      "phenomenalevil"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Malphite/Unstoppable_Force",
+        "slot": "R",
+        "checks": ["90% AP"]
+      }
+    ],
+    "antiAugments": ["backtobasics"]
+  },
+  {
+    "champId": 57,
+    "style": "ap_burn",
+    "title": "AP 樹苗灼燒",
+    "category": "tank_to_ap",
+    "offmeta": true,
+    "starter": [3802, 2003],
+    "core": [6653, 2503, 3118],
+    "late": [3089, 3135, 3157, 4645],
+    "boots": [3158, 3020],
+    "skills": ["E", "Q", "W"],
+    "runes": {
+      "primaryStyleId": 8200,
+      "subStyleId": 8100,
+      "selectedPerkIds": [8229, 8224, 8210, 8237, 8126, 8106, 5007, 5008, 5001]
+    },
+    "scalingNote": "E 普通樹苗 25% AP · 放入草叢強化爆炸",
+    "keyAugments": ["infernalconduit", "magicmissile", "recursion", "eureka"],
+    "wikiChecks": [
+      {
+        "page": "Maokai/Sapling_Toss",
+        "slot": "E",
+        "checks": ["25% AP", "brush"]
+      }
+    ]
+  },
+  {
+    "champId": 53,
+    "style": "ap_burst",
+    "title": "AP 勾人秒殺",
+    "category": "tank_to_ap",
+    "offmeta": true,
+    "starter": [3802, 2003],
+    "core": [6655, 3100, 4645],
+    "late": [3089, 3135, 3157, 4628],
+    "boots": [3020, 3158],
+    "skills": ["Q", "E", "W"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8200,
+      "selectedPerkIds": [8128, 8126, 8140, 8106, 8210, 8236, 5007, 5008, 5001]
+    },
+    "scalingNote": "Q 120% AP · 拉回後接普攻擊飛阻止反打",
+    "keyAugments": ["jeweledgauntlet", "archmage", "eureka", "phenomenalevil"],
+    "wikiChecks": [
+      {
+        "page": "Blitzcrank/Rocket_Grab",
+        "slot": "Q",
+        "checks": ["120% AP"]
+      }
+    ]
+  },
+  {
+    "champId": 32,
+    "style": "ap_burst",
+    "title": "AP 核彈開戰",
+    "category": "tank_to_ap",
+    "offmeta": true,
+    "starter": [3802, 2003],
+    "core": [3118, 4645, 3157],
+    "late": [3089, 3135, 4628, 3102],
+    "boots": [3020, 3158],
+    "skills": ["Q", "E", "W"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8200,
+      "selectedPerkIds": [8128, 8126, 8140, 8106, 8210, 8236, 5007, 5008, 5001]
+    },
+    "scalingNote": "R 80% AP · 繃帶貼近後控住多人，金人等支援",
+    "keyAugments": ["jeweledgauntlet", "archmage", "eureka", "phenomenalevil"],
+    "wikiChecks": [
+      {
+        "page": "Amumu/Curse_of_the_Sad_Mummy",
+        "slot": "R",
+        "checks": ["80% AP"]
+      }
+    ],
+    "antiAugments": ["backtobasics"]
+  },
+  {
+    "champId": 111,
+    "style": "ap_burst",
+    "title": "AP 勾爆",
+    "category": "tank_to_ap",
+    "offmeta": true,
+    "starter": [3802, 2003],
+    "core": [6655, 4646, 4645],
+    "late": [3089, 3135, 3157, 4628],
+    "boots": [3020, 3158],
+    "skills": ["Q", "E", "W"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8200,
+      "selectedPerkIds": [8128, 8126, 8140, 8106, 8210, 8236, 5007, 5008, 5001]
+    },
+    "scalingNote": "Q 90% AP · 勾中接普攻定身再打滿水波",
+    "keyAugments": ["jeweledgauntlet", "archmage", "eureka", "phenomenalevil"],
+    "wikiChecks": [
+      {
+        "page": "Nautilus/Dredge_Line",
+        "slot": "Q",
+        "checks": ["90% AP"]
+      }
+    ]
+  },
+  {
+    "champId": 20,
+    "style": "ap_burst",
+    "title": "AP 滾雪球核彈",
+    "category": "tank_to_ap",
+    "offmeta": true,
+    "starter": [3112, 2003],
+    "core": [3152, 4645, 3089],
+    "late": [3135, 3157, 4628, 3102],
+    "boots": [3020, 3158],
+    "skills": ["W", "Q", "E"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8200,
+      "selectedPerkIds": [8128, 8126, 8140, 8106, 8210, 8236, 5007, 5008, 5001]
+    },
+    "scalingNote": "R 滿蓄 300% AP · 草中蓄力或等對方交完打斷",
+    "keyAugments": [
+      "ultimaterevolution",
+      "jeweledgauntlet",
+      "biggestsnowballever",
+      "archmage"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Nunu/Absolute_Zero",
+        "slot": "R",
+        "checks": ["300% AP"]
+      }
+    ],
+    "antiAugments": ["backtobasics"]
+  },
+  {
+    "champId": 12,
+    "style": "ap_burst",
+    "title": "AP 撞飛瞬殺",
+    "category": "tank_to_ap",
+    "offmeta": true,
+    "starter": [3112, 2003],
+    "core": [3152, 3100, 4645],
+    "late": [3089, 3135, 3157, 4628],
+    "boots": [3020, 3158],
+    "skills": ["Q", "W", "E"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8200,
+      "selectedPerkIds": [8128, 8126, 8140, 8106, 8210, 8236, 5007, 5008, 5001]
+    },
+    "scalingNote": "Q 80% AP · W 貼近接震地，穿插巫妖普攻",
+    "keyAugments": ["jeweledgauntlet", "archmage", "eureka", "phenomenalevil"],
+    "wikiChecks": [
+      {
+        "page": "Alistar/Pulverize",
+        "slot": "Q",
+        "checks": ["80% AP"]
+      }
+    ]
+  },
+  {
+    "champId": 31,
+    "style": "ap_burst",
+    "title": "AP Q擊飛核爆",
+    "category": "tank_to_ap",
+    "offmeta": true,
+    "starter": [3802, 2003],
+    "core": [6655, 4645, 4628],
+    "late": [3089, 3135, 3157, 3102],
+    "boots": [3020, 3158],
+    "skills": ["Q", "W", "E"],
+    "runes": {
+      "primaryStyleId": 8200,
+      "subStyleId": 8100,
+      "selectedPerkIds": [8229, 8224, 8210, 8237, 8126, 8106, 5007, 5008, 5001]
+    },
+    "scalingNote": "Q 100% AP · 預判落點，擊飛後接沉默",
+    "keyAugments": ["jeweledgauntlet", "archmage", "eureka", "phenomenalevil"],
+    "wikiChecks": [
+      {
+        "page": "Cho'Gath/Rupture",
+        "slot": "Q",
+        "checks": ["100% AP"]
+      }
+    ]
+  },
+  {
+    "champId": 154,
+    "style": "ap_burst",
+    "title": "AP 飛天核彈",
+    "category": "tank_to_ap",
+    "offmeta": true,
+    "starter": [3112, 2003],
+    "core": [3152, 4645, 3157],
+    "late": [3089, 3135, 4628, 3102],
+    "boots": [3020, 3158],
+    "skills": ["E", "W", "Q"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8200,
+      "selectedPerkIds": [8128, 8126, 8140, 8106, 8210, 8236, 5007, 5008, 5001]
+    },
+    "scalingNote": "E 80% AP · 視野外蓄力切入，拾取組織回血",
+    "keyAugments": ["jeweledgauntlet", "archmage", "eureka", "phenomenalevil"],
+    "wikiChecks": [
+      {
+        "page": "Zac/Elastic_Slingshot",
+        "slot": "E",
+        "checks": ["80% AP"]
+      }
+    ]
+  },
+  {
+    "champId": 79,
+    "style": "ap_burst",
+    "title": "AP 炸桶瞬殺",
+    "category": "tank_to_ap",
+    "offmeta": true,
+    "starter": [3802, 2003],
+    "core": [6655, 3100, 4645],
+    "late": [3089, 3135, 3157, 4628],
+    "boots": [3020, 3158],
+    "skills": ["Q", "E", "W"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8200,
+      "selectedPerkIds": [8128, 8126, 8140, 8106, 8210, 8236, 5007, 5008, 5001]
+    },
+    "scalingNote": "R 80% AP · 先放酒桶再將敵人炸回桶心",
+    "keyAugments": ["jeweledgauntlet", "archmage", "eureka", "phenomenalevil"],
+    "wikiChecks": [
+      {
+        "page": "Gragas/Explosive_Cask",
+        "slot": "R",
+        "checks": ["80% AP"]
+      }
+    ],
+    "antiAugments": ["backtobasics"]
+  },
+  {
+    "champId": 223,
+    "style": "ap_burst",
+    "title": "AP 舌舔核爆",
+    "category": "tank_to_ap",
+    "offmeta": true,
+    "starter": [3112, 2003],
+    "core": [4633, 2510, 4645],
+    "late": [3089, 3135, 3157, 4628],
+    "boots": [3020, 3158],
+    "skills": ["Q", "W", "E"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8200,
+      "selectedPerkIds": [8128, 8126, 8140, 8106, 8210, 8236, 5007, 5008, 5001]
+    },
+    "scalingNote": "Q 100% AP · 舌擊消耗，疊滿印記再暈眩",
+    "keyAugments": ["jeweledgauntlet", "archmage", "eureka", "phenomenalevil"],
+    "wikiChecks": [
+      {
+        "page": "Tahm_Kench/Tongue_Lash",
+        "slot": "Q",
+        "checks": ["100% AP"]
+      }
+    ]
+  },
+  {
+    "champId": 3,
+    "style": "ap_burst",
+    "title": "AP 英雄降臨",
+    "category": "tank_to_ap",
+    "offmeta": true,
+    "starter": [3112, 2003],
+    "core": [3152, 4645, 3157],
+    "late": [3089, 3135, 4628, 3102],
+    "boots": [3020, 3158],
+    "skills": ["Q", "E", "W"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8200,
+      "selectedPerkIds": [8128, 8126, 8140, 8106, 8210, 8236, 5007, 5008, 5001]
+    },
+    "scalingNote": "R 70% AP · 鎖定突進隊友，落地後蓄力嘲諷",
+    "keyAugments": ["jeweledgauntlet", "archmage", "eureka", "phenomenalevil"],
+    "wikiChecks": [
+      {
+        "page": "Galio/Hero's_Entrance",
+        "slot": "R",
+        "checks": ["70% AP"]
+      }
+    ],
+    "antiAugments": ["backtobasics"]
+  },
+  {
+    "champId": 113,
+    "style": "ap_burst",
+    "title": "AP 衝撞核爆",
+    "category": "tank_to_ap",
+    "offmeta": true,
+    "starter": [3802, 2003],
+    "core": [3118, 4646, 4645],
+    "late": [3089, 3135, 3157, 4628],
+    "boots": [3020, 3158],
+    "skills": ["Q", "W", "E"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8200,
+      "selectedPerkIds": [8128, 8126, 8140, 8106, 8210, 8236, 5007, 5008, 5001]
+    },
+    "scalingNote": "Q 75% AP · 遠距離大招命中再衝撞跟進",
+    "keyAugments": ["jeweledgauntlet", "archmage", "eureka", "phenomenalevil"],
+    "wikiChecks": [
+      {
+        "page": "Sejuani/Arctic_Assault",
+        "slot": "Q",
+        "checks": ["75% AP"]
+      }
+    ]
+  },
+  {
+    "champId": 412,
+    "style": "ap_burst",
+    "title": "AP 燈籠鉤爆",
+    "category": "tank_to_ap",
+    "offmeta": true,
+    "starter": [3802, 2003],
+    "core": [6655, 4645, 3100],
+    "late": [3089, 3135, 3157, 4628],
+    "boots": [3020, 3158],
+    "skills": ["Q", "E", "W"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8200,
+      "selectedPerkIds": [8128, 8126, 8140, 8106, 8210, 8236, 5007, 5008, 5001]
+    },
+    "scalingNote": "Q 90% AP · 先丟燈籠接隊友，再二段入場",
+    "keyAugments": ["jeweledgauntlet", "archmage", "eureka", "phenomenalevil"],
+    "wikiChecks": [
+      {
+        "page": "Thresh/Death_Sentence",
+        "slot": "Q",
+        "checks": ["90% AP"]
+      }
+    ]
+  },
+  {
+    "champId": 105,
+    "style": "tank",
+    "title": "心之鋼坦流",
+    "category": "heartsteel_tank",
+    "offmeta": true,
+    "starter": [2051, 2003],
+    "core": [3084, 6662, 2502],
+    "late": [3065, 3075, 3083, 6665],
+    "boots": [3047, 3111],
+    "skills": ["E", "W", "Q"],
+    "runes": {
+      "primaryStyleId": 8400,
+      "subStyleId": 8000,
+      "selectedPerkIds": [8437, 8446, 8429, 8451, 9111, 9105, 5005, 5001, 5001]
+    },
+    "scalingNote": "E 可進入無法指定狀態 · 打出心鋼後避開集火",
+    "keyAugments": [
+      "quest_steelyourheart",
+      "tankengine",
+      "goliath",
+      "heavyhitter"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Fizz/Playful",
+        "slot": "E",
+        "checks": ["untargetable"]
+      }
+    ]
+  },
+  {
+    "champId": 84,
+    "style": "tank",
+    "title": "心之鋼坦流",
+    "category": "heartsteel_tank",
+    "offmeta": true,
+    "starter": [2051, 2003],
+    "core": [3084, 4633, 2502],
+    "late": [3065, 3075, 3083, 6665],
+    "boots": [3047, 3111],
+    "skills": ["Q", "E", "W"],
+    "runes": {
+      "primaryStyleId": 8400,
+      "subStyleId": 8000,
+      "selectedPerkIds": [8437, 8446, 8429, 8451, 9111, 9105, 5005, 5001, 5001]
+    },
+    "scalingNote": "W 隱形拖延反擊 · 煙幕邊緣反覆打出強化普攻",
+    "keyAugments": [
+      "quest_steelyourheart",
+      "tankengine",
+      "goliath",
+      "heavyhitter"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Akali/Twilight_Shroud",
+        "slot": "W",
+        "checks": ["invisible"]
+      }
+    ]
+  },
+  {
+    "champId": 55,
+    "style": "tank",
+    "title": "心之鋼特效坦",
+    "category": "heartsteel_tank",
+    "offmeta": true,
+    "starter": [2051, 2003],
+    "core": [3084, 3748, 3153],
+    "late": [3065, 3075, 3083, 6665],
+    "boots": [3047, 3111],
+    "skills": ["E", "Q", "W"],
+    "runes": {
+      "primaryStyleId": 8400,
+      "subStyleId": 8000,
+      "selectedPerkIds": [8437, 8446, 8429, 8451, 9111, 9105, 5005, 5001, 5001]
+    },
+    "scalingNote": "被動撿刀觸發命中特效 · 利用重置穿梭前排",
+    "keyAugments": [
+      "quest_steelyourheart",
+      "tankengine",
+      "goliath",
+      "heavyhitter"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Katarina/Voracity",
+        "slot": "I",
+        "checks": ["on-hit", "Dagger"]
+      }
+    ]
+  },
+  {
+    "champId": 131,
+    "style": "tank",
+    "title": "心之鋼坦流",
+    "category": "heartsteel_tank",
+    "offmeta": true,
+    "starter": [2051, 2003],
+    "core": [3084, 2502, 4633],
+    "late": [3065, 3075, 3083, 6665],
+    "boots": [3047, 3111],
+    "skills": ["W", "Q", "E"],
+    "runes": {
+      "primaryStyleId": 8400,
+      "subStyleId": 8000,
+      "selectedPerkIds": [8437, 8401, 8429, 8451, 9111, 9105, 5005, 5001, 5001]
+    },
+    "scalingNote": "W 首層護盾吃 14% 額外生命 · 貼身引爆三球再疊盾",
+    "keyAugments": [
+      "quest_steelyourheart",
+      "tankengine",
+      "goliath",
+      "heavyhitter"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Diana/Pale_Cascade",
+        "slot": "W",
+        "checks": ["14% bonus health"]
+      }
+    ]
+  },
+  {
+    "champId": 245,
+    "style": "tank",
+    "title": "心之鋼冰拳坦",
+    "category": "heartsteel_tank",
+    "offmeta": true,
+    "starter": [2051, 2003],
+    "core": [3084, 6662, 2502],
+    "late": [3065, 3075, 3083, 6665],
+    "boots": [3047, 3111],
+    "skills": ["Q", "E", "W"],
+    "runes": {
+      "primaryStyleId": 8400,
+      "subStyleId": 8000,
+      "selectedPerkIds": [8437, 8401, 8429, 8451, 9111, 9105, 5005, 5001, 5001]
+    },
+    "scalingNote": "W 護盾 150% AP · 預放時光場，冰拳減速留人",
+    "keyAugments": [
+      "quest_steelyourheart",
+      "tankengine",
+      "goliath",
+      "heavyhitter"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Ekko/Parallel_Convergence",
+        "slot": "W",
+        "checks": ["150% AP"]
+      }
+    ]
+  },
+  {
+    "champId": 45,
+    "style": "tank",
+    "title": "純坦法師",
+    "category": "heartsteel_tank",
+    "offmeta": true,
+    "starter": [2051, 3070, 2003],
+    "core": [3084, 3121, 3083],
+    "late": [3089, 2502, 3065, 3110],
+    "boots": [3047, 3111],
+    "skills": ["Q", "E", "W"],
+    "runes": {
+      "primaryStyleId": 8400,
+      "subStyleId": 8000,
+      "selectedPerkIds": [8437, 8446, 8429, 8451, 9111, 9105, 5005, 5001, 5001]
+    },
+    "scalingNote": "被動每層增加 1 魔攻 · 先撐生命控場，再用死帽放大疊層",
+    "keyAugments": [
+      "quest_steelyourheart",
+      "tankengine",
+      "goliath",
+      "heavyhitter"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Veigar/Phenomenal_Evil_Power",
+        "slot": "I",
+        "checks": ["1 ability power"]
+      }
+    ]
+  },
+  {
+    "champId": 50,
+    "style": "tank",
+    "title": "純坦不死魔",
+    "category": "heartsteel_tank",
+    "offmeta": true,
+    "starter": [2051, 2003],
+    "core": [3084, 2502, 3065],
+    "late": [3075, 3083, 6665, 3143],
+    "boots": [3047, 3111],
+    "skills": ["Q", "E", "W"],
+    "runes": {
+      "primaryStyleId": 8400,
+      "subStyleId": 8000,
+      "selectedPerkIds": [8437, 8446, 8429, 8451, 9111, 9105, 5005, 5001, 5001]
+    },
+    "scalingNote": "R 持續吸取附近敵人生命 · 黏住多人延長續航",
+    "keyAugments": [
+      "quest_steelyourheart",
+      "tankengine",
+      "goliath",
+      "heavyhitter"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Swain/Demonic_Ascension",
+        "slot": "R",
+        "checks": ["drains the lifeforce"]
+      }
+    ],
+    "antiAugments": ["backtobasics"]
+  },
+  {
+    "champId": 23,
+    "style": "tank",
+    "title": "心之鋼坦流",
+    "category": "heartsteel_tank",
+    "offmeta": true,
+    "starter": [2051, 2003],
+    "core": [3084, 3748, 2502],
+    "late": [3065, 3075, 3083, 6665],
+    "boots": [3047, 3111],
+    "skills": ["Q", "E", "W"],
+    "runes": {
+      "primaryStyleId": 8400,
+      "subStyleId": 8000,
+      "selectedPerkIds": [8437, 8446, 8429, 8451, 9111, 9105, 5005, 5001, 5001]
+    },
+    "scalingNote": "R 維持生命下限 5 秒 · 扛住第一輪後旋出戰場",
+    "keyAugments": [
+      "quest_steelyourheart",
+      "tankengine",
+      "goliath",
+      "heavyhitter"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Tryndamere/Undying_Rage",
+        "slot": "R",
+        "checks": ["minimum health threshold for 5 seconds"]
+      }
+    ],
+    "antiAugments": ["backtobasics"]
+  },
+  {
+    "champId": 432,
+    "style": "tank",
+    "title": "心之鋼坦流",
+    "category": "heartsteel_tank",
+    "offmeta": true,
+    "starter": [2051, 2003],
+    "core": [3084, 2502, 3083],
+    "late": [3065, 3075, 6665, 3143],
+    "boots": [3047, 3111],
+    "skills": ["Q", "W", "E"],
+    "runes": {
+      "primaryStyleId": 8400,
+      "subStyleId": 8000,
+      "selectedPerkIds": [8437, 8446, 8429, 8451, 9111, 9105, 5005, 5001, 5001]
+    },
+    "scalingNote": "E 開單向通道 · 普攻觸發心鋼後穿牆拉開",
+    "keyAugments": [
+      "quest_steelyourheart",
+      "tankengine",
+      "goliath",
+      "heavyhitter"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Bard/Magical_Journey",
+        "slot": "E",
+        "checks": ["one-way portal"]
+      }
+    ]
+  },
+  {
+    "champId": 59,
+    "style": "tank",
+    "title": "純坦開戰",
+    "category": "heartsteel_tank",
+    "offmeta": true,
+    "starter": [2051, 2003],
+    "core": [3084, 2502, 3075],
+    "late": [3065, 3083, 6665, 3143],
+    "boots": [3047, 3111],
+    "skills": ["Q", "W", "E"],
+    "runes": {
+      "primaryStyleId": 8400,
+      "subStyleId": 8000,
+      "selectedPerkIds": [8437, 8401, 8429, 8451, 9111, 9105, 5005, 5001, 5001]
+    },
+    "scalingNote": "W 命中每名英雄增加 1.3% 自身最大生命護盾 · 深入人群再開",
+    "keyAugments": [
+      "quest_steelyourheart",
+      "tankengine",
+      "goliath",
+      "heavyhitter"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Jarvan_IV/Golden_Aegis",
+        "slot": "W",
+        "checks": ["1.3% of his maximum health"]
+      }
+    ]
+  },
+  {
+    "champId": 64,
+    "style": "tank",
+    "title": "純坦開戰",
+    "category": "heartsteel_tank",
+    "offmeta": true,
+    "starter": [2051, 2003],
+    "core": [3084, 2502, 3065],
+    "late": [3075, 3083, 6665, 3143],
+    "boots": [3047, 3111],
+    "skills": ["Q", "W", "E"],
+    "runes": {
+      "primaryStyleId": 8400,
+      "subStyleId": 8000,
+      "selectedPerkIds": [8437, 8401, 8429, 8451, 9111, 9105, 5005, 5001, 5001]
+    },
+    "scalingNote": "R 碰撞傷害取決於首名目標的額外生命 · 踢前排撞後排",
+    "keyAugments": [
+      "quest_steelyourheart",
+      "tankengine",
+      "goliath",
+      "heavyhitter"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Lee_Sin/Dragon's_Rage",
+        "slot": "R",
+        "checks": ["Collision Physical Damage", "bonus health"]
+      }
+    ],
+    "antiAugments": ["backtobasics"]
+  },
+  {
+    "champId": 4,
+    "style": "onhit",
+    "title": "AD 攻速暴擊",
+    "category": "ap_to_ad",
+    "offmeta": true,
+    "starter": [3184, 2003],
+    "core": [3153, 3094, 3124],
+    "late": [3302, 3091, 6672, 3085],
+    "boots": [3006, 3008],
+    "skills": ["E", "W", "Q"],
+    "runes": {
+      "primaryStyleId": 8000,
+      "subStyleId": 8100,
+      "selectedPerkIds": [8008, 9111, 9104, 8014, 8139, 8106, 5005, 5008, 5001]
+    },
+    "scalingNote": "E 第四擊追加 20% 額外 AD · 利用火砲遠距離黃牌",
+    "keyAugments": ["escapade", "dualwield", "doubletap", "tapdancer", "deft"],
+    "wikiChecks": [
+      {
+        "page": "Twisted_Fate/Stacked_Deck",
+        "slot": "E",
+        "checks": ["20% bonus AD"]
+      }
+    ]
+  },
+  {
+    "champId": 85,
+    "style": "onhit",
+    "title": "AD 攻速暈控",
+    "category": "ap_to_ad",
+    "offmeta": true,
+    "starter": [3184, 2003],
+    "core": [3153, 3124, 3091],
+    "late": [3302, 6672, 3085, 3072],
+    "boots": [3006, 3008],
+    "skills": ["W", "E", "Q"],
+    "runes": {
+      "primaryStyleId": 8000,
+      "subStyleId": 8100,
+      "selectedPerkIds": [8008, 9111, 9104, 8014, 8139, 8106, 5005, 5008, 5001]
+    },
+    "scalingNote": "W 強化普攻 80–120% 額外 AD · 疊印記後暈住目標",
+    "keyAugments": ["escapade", "dualwield", "doubletap", "tapdancer", "deft"],
+    "wikiChecks": [
+      {
+        "page": "Kennen/Electrical_Surge",
+        "slot": "W",
+        "checks": ["80 to 120% bonus AD"]
+      }
+    ]
+  },
+  {
+    "champId": 518,
+    "style": "onhit",
+    "title": "AD 攻速三環",
+    "category": "ap_to_ad",
+    "offmeta": true,
+    "starter": [3184, 2003],
+    "core": [3153, 3124, 3115],
+    "late": [3302, 3091, 6672, 3085],
+    "boots": [3006, 3008],
+    "skills": ["W", "E", "Q"],
+    "runes": {
+      "primaryStyleId": 8000,
+      "subStyleId": 8100,
+      "selectedPerkIds": [8008, 9111, 9104, 8014, 8139, 8106, 5005, 5008, 5001]
+    },
+    "scalingNote": "W 第三擊追加 30% 額外 AD · 利用加速邊打邊退",
+    "keyAugments": ["escapade", "dualwield", "doubletap", "tapdancer", "deft"],
+    "wikiChecks": [
+      {
+        "page": "Neeko/Shapesplitter",
+        "slot": "W",
+        "checks": ["30% bonus AD"]
+      }
+    ]
+  },
+  {
+    "champId": 7,
+    "style": "crit",
+    "title": "AD 拉打暴擊",
+    "category": "ap_to_ad",
+    "offmeta": true,
+    "starter": [3184, 2003],
+    "core": [3087, 3094, 3031],
+    "late": [3036, 3072, 3085, 6676],
+    "boots": [3006, 3008],
+    "skills": ["W", "Q", "E"],
+    "runes": {
+      "primaryStyleId": 8000,
+      "subStyleId": 8100,
+      "selectedPerkIds": [8008, 9111, 9104, 8014, 8139, 8106, 5005, 5008, 5001]
+    },
+    "scalingNote": "W 留下返回點 4 秒 · 跳入打火砲普攻再回身",
+    "keyAugments": [
+      "escapade",
+      "itscritical",
+      "criticalrhythm",
+      "soulsiphon",
+      "deft"
+    ],
+    "wikiChecks": [
+      {
+        "page": "LeBlanc/Distortion",
+        "slot": "W",
+        "checks": ["return pad at the cast location for 4 seconds"]
+      }
+    ]
+  },
+  {
+    "champId": 103,
+    "style": "onhit",
+    "title": "AD 靈活特效",
+    "category": "ap_to_ad",
+    "offmeta": true,
+    "starter": [3184, 2003],
+    "core": [3087, 3153, 3124],
+    "late": [3302, 3091, 6672, 3085],
+    "boots": [3006, 3008],
+    "skills": ["W", "E", "Q"],
+    "runes": {
+      "primaryStyleId": 8000,
+      "subStyleId": 8100,
+      "selectedPerkIds": [8008, 9111, 9104, 8014, 8139, 8106, 5005, 5008, 5001]
+    },
+    "scalingNote": "R 可再施放兩次 · 位移間穿插普攻追擊",
+    "keyAugments": ["escapade", "dualwield", "doubletap", "tapdancer", "deft"],
+    "wikiChecks": [
+      {
+        "page": "Ahri/Spirit_Rush",
+        "slot": "R",
+        "checks": ["recast twice more"]
+      }
+    ],
+    "antiAugments": ["backtobasics"]
+  },
+  {
+    "champId": 117,
+    "style": "onhit",
+    "title": "AD 攻速皮克斯",
+    "category": "ap_to_ad",
+    "offmeta": true,
+    "starter": [3184, 2003],
+    "core": [3153, 3124, 3091],
+    "late": [3302, 6672, 3085, 3115],
+    "boots": [3006, 3008],
+    "skills": ["W", "E", "Q"],
+    "runes": {
+      "primaryStyleId": 8000,
+      "subStyleId": 8100,
+      "selectedPerkIds": [8008, 9111, 9104, 8014, 8139, 8106, 5005, 5008, 5001]
+    },
+    "scalingNote": "皮克斯齊射合計 15% AP · 自施加速持續普攻",
+    "keyAugments": ["escapade", "dualwield", "doubletap", "tapdancer", "deft"],
+    "wikiChecks": [
+      {
+        "page": "Lulu/Pix,_Faerie_Companion",
+        "slot": "I",
+        "checks": ["15% AP"]
+      }
+    ]
+  },
+  {
+    "champId": 412,
+    "style": "crit",
+    "title": "AD 暴擊一鞭",
+    "category": "ap_to_ad",
+    "offmeta": true,
+    "starter": [3184, 2003],
+    "core": [6676, 3031, 3094],
+    "late": [3036, 3072, 3032, 6673],
+    "boots": [3006, 3008],
+    "skills": ["E", "Q", "W"],
+    "runes": {
+      "primaryStyleId": 8000,
+      "subStyleId": 8100,
+      "selectedPerkIds": [8008, 9111, 9104, 8014, 8139, 8106, 5005, 5008, 5001]
+    },
+    "scalingNote": "E 蓄滿追加 90–210% AD 魔傷 · 等火砲與被動充能再出手",
+    "keyAugments": [
+      "escapade",
+      "itscritical",
+      "criticalrhythm",
+      "soulsiphon",
+      "deft"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Thresh/Flay",
+        "slot": "E",
+        "checks": ["90 to 210% AD"]
+      }
+    ]
+  },
+  {
+    "champId": 432,
+    "style": "crit",
+    "title": "AD 暴擊",
+    "category": "ap_to_ad",
+    "offmeta": true,
+    "starter": [3184, 2003],
+    "core": [3094, 3031, 6676],
+    "late": [3036, 3072, 3032, 6673],
+    "boots": [3006, 3008],
+    "skills": ["Q", "W", "E"],
+    "runes": {
+      "primaryStyleId": 8000,
+      "subStyleId": 8100,
+      "selectedPerkIds": [8008, 9111, 9104, 8014, 8139, 8106, 5005, 5008, 5001]
+    },
+    "scalingNote": "木靈普攻追加 40% AP · 火砲先手減速後接 Q",
+    "keyAugments": [
+      "escapade",
+      "itscritical",
+      "criticalrhythm",
+      "soulsiphon",
+      "deft"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Bard/Traveler's_Call",
+        "slot": "I",
+        "checks": ["40% AP"]
+      }
+    ]
+  },
+  {
+    "champId": 17,
+    "style": "onhit",
+    "title": "攻速特效",
+    "category": "ap_to_ad",
+    "offmeta": true,
+    "starter": [3184, 2003],
+    "core": [3115, 3153, 3124],
+    "late": [3302, 3091, 6672, 3085],
+    "boots": [3006, 3008],
+    "skills": ["E", "Q", "W"],
+    "runes": {
+      "primaryStyleId": 8000,
+      "subStyleId": 8100,
+      "selectedPerkIds": [8008, 9111, 9104, 8014, 8139, 8106, 5005, 5008, 5001]
+    },
+    "scalingNote": "E 命中追加 5% 額外 AD · 致盲換血後持續疊攻速",
+    "keyAugments": ["escapade", "dualwield", "doubletap", "tapdancer", "deft"],
+    "wikiChecks": [
+      {
+        "page": "Teemo/Toxic_Shot",
+        "slot": "E",
+        "checks": ["5% bonus AD"]
+      }
+    ]
+  },
+  {
+    "champId": 10,
+    "style": "crit",
+    "title": "暴擊射手",
+    "category": "ap_to_ad",
+    "offmeta": true,
+    "starter": [3184, 2003],
+    "core": [3032, 3031, 3085],
+    "late": [3036, 3072, 3094, 6676],
+    "boots": [3006, 3008],
+    "skills": ["E", "Q", "W"],
+    "runes": {
+      "primaryStyleId": 8000,
+      "subStyleId": 8100,
+      "selectedPerkIds": [8008, 9111, 9104, 8014, 8139, 8106, 5005, 5008, 5001]
+    },
+    "scalingNote": "被動火焰波受暴擊修正 · 疊滿後沿兵線濺射",
+    "keyAugments": [
+      "escapade",
+      "itscritical",
+      "criticalrhythm",
+      "soulsiphon",
+      "deft"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Kayle/Divine_Ascent",
+        "slot": "I",
+        "checks": ["critical strike"]
+      }
+    ]
+  },
+  {
+    "champId": 55,
+    "style": "onhit",
+    "title": "AD 特效",
+    "category": "ap_to_ad",
+    "offmeta": true,
+    "starter": [3184, 2003],
+    "core": [3153, 6672, 3302],
+    "late": [3091, 3124, 3146, 3157],
+    "boots": [3006, 3008],
+    "skills": ["E", "Q", "W"],
+    "runes": {
+      "primaryStyleId": 8000,
+      "subStyleId": 8100,
+      "selectedPerkIds": [8008, 9111, 9104, 8014, 8139, 8106, 5005, 5008, 5001]
+    },
+    "scalingNote": "R 每把匕首套用命中特效 · 等打斷技能交出再進場",
+    "keyAugments": ["escapade", "dualwield", "doubletap", "tapdancer", "deft"],
+    "wikiChecks": [
+      {
+        "page": "Katarina/Death_Lotus",
+        "slot": "R",
+        "checks": ["on-hit", "on-attack"]
+      }
+    ],
+    "antiAugments": ["backtobasics"]
+  },
+  {
+    "champId": 43,
+    "style": "ap_burst",
+    "title": "AP 核彈RQ",
+    "category": "support_offmeta",
+    "offmeta": true,
+    "starter": [3802, 2003],
+    "core": [3118, 6655, 4645],
+    "late": [3089, 3135, 3157, 4628],
+    "boots": [3020, 3158],
+    "skills": ["Q", "E", "W"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8200,
+      "selectedPerkIds": [8128, 8126, 8140, 8106, 8210, 8236, 5007, 5008, 5001]
+    },
+    "scalingNote": "Q 基礎 70% AP · 用真言強化封鎖草口",
+    "keyAugments": ["jeweledgauntlet", "eureka", "archmage", "recursion"],
+    "wikiChecks": [
+      {
+        "page": "Karma/Inner_Flame",
+        "slot": "Q",
+        "checks": ["70% AP"]
+      }
+    ]
+  },
+  {
+    "champId": 37,
+    "style": "ap_burst",
+    "title": "AP 巫妖爆發",
+    "category": "support_offmeta",
+    "offmeta": true,
+    "starter": [3112, 2003],
+    "core": [3100, 6655, 3089],
+    "late": [3135, 3157, 4645, 4628],
+    "boots": [3020, 3158],
+    "skills": ["Q", "W", "E"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8200,
+      "selectedPerkIds": [8128, 8126, 8140, 8106, 8210, 8236, 5007, 5008, 5001]
+    },
+    "scalingNote": "被動基礎和弦 20% AP · 預疊兩層後 Q 接巫妖普攻",
+    "keyAugments": ["marksmage", "eureka", "archmage", "recursion"],
+    "wikiChecks": [
+      {
+        "page": "Sona/Power_Chord",
+        "slot": "I",
+        "checks": ["20% AP"]
+      }
+    ]
+  },
+  {
+    "champId": 40,
+    "style": "ap_burst",
+    "title": "AP 颶風消耗",
+    "category": "support_offmeta",
+    "offmeta": true,
+    "starter": [3802, 2003],
+    "core": [6655, 4628, 4645],
+    "late": [3089, 3135, 3157, 3102],
+    "boots": [3020, 3158],
+    "skills": ["W", "Q", "E"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8200,
+      "selectedPerkIds": [8128, 8126, 8140, 8106, 8210, 8236, 5007, 5008, 5001]
+    },
+    "scalingNote": "W 50% AP · 先緩速再預判風向",
+    "keyAugments": ["jeweledgauntlet", "eureka", "archmage", "recursion"],
+    "wikiChecks": [
+      {
+        "page": "Janna/Zephyr",
+        "slot": "W",
+        "checks": ["50% AP"]
+      }
+    ]
+  },
+  {
+    "champId": 267,
+    "style": "ap_burst",
+    "title": "AP 帝王爆發",
+    "category": "support_offmeta",
+    "offmeta": true,
+    "starter": [3802, 2003],
+    "core": [4005, 6655, 4645],
+    "late": [3089, 3135, 3157, 4628],
+    "boots": [3020, 3158],
+    "skills": ["W", "E", "Q"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8200,
+      "selectedPerkIds": [8128, 8126, 8140, 8106, 8210, 8236, 5007, 5008, 5001]
+    },
+    "scalingNote": "W 首段傷害 50% AP · 在敵我之間彈跳換血",
+    "keyAugments": ["jeweledgauntlet", "eureka", "archmage", "recursion"],
+    "wikiChecks": [
+      {
+        "page": "Nami/Ebb_and_Flow",
+        "slot": "W",
+        "checks": ["50% AP"]
+      }
+    ]
+  },
+  {
+    "champId": 497,
+    "style": "ap_burst",
+    "title": "AP 瞬殺",
+    "category": "support_offmeta",
+    "offmeta": true,
+    "starter": [3112, 2003],
+    "core": [3152, 4645, 3157],
+    "late": [3089, 3135, 4628, 3102],
+    "boots": [3020, 3158],
+    "skills": ["W", "Q", "E"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8200,
+      "selectedPerkIds": [8128, 8126, 8140, 8106, 8210, 8236, 5007, 5008, 5001]
+    },
+    "scalingNote": "W 80% AP · 擊飛接魅惑，留 E 回到隊友身旁",
+    "keyAugments": ["jeweledgauntlet", "eureka", "archmage", "recursion"],
+    "wikiChecks": [
+      {
+        "page": "Rakan/Grand_Entrance",
+        "slot": "W",
+        "checks": ["80% AP"]
+      }
+    ]
+  },
+  {
+    "champId": 427,
+    "style": "ap_burst",
+    "title": "AP 小菊爆發",
+    "category": "support_offmeta",
+    "offmeta": true,
+    "starter": [3802, 2003],
+    "core": [6655, 4645, 3089],
+    "late": [3135, 3157, 4628, 3102],
+    "boots": [3020, 3158],
+    "skills": ["E", "Q", "W"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8200,
+      "selectedPerkIds": [8128, 8126, 8140, 8106, 8210, 8236, 5007, 5008, 5001]
+    },
+    "scalingNote": "E 爆炸 80% AP · 給小菊套盾突入人群",
+    "keyAugments": ["minionmancer", "eureka", "archmage", "recursion"],
+    "wikiChecks": [
+      {
+        "page": "Ivern/Triggerseed",
+        "slot": "E",
+        "checks": ["80% AP"]
+      }
+    ]
+  },
+  {
+    "champId": 888,
+    "style": "onhit",
+    "title": "攻速被動流",
+    "category": "support_offmeta",
+    "offmeta": true,
+    "starter": [3184, 2003],
+    "core": [3115, 3124, 3153],
+    "late": [3302, 3091, 6672, 3085],
+    "boots": [3006, 3008],
+    "skills": ["E", "W", "Q"],
+    "runes": {
+      "primaryStyleId": 8000,
+      "subStyleId": 8100,
+      "selectedPerkIds": [8008, 9111, 9104, 8014, 8139, 8106, 5005, 5008, 5001]
+    },
+    "scalingNote": "被動每 100 AP 追加 2% 目標最大生命傷害 · 配合隊友消耗印記",
+    "keyAugments": ["dualwield", "doubletap", "tapdancer", "deft"],
+    "wikiChecks": [
+      {
+        "page": "Renata_Glasc/Leverage",
+        "slot": "I",
+        "checks": ["2% per 100 AP"]
+      }
+    ]
+  },
+  {
+    "champId": 432,
+    "style": "ap_burst",
+    "title": "AP 爆發",
+    "category": "support_offmeta",
+    "offmeta": true,
+    "starter": [3112, 2003],
+    "core": [3100, 4645, 3089],
+    "late": [3135, 3157, 4628, 3102],
+    "boots": [3020, 3158],
+    "skills": ["Q", "W", "E"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8200,
+      "selectedPerkIds": [8128, 8126, 8140, 8106, 8210, 8236, 5007, 5008, 5001]
+    },
+    "scalingNote": "Q 100% AP · 普攻減速後瞄準牆面暈眩",
+    "keyAugments": ["jeweledgauntlet", "eureka", "archmage", "recursion"],
+    "wikiChecks": [
+      {
+        "page": "Bard/Cosmic_Binding",
+        "slot": "Q",
+        "checks": ["100% AP"]
+      }
+    ]
+  },
+  {
+    "champId": 64,
+    "style": "enchanter",
+    "title": "護盾輔助流",
+    "category": "support_offmeta",
+    "offmeta": true,
+    "starter": [3112, 2003],
+    "core": [6617, 3107, 3065],
+    "late": [6616, 3222, 6621, 3504],
+    "boots": [3158, 3020],
+    "skills": ["W", "Q", "E"],
+    "runes": {
+      "primaryStyleId": 8200,
+      "subStyleId": 8400,
+      "selectedPerkIds": [8214, 8224, 8210, 8236, 8463, 8453, 5007, 5008, 5001]
+    },
+    "scalingNote": "W 護盾 80% AP · 貼近隊友同時保護雙方",
+    "keyAugments": [
+      "windspeakersblessing",
+      "salvation",
+      "firstaidkit",
+      "criticalhealing"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Lee_Sin/Safeguard",
+        "slot": "W",
+        "checks": ["80% AP"]
+      }
+    ]
+  },
+  {
+    "champId": 61,
+    "style": "enchanter",
+    "title": "護盾輔助流",
+    "category": "support_offmeta",
+    "offmeta": true,
+    "starter": [3802, 2003],
+    "core": [6617, 3504, 6616],
+    "late": [3107, 3222, 6621, 3190],
+    "boots": [3158, 3020],
+    "skills": ["E", "W", "Q"],
+    "runes": {
+      "primaryStyleId": 8200,
+      "subStyleId": 8400,
+      "selectedPerkIds": [8214, 8224, 8210, 8236, 8463, 8453, 5007, 5008, 5001]
+    },
+    "scalingNote": "E 護盾 45% AP · 魔偶附身前排，配合加速進場",
+    "keyAugments": [
+      "windspeakersblessing",
+      "salvation",
+      "firstaidkit",
+      "criticalhealing"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Orianna/Command:_Protect",
+        "slot": "E",
+        "checks": ["45% AP"]
+      }
+    ]
+  },
+  {
+    "champId": 51,
+    "style": "lethality",
+    "title": "穿甲大招一槍",
+    "category": "lethality_offmeta",
+    "offmeta": true,
+    "starter": [3184, 2003],
+    "core": [126697, 6696, 6676],
+    "late": [6694, 3814, 6695, 3142],
+    "boots": [3158, 3008],
+    "skills": ["Q", "E", "W"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8200,
+      "selectedPerkIds": [8128, 8126, 8140, 8106, 8210, 8236, 5007, 5008, 5001]
+    },
+    "scalingNote": "R 100% 額外 AD · 側翼開狙避開前排擋槍",
+    "keyAugments": [
+      "skilledsniper",
+      "recursion",
+      "threadtheneedle",
+      "jeweledgauntlet"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Caitlyn/Ace_in_the_Hole",
+        "slot": "R",
+        "checks": ["100% bonus AD"]
+      }
+    ],
+    "antiAugments": ["backtobasics"]
+  },
+  {
+    "champId": 15,
+    "style": "lethality",
+    "title": "穿甲Q消耗",
+    "category": "lethality_offmeta",
+    "offmeta": true,
+    "starter": [3184, 3070, 2003],
+    "core": [3004, 126697, 6694],
+    "late": [6696, 3814, 6695, 3142],
+    "boots": [3158, 3008],
+    "skills": ["Q", "W", "E"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8200,
+      "selectedPerkIds": [8128, 8126, 8140, 8106, 8210, 8236, 5007, 5008, 5001]
+    },
+    "scalingNote": "Q 單程 70% 額外 AD · 調整走位讓回程再中一次",
+    "keyAugments": [
+      "skilledsniper",
+      "recursion",
+      "threadtheneedle",
+      "jeweledgauntlet"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Sivir/Boomerang_Blade",
+        "slot": "Q",
+        "checks": ["70% bonus AD"]
+      }
+    ]
+  },
+  {
+    "champId": 222,
+    "style": "lethality",
+    "title": "穿甲W+R狙擊",
+    "category": "lethality_offmeta",
+    "offmeta": true,
+    "starter": [3184, 3070, 2003],
+    "core": [3004, 126697, 6696],
+    "late": [6694, 3814, 6695, 3142],
+    "boots": [3158, 3008],
+    "skills": ["W", "Q", "E"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8200,
+      "selectedPerkIds": [8128, 8126, 8140, 8106, 8210, 8236, 5007, 5008, 5001]
+    },
+    "scalingNote": "W 140% AD · 減速後接遠程火箭收割",
+    "keyAugments": [
+      "skilledsniper",
+      "recursion",
+      "threadtheneedle",
+      "jeweledgauntlet"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Jinx/Zap!",
+        "slot": "W",
+        "checks": ["140% AD"]
+      }
+    ]
+  },
+  {
+    "champId": 498,
+    "style": "lethality",
+    "title": "穿甲Q+E消耗",
+    "category": "lethality_offmeta",
+    "offmeta": true,
+    "starter": [3184, 3070, 2003],
+    "core": [3004, 126697, 6694],
+    "late": [6696, 3814, 6695, 3142],
+    "boots": [3158, 3008],
+    "skills": ["E", "Q", "W"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8200,
+      "selectedPerkIds": [8128, 8126, 8140, 8106, 8210, 8236, 5007, 5008, 5001]
+    },
+    "scalingNote": "E 每根羽毛 40% 額外 AD · Q 鋪羽後拉回穿透敵人",
+    "keyAugments": [
+      "skilledsniper",
+      "recursion",
+      "threadtheneedle",
+      "jeweledgauntlet"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Xayah/Bladecaller",
+        "slot": "E",
+        "checks": ["40% bonus AD"]
+      }
+    ]
+  },
+  {
+    "champId": 110,
+    "style": "lethality",
+    "title": "穿甲Q狙擊",
+    "category": "lethality_offmeta",
+    "offmeta": true,
+    "starter": [3184, 3070, 2003],
+    "core": [3004, 126697, 6694],
+    "late": [6696, 3814, 6695, 3142],
+    "boots": [3158, 3008],
+    "skills": ["Q", "E", "W"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8200,
+      "selectedPerkIds": [8128, 8126, 8140, 8106, 8210, 8236, 5007, 5008, 5001]
+    },
+    "scalingNote": "Q 未蓄力 80% 額外 AD · 蓄滿提高穿刺與枯萎爆發",
+    "keyAugments": [
+      "skilledsniper",
+      "recursion",
+      "threadtheneedle",
+      "jeweledgauntlet"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Varus/Piercing_Arrow",
+        "slot": "Q",
+        "checks": ["80% bonus AD"]
+      }
+    ]
+  },
+  {
+    "champId": 429,
+    "style": "lethality",
+    "title": "穿甲Q拔矛",
+    "category": "lethality_offmeta",
+    "offmeta": true,
+    "starter": [3184, 2003],
+    "core": [126697, 6694, 6676],
+    "late": [6696, 3814, 6695, 3142],
+    "boots": [3158, 3008],
+    "skills": ["Q", "E", "W"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8200,
+      "selectedPerkIds": [8128, 8126, 8140, 8106, 8210, 8236, 5007, 5008, 5001]
+    },
+    "scalingNote": "Q 105% AD · 穿兵轉移長矛再拔矛",
+    "keyAugments": [
+      "skilledsniper",
+      "recursion",
+      "threadtheneedle",
+      "jeweledgauntlet"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Kalista/Pierce",
+        "slot": "Q",
+        "checks": ["105% AD"]
+      }
+    ]
+  },
+  {
+    "champId": 14,
+    "style": "lethality",
+    "title": "穿甲拆塔核彈",
+    "category": "lethality_offmeta",
+    "offmeta": true,
+    "starter": [3184, 2003],
+    "core": [126697, 6698, 3142],
+    "late": [6694, 6696, 3814, 6695],
+    "boots": [3158, 3008],
+    "skills": ["Q", "E", "W"],
+    "runes": {
+      "primaryStyleId": 8100,
+      "subStyleId": 8200,
+      "selectedPerkIds": [8128, 8126, 8140, 8106, 8210, 8236, 5007, 5008, 5001]
+    },
+    "scalingNote": "Q 蓄力最多 2 秒 · 草內蓄力清線後壓塔",
+    "keyAugments": [
+      "skilledsniper",
+      "recursion",
+      "threadtheneedle",
+      "jeweledgauntlet"
+    ],
+    "wikiChecks": [
+      {
+        "page": "Sion/Decimating_Smash",
+        "slot": "Q",
+        "checks": ["charging for up to 2 seconds"]
+      }
+    ]
+  }
+]

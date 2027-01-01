@@ -341,6 +341,20 @@ pub async fn monitor(app: App) {
         tokio::select! {_=tokio::time::sleep_until(next)=>{},_=wake.notified()=>{sleep(Duration::from_millis(45)).await;next=tokio::time::Instant::now()}}
     }
 }
+#[derive(Default)]
+pub(crate) struct ManualWrites {
+    shop: Option<u64>,
+    runes: Option<u64>,
+}
+fn effective_runes<'a>(advice: &'a V, b: &'a V) -> &'a V {
+    let runes = &advice["build"]["runes"];
+    if lcu::valid_runes(runes) {
+        runes
+    } else {
+        &b["runes"]
+    }
+}
+
 pub async fn perform(st: &Shared, cmd: &str, p: V) -> Result<V> {
     let id = n(&p["id"]);
     let mode = if p["mode"] == "aram" {
@@ -353,7 +367,7 @@ pub async fn perform(st: &Shared, cmd: &str, p: V) -> Result<V> {
     } else {
         Arc::new(V::Null)
     };
-    let mut last_shop = st.writes.lock().await;
+    let mut writes = st.writes.lock().await;
     ensure!(!st.demo.load(Ordering::Acquire), "模擬模式不會寫入遊戲");
     let cfg = st.config.read().await.clone();
     let cred = lockfile::discover_lcu(&cfg.folder).context("沒有連接 League Client")?;
@@ -407,21 +421,21 @@ pub async fn perform(st: &Shared, cmd: &str, p: V) -> Result<V> {
     let b = &detail[mode];
     let auto = cmd == "auto";
     let name = s(&champion["name"]);
+    let mut inputs = p.clone();
+    inputs["offer"] = json!([]);
+    if !inputs["team"].is_array() && id == n(&frame["id"]) {
+        inputs["team"] = frame["team"].clone();
+    }
+    let advice = advisor::analyze(&db, &detail, &inputs);
     // A delayed champ-select auto request must never undo a newer manual shop choice.
     if matches!(cmd, "pivot" | "shop")
-        || auto && cfg.auto_sync && *last_shop != p["generation"].as_u64()
+        || auto && cfg.auto_sync && writes.shop != p["generation"].as_u64()
     {
         let patch = if mode == "mayhem" {
             detail["patch"].as_str().unwrap_or(s(&db["patch"]))
         } else {
             s(&db["dd"])
         };
-        let mut inputs = p.clone();
-        inputs["offer"] = json!([]);
-        if !inputs["team"].is_array() && id == n(&frame["id"]) {
-            inputs["team"] = frame["team"].clone();
-        }
-        let advice = advisor::analyze(&db, &detail, &inputs);
         let attempt = async {
             let set = lcu::item_set(champion, mode, patch, b, &advice)?;
             let user = api
@@ -433,7 +447,7 @@ pub async fn perform(st: &Shared, cmd: &str, p: V) -> Result<V> {
         match attempt {
             Ok(method) => {
                 if cmd == "shop" {
-                    *last_shop = p["generation"].as_u64();
+                    writes.shop = p["generation"].as_u64();
                 }
                 out["activeStyle"] = advice["activeStyle"].clone();
                 out["method"] = json!(method);
@@ -456,12 +470,12 @@ pub async fn perform(st: &Shared, cmd: &str, p: V) -> Result<V> {
     {
         return Ok(out);
     }
-    if cmd == "runes" || auto && cfg.auto_runes {
-        out["runes"] = json!(
-            lcu::runes(&api, &b["runes"], name)
-                .await
-                .map_or_else(|e| e.to_string(), |_| "ok".into())
-        )
+    if cmd == "runes" || auto && cfg.auto_runes && writes.runes != p["generation"].as_u64() {
+        let result = lcu::runes(&api, effective_runes(&advice, b), name).await;
+        if cmd == "runes" && result.is_ok() {
+            writes.runes = p["generation"].as_u64();
+        }
+        out["runes"] = json!(result.map_or_else(|e| e.to_string(), |_| "ok".into()));
     }
     if cmd == "spells" || auto && cfg.auto_spells {
         if st.demo.load(Ordering::Acquire) || p["generation"] != st.frame.read().await["generation"]
@@ -485,6 +499,18 @@ pub async fn perform(st: &Shared, cmd: &str, p: V) -> Result<V> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn use_matching_page_or_fallback_on_incomplete_data() {
+        let seed = crate::snapshot();
+        let d = &seed["details"]["236"];
+        for mode in ["aram", "mayhem"] {
+            let mut a = advisor::analyze(&seed["db"], d, &json!({"style":"ap_burst","mode":mode}));
+            assert_eq!(effective_runes(&a, &d[mode]), &a["activeStyle"]["runes"]);
+            a["build"]["runes"]["selectedPerkIds"] = json!([1, 2]);
+            assert_eq!(effective_runes(&a, &d[mode]), &d[mode]["runes"]);
+        }
+    }
     #[test]
     fn style_scope_survives_loading_but_not_a_new_game_or_swap() {
         let from = json!({"phase":"select","id":54,"mode":"mayhem","matchScope":5});

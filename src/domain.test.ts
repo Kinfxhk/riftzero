@@ -22,6 +22,7 @@ import {
   projectedBuild,
   styleParams,
 } from "./domain";
+import catalog from "../src-tauri/src/advisor/offmeta.json";
 import seed from "../src-tauri/snapshot.json";
 const db = seed.db as unknown as DB;
 describe("format", () => {
@@ -100,6 +101,44 @@ describe("HUD", () => {
 });
 
 describe("playstyle scope and shop projection", () => {
+  it("scopes a standard ARAM lock and projects the complete Lucian page", () => {
+    const { scope } = styleParams(selectDemo, 236, "aram");
+    const choice = { scope, style: "ap_burst" as const };
+    expect(styleParams(selectDemo, 236, "aram", choice).style).toBe("ap_burst");
+    expect(styleParams(selectDemo, 236, "mayhem", choice).style).toBe("auto");
+    const b = catalog.find((b) => b.champId === 236)!;
+    const result = projectedBuild(seed.details[236].aram as Build, {
+      activeStyle: {
+        id: choice.style,
+        label: b.title,
+        mode: "manual",
+        reason: "手動切換流派",
+        curated: true,
+      },
+      cards: [],
+      tie: false,
+      reroll: false,
+      build: {
+        ...b,
+        path: [...b.core, ...b.late],
+        counter: [3157],
+        notes: [],
+        crit: 0,
+        capped: false,
+      },
+    });
+    expect(result).toMatchObject({
+      starter: b.starter,
+      boots: b.boots,
+      core: b.core,
+      late: b.late,
+      counter: [3157],
+      skills: ["W", "E", "Q"],
+      runes: b.runes,
+    });
+    expect(result.coreWr).toBeUndefined();
+  });
+
   it("keeps an explicit choice on team refresh and resets across heroes or matches", () => {
     const { scope } = styleParams(selectDemo, 222, "mayhem");
     const choice = { scope, style: "onhit" as const };

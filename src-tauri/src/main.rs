@@ -39,8 +39,8 @@ struct Shared {
     manifest: RwLock<Arc<V>>,
     details: RwLock<Details>,
     frame: RwLock<V>,
-    // Generation of the last explicit shop sync, serialized with all LCU writes.
-    writes: Mutex<Option<u64>>,
+    // Serialize writes and retain manual overrides until the selection changes.
+    writes: Mutex<engine::ManualWrites>,
     demo: AtomicBool,
     capture_safe: AtomicBool,
     tray_enabled: AtomicBool,
@@ -140,7 +140,9 @@ async fn bootstrap(state: State<'_, Shared>) -> Result<V, String> {
     let lang = tauri::async_runtime::spawn_blocking(platform::diagnostic)
         .await
         .unwrap_or_else(|e| e.to_string());
-    Ok(json!({"config":cfg,"frame":frame,"ocr":lang,"capture":ok,"warnings":warnings}))
+    Ok(
+        json!({"config":cfg,"frame":frame,"ocr":lang,"capture":ok,"offmetaIndex":advisor::offmeta::index(),"warnings":warnings}),
+    )
 }
 #[tauri::command]
 async fn catalog(state: State<'_, Shared>) -> Result<Arc<V>, String> {

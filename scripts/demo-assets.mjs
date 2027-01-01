@@ -4,15 +4,41 @@ import { promisify } from "node:util";
 const { db, details } = JSON.parse(
   readFileSync("src-tauri/snapshot.json", "utf8"),
 );
-const keys = Object.keys(details);
+const builds = JSON.parse(
+  readFileSync("src-tauri/src/advisor/offmeta.json", "utf8"),
+);
+const keys = Object.keys(details).map(Number);
+const augKeys = new Set(builds.flatMap((b) => b.keyAugments));
 const paths = {};
 for (const [type, ids] of Object.entries({
-  champ: [...keys, 17, 61, 432],
+  champ: [...keys, ...builds.map((b) => b.champId), 17, 61, 432],
   aug: [
-    1071, 1081, 3081, 1047, 1225, 1002, 1048, 2010, 1152, 1328, 1022, 1205,
-    3049, 1353, 1041, 1097, 3263, 3265, 1045, 1133,
+    ...Object.values(db.aug)
+      .filter((a) => augKeys.has(a.key.replace(/^ARAM_/, "").toLowerCase()))
+      .map((a) => a.id),
+    1071,
+    1081,
+    3081,
+    1047,
+    1225,
+    1002,
+    1048,
+    2010,
+    1152,
+    1328,
+    1022,
+    1205,
+    3049,
+    1353,
+    1041,
+    1097,
+    3263,
+    3265,
+    1045,
+    1133,
   ],
   item: [
+    ...builds.flatMap((b) => [...b.starter, ...b.core, ...b.boots, ...b.late]),
     ...Object.values(details).flatMap((x) => [
       ...x.mayhem.core,
       ...x.items.map((item) => item.id),
@@ -43,7 +69,10 @@ for (const [type, ids] of Object.entries({
     6333,
     3026,
   ],
-  rune: details[222].mayhem.runes.selectedPerkIds,
+  rune: [
+    ...details[222].mayhem.runes.selectedPerkIds,
+    ...builds.flatMap((b) => b.runes.selectedPerkIds),
+  ],
   spell: [4, 6, 32, 21, 7],
 })) {
   for (const id of new Set(ids)) {

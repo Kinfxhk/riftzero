@@ -282,7 +282,10 @@ export function Hero({
             <RefreshCw />
             立即同步至遊戲商店
           </button>
-          {!manual && (
+          {(!manual ||
+            (u.game.phase === "select" &&
+              u.game.id === c.id &&
+              u.game.mode === u.activeMode)) && (
             <>
               <button
                 disabled={u.pending || !u.b?.runes.selectedPerkIds.length}
@@ -390,7 +393,11 @@ export function SyncStatus({ u }: { u: Ready }) {
 }
 export function PlaystyleSelector({ u }: { u: Ready }) {
   const { activeStyle: active, playstyles = [] } = u.analysis;
-  if (u.activeMode !== "mayhem" || !active) return null;
+  if (!active) return null;
+  const keys =
+    u.activeMode === "mayhem"
+      ? (active.keyAugments ?? []).filter((id) => u.db.aug[id]).slice(0, 4)
+      : [];
   const multiple = playstyles.length > 1;
   const selected = u.selectedStyle ?? "auto";
   return (
@@ -409,7 +416,16 @@ export function PlaystyleSelector({ u }: { u: Ready }) {
               aria-pressed={selected === style.id}
               onClick={() => u.selectStyle(style.id)}
             >
-              {style.label}
+              {style.offmeta ? (
+                <>
+                  {style.label}
+                  <span className="tech-tag">
+                    {style.curated ? "黑科技" : "冷門"}
+                  </span>
+                </>
+              ) : (
+                style.label
+              )}
             </button>
           ))}
         </div>
@@ -417,6 +433,18 @@ export function PlaystyleSelector({ u }: { u: Ready }) {
         <b className="playstyle-name">{active.label}</b>
       )}
       <small className="playstyle-reason">{active.reason}</small>
+      {(active.scalingNote || keys.length > 0) && (
+        <div className="style-note">
+          <span>{active.scalingNote}</span>
+          {keys.length > 0 && (
+            <div className="row" aria-label="流派核心海克斯">
+              {keys.map((id) => (
+                <Icon key={id} size={22} data={u.db.aug[id]} />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -476,12 +504,12 @@ export function BuildPanel({ u, full = false }: { u: Ready; full?: boolean }) {
           </div>
           <Path steps={u.steps.slice(0, full ? 6 : 4)} />
           <div className="row runes">
-            <small>符文 · 450</small>
+            <small>符文 · {queue(u.activeMode)}</small>
             {b.runes.selectedPerkIds.slice(0, 6).map((id, i) => (
               <Icon key={i} data={db.rune[id]} size={i ? 24 : 30} />
             ))}
           </div>
-          {full && (
+          {(full || u.analysis.activeStyle?.curated) && (
             <>
               {b.games && (
                 <small>
@@ -632,7 +660,7 @@ function Live({ u }: { u: Ready }) {
             <h2>{db.champ[game.id]?.name}</h2>
           </div>
         </div>
-        <Picks u={u} />
+        {game.mode === "mayhem" && <Picks u={u} />}
         <div className="row">
           <span className="row accent mono">
             <Coins />
@@ -713,6 +741,7 @@ function Live({ u }: { u: Ready }) {
               )}
             </div>
           </div>
+          {game.mode === "aram" && <PlaystyleSelector u={u} />}
           <Path steps={u.steps.slice(0, 6)} live />
           <div className="pills">
             {a.build.notes.map((t) => (

@@ -63,7 +63,11 @@ export type Build = {
   counter: number[];
   skills: string[];
   spells: number[];
-  runes: { selectedPerkIds: number[] };
+  runes: {
+    primaryStyleId?: number;
+    subStyleId?: number;
+    selectedPerkIds: number[];
+  };
   source: string;
   spellMode: number;
 };
@@ -84,11 +88,37 @@ export type StyleId =
   | "ap_burn"
   | "tank"
   | "bruiser"
-  | "enchanter";
+  | "enchanter"
+  | "ult_haste";
+export const categories = {
+  ad_to_ap: "AD轉AP",
+  ult_cdr: "大招冷卻",
+  tank_to_ap: "坦轉AP",
+  heartsteel_tank: "心之鋼坦",
+  ap_to_ad: "AP轉AD",
+  support_offmeta: "輔助輸出/盾",
+  lethality_offmeta: "穿甲消耗",
+} as const;
+export type OffmetaRow = {
+  champId: number;
+  style: StyleId;
+  title: string;
+  category: keyof typeof categories;
+  core: number[];
+  scalingNote: string;
+};
 export type StyleChoice = StyleId | "auto";
 export type Playstyle = {
   id: StyleId;
   label: string;
+  category?: OffmetaRow["category"];
+  offmeta?: boolean;
+  curated?: boolean;
+  starter?: number[];
+  skills?: string[];
+  runes?: Build["runes"];
+  scalingNote?: string;
+  keyAugments?: number[];
   core: number[];
   late: number[];
   boots: number[];
@@ -117,17 +147,20 @@ export type Card = {
 };
 export type Analysis = {
   playstyles?: Playstyle[];
-  activeStyle?: Pick<Playstyle, "id" | "label"> & {
-    mode: "auto" | "manual";
-    reason: string;
-  };
+  activeStyle?: Pick<Playstyle, "id" | "label"> &
+    Partial<Playstyle> & {
+      mode: "auto" | "manual";
+      reason: string;
+    };
   rarity?: number | null;
   threshold?: number;
   best?: number;
   tie: boolean;
   reroll: boolean;
   cards: (Card | null)[];
-  build: {
+  build: Partial<
+    Pick<Build, "starter" | "core" | "late" | "skills" | "runes">
+  > & {
     path: number[];
     boots?: number[];
     counter?: number[];
@@ -410,20 +443,25 @@ export function styleParams(
   const scope = [game.matchScope ?? game.generation, game.id, id, mode].join(
     "/",
   );
-  const style: StyleChoice =
-    mode === "mayhem" && choice?.scope === scope ? choice.style : "auto";
+  const style: StyleChoice = choice?.scope === scope ? choice.style : "auto";
   const team = game.id === id && game.mode === mode ? (game.team ?? []) : [];
   return { scope, style, team };
 }
 
 export function projectedBuild(base: Build, a: Analysis): Build {
   if (!a.activeStyle || !a.build.path.length) return base;
-  const core = a.build.path.slice(0, 3);
-  const unchanged = base.core.every((id, i) => id === core[i]);
+  const core = a.build.core ?? a.build.path.slice(0, 3);
+  const unchanged =
+    !a.activeStyle.curated && base.core.every((id, i) => id === core[i]);
   return {
     ...base,
     core,
-    late: a.build.path.slice(3),
+    late: a.build.late ?? a.build.path.slice(3),
+    starter: a.build.starter ?? base.starter,
+    skills: a.build.skills ?? base.skills,
+    runes:
+      a.build.runes?.selectedPerkIds?.length === 9 ? a.build.runes : base.runes,
+    source: a.activeStyle.curated ? "RiftZero · League Wiki" : base.source,
     boots: a.build.boots ?? base.boots,
     counter: a.build.counter ?? base.counter,
     games: unchanged ? base.games : undefined,

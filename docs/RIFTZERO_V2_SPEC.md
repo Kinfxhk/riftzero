@@ -108,7 +108,7 @@ Base URL: `https://data.dtodo.cn`
   - **Quick Actions**: 1-click Re-Sync Shop Item Set, 1-click Apply Runes, 1-click Apply Spells, open Mayhem Augment Guide.
 - **Team Comp Balance & Smart Bench Advisor**:
   - Analyzes all 5 teammates' roles & damage profiles (`AP`, `AD`, `前排坦克`, `開戰`, `消耗 Poke`, `軟輔/回復`).
-  - Displays a clean **Team Comp Diagnosis Strip** (e.g., `⚠️ 隊伍缺少前排坦克 · 全隊物理傷害過高 (4 AD)`).
+  - Displays a clean **Team Comp Diagnosis Strip** (e.g., `隊伍缺少前排坦克 · 全隊物理傷害過高 (4 AD)`).
   - Ranks **every Bench Champion + your current champion** by a composite **Pick Recommendation Score**:
     - Base real mode Winrate & Tier (Mayhem WR for 2400; ARAM WR for 450)
     - ARAM Balance buff/nerf adjustment
@@ -141,7 +141,7 @@ THIS IS A TOP PRIORITY REQUIREMENT. Implement a rock-solid **3-Layer Shop Sync E
    - **Automatic Triggers**:
      - Immediately on Champ Select entry
      - Immediately on **every Bench Swap / Reroll / Champion Trade**
-     - Manual 1-click **"立即同步至遊戲商店"** button with live verified badge (`✓ 商店已就緒 · 吉茵珂絲 · 16.24` + timestamp + last method `PUT/POST`).
+     - Manual 1-click **"立即同步至遊戲商店"** button with live verified badge (`商店已就緒 · 吉茵珂絲 · 16.24` + timestamp + last method `PUT/POST`).
 
 2. **Layer 2 — Auto-Switch In-Game Shop Default Tab to "Item Sets" (`ItemShop.CurrentTab = 2`)**:
    - In League of Legends, pushing an Item Set alone still opens the in-game shop on Riot's `"Recommended"` tab (`0`) unless `ItemShop.CurrentTab` is set to `2` (`Item Sets / 自訂裝備配置`).
@@ -158,8 +158,8 @@ THIS IS A TOP PRIORITY REQUIREMENT. Implement a rock-solid **3-Layer Shop Sync E
    - The **Live Build Adapter** dynamically re-ranks your `第1件 → 第2件 → 第3件 → 第4件+` based on:
      - Picked Hextech Augments (using real `kiwi.bin` DataValues — fixing v1's DoubleTap crit bug, Zealot AP crit scaling, Yasuo/Yone 2× crit, Tryndamere Fury crit, AS 2.5 cap, and late-item core-fill bug!)
      - Already-owned items (crossed off / green check!)
-     - Live `currentGold` (highlights the next affordable item with gold badge & gold deficit e.g. `還差 350G` or `✓ 金幣足夠可買`!)
-     - Enemy team composition & built items (shows `敵方 AP 68% / AD 32%` bar, `⚠️ 敵方高回復 → 建議重傷`, and enemy survivability icons like Zhonya/GA/Banshee — phrased strictly as neutral tactical information, compliant with Riot policy!).
+     - Live `currentGold` (highlights the next affordable item with gold badge & gold deficit e.g. `還差 350G` or `金幣足夠可買`!)
+     - Enemy team composition & built items (shows `敵方 AP 68% / AD 32%` bar, `敵方高回復 → 建議重傷`, and enemy survivability icons like Zhonya/GA/Banshee — phrased strictly as neutral tactical information, compliant with Riot policy!).
    - Also triggers a background LCU Item Set update if the adapted build changed (so reconnects / next games reflect it too).
 
 ### Feature 3: Hextech Augment Advisor & Card-Aligned Overlay ("選咩海克斯")
@@ -173,7 +173,7 @@ THIS IS A TOP PRIORITY REQUIREMENT. Implement a rock-solid **3-Layer Shop Sync E
      - Late-slot Heartsteel/stacking quest conflict warnings (`避雷`), sorted by `(conflict.is_some(), -score)` so a `避雷` card can **NEVER** rank #1!
   4. **Calibrated Reroll Advisor**:
      - Computes score distribution across the full 234+ augment pool in the same `(champion, picked, slot)` context.
-     - Recommends Reroll (`🎲 建議重骰`) ONLY when `best_score < pool_p65` AND `best` has no synergy/trio match AND `>= 3` cards were recognized!
+     - Recommends Reroll (`建議重骰`) ONLY when `best_score < pool_p65` AND `best` has no synergy/trio match AND `>= 3` cards were recognized!
      - Suppresses reroll verdict when `< 3` cards were recognized; shows `平手` when top two scores are within `1.5` pts!
      - Clamps displayed score cleanly to `0–100`.
 - **Windows Native WinRT OCR Engine (`src-tauri/src/platform/ocr_win.rs`)**:
@@ -196,7 +196,7 @@ THIS IS A TOP PRIORITY REQUIREMENT. Implement a rock-solid **3-Layer Shop Sync E
   - Each column aligns directly above its corresponding in-game card with:
     - Tier badge (`EXODIA` / `S+` / `S` / `A` / `B` / `C` / `避雷`) + 0–100 score
     - Real Mayhem winrate (`57.8% · 3,420場`) + Rank (`#4 / 113`)
-    - Crown highlight on `#1 推薦首選` (or `平手` / `🎲 建議重骰`)
+    - Crown highlight on `#1 推薦首選` (or `平手` / `建議重骰`)
     - Synergy/Trio pills + Conflict/Cap warning pills
     - Quick confirm hint (`Alt+1` / `Alt+2` / `Alt+3` / `Alt+4` — dynamically registered ONLY while an offer is active, unregistered immediately after pick/dismiss!).
   - Click-through by default (`WS_EX_TRANSPARENT`); `Alt+I` toggles interactive mode; `Esc` hides overlay; state automatically clears on new Champ Select / champion change!
@@ -230,7 +230,7 @@ THIS IS A TOP PRIORITY REQUIREMENT. Implement a rock-solid **3-Layer Shop Sync E
 - **Optional Light Theme**: LoL Lore Parchment (`#EFE9DC` canvas, `#F7F3E9` surface, `#1C1B18` ink, `#785A28` brass rules) — never sterile white SaaS.
 - **LoL Client Geometry & Anti-AI Discipline**:
   - **Sharp architectural corners**: `0px`–`2px` radius (`rounded-none` / `rounded-[2px]`), crisp `1px` brass-gold borders (`#785A28` / `rgba(200, 170, 110, 0.28)`), subtle vertical navy bevels (`linear-gradient(180deg, #0D1B2E 0%, #091428 100%)`), gold active tab underline + subtle chamfered primary CTA button (exact League Client Play/Confirm feel).
-  - **ZERO emojis anywhere in the UI** (`👑`, `🎲`, `🔥`, `✨`, `⚠️`, `⚔️`, etc. are strictly banned). Use crisp `12px`–`16px` monochrome/gold Lucide/SVG icons only.
+  - **ZERO emojis anywhere in the UI**. Use crisp `12px`–`16px` monochrome/gold Lucide/SVG icons only.
   - **Game-Native Controls & Density**:
     - Top bar modeled on the real LoL Client navigation bar (`對戰`, `海克斯選卡`, `英雄榜`, `設定` with gold active indicator + right-side LCU live status dot, summoner tag, patch badge, compact `模擬預覽` trigger).
     - Square `1px` brass-framed Champion portraits (`40px–56px`) with crisp corner tier badge (`S+`/`S`/`A`/`B`/`C`), square recessed Item slots (`36px–44px`, `#010A13` bg, `#463714` border, `>` arrows between core items, crisp monospace gold cost below), and LoL-authentic Augment frames (Silver / Gold / Prismatic thin metallic border + circular/hex icon slot).

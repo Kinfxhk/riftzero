@@ -1,12 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Children, isValidElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import catalog from "../src-tauri/src/advisor/offmeta.json";
 import seed from "../src-tauri/snapshot.json";
-import { Lab, Tiers } from "./pages";
+import { Explorer, Lab, Tiers } from "./pages";
 import { Work, PlaystyleSelector } from "./work";
 import { Cards, offerData, ShopHUD, shopData } from "./visuals";
 import type { Ready } from "./useRift";
 import {
+  type OffmetaRow,
   type TeamPlan,
   type Analysis,
   type DB,
@@ -86,6 +88,78 @@ const state = {
 describe("Offline demo views with the embedded catalogue", () => {
   beforeAll(() => vi.stubGlobal("location", { hash: "" }));
   afterAll(() => vi.unstubAllGlobals());
+  it("shows the style note and black-tech badge in both queues, with Mayhem-only augment icons", () => {
+    const style = {
+      ...analysis.playstyles![0],
+      id: "ult_haste" as const,
+      label: "主R大招流",
+      curated: true,
+      offmeta: true,
+      scalingNote: catalog[0].scalingNote,
+      keyAugments: [1048, 1205, 1047, 1081, 1225],
+    };
+    for (const activeMode of ["aram", "mayhem"] as const) {
+      const html = renderToStaticMarkup(
+        <PlaystyleSelector
+          u={{
+            ...state,
+            activeMode,
+            analysis: {
+              ...analysis,
+              playstyles: [analysis.playstyles![0], style],
+              activeStyle: { ...analysis.activeStyle!, ...style },
+            },
+          }}
+        />,
+      );
+      expect(html).toContain("自動 · 主R大招流");
+      expect(html).toContain("黑科技");
+      expect(html).toContain(style.scalingNote);
+      expect(html.match(/width:22px/g) ?? []).toHaveLength(
+        activeMode === "mayhem" ? 4 : 0,
+      );
+    }
+  });
+  it("filters the lightweight catalog and opens the exact style even for multi-build champions", () => {
+    const inspectBuild = vi.fn();
+    const u = { ...state, offmetaIndex: catalog as OffmetaRow[], inspectBuild };
+    const champs = [db.champ[412]];
+    const all = renderToStaticMarkup(
+      <Explorer u={u} filter="tech" champs={champs} />,
+    );
+    expect(all).toContain("AP 燈籠鉤爆");
+    expect(all).toContain("AD 暴擊一鞭");
+    const filtered = Explorer({ u, filter: "ap_to_ad", champs });
+    const html = renderToStaticMarkup(filtered);
+    expect(html).not.toContain("AP 燈籠鉤爆");
+    expect(html).toContain("AD 暴擊一鞭");
+    expect(html.match(/width:24px/g)).toHaveLength(3);
+    Children.forEach(filtered.props.children, (child) => {
+      if (
+        isValidElement<{ onClick: () => void }>(child) &&
+        child.type === "button"
+      )
+        child.props.onClick();
+    });
+    expect(inspectBuild).toHaveBeenCalledWith(
+      expect.objectContaining({ champId: 412, style: "crit" }),
+    );
+  });
+  it("exposes all seven categories in the ranking strip", () => {
+    const html = renderToStaticMarkup(<Tiers u={state} />);
+    for (const label of [
+      "全部英雄",
+      "黑科技總覽",
+      "AD轉AP",
+      "大招冷卻",
+      "坦轉AP",
+      "心之鋼坦",
+      "AP轉AD",
+      "輔助輸出/盾",
+      "穿甲消耗",
+    ])
+      expect(html).toContain(label);
+  });
   it("shows the auto choice and reason in select, live, lab and hero detail", () => {
     for (const view of [
       <Work u={state} />,

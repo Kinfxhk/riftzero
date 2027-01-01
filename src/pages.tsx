@@ -26,6 +26,8 @@ import {
   text,
   tier,
   type Config,
+  categories,
+  type Champ,
 } from "./domain";
 import { BuildPanel, Hero, ModeToggle, Picks, PlaystyleSelector } from "./work";
 import type { Ready } from "./useRift";
@@ -241,7 +243,54 @@ export function Lab({ u }: { u: Ready }) {
     </div>
   );
 }
+const filters = { all: "全部英雄", tech: "黑科技總覽", ...categories };
+type Filter = keyof typeof filters;
+export function Explorer({
+  u,
+  filter,
+  champs,
+}: {
+  u: Ready;
+  filter: Exclude<Filter, "all">;
+  champs: Champ[];
+}) {
+  const allowed = new Set(champs.map((c) => c.id));
+  const builds = u.offmetaIndex.filter(
+    (b) =>
+      allowed.has(b.champId) && (filter === "tech" || b.category === filter),
+  );
+  return (
+    <div className="tech-list">
+      {builds.length === 0 && <p className="muted">沒有符合篩選條件的流派</p>}
+      {builds.map((b) => {
+        const c = u.db.champ[b.champId];
+        return (
+          <button
+            key={b.champId + "/" + b.style}
+            onClick={() => u.inspectBuild(b)}
+          >
+            <span className="row">
+              <Icon data={c} size={40} />
+              {c.name}
+            </span>
+            <span>
+              <strong>{b.title}</strong>
+              <small className="tech-tag">{categories[b.category]}</small>
+            </span>
+            <span className="row">
+              {b.core.slice(0, 3).map((id) => (
+                <Icon key={id} data={u.db.item[id]} square size={24} />
+              ))}
+            </span>
+            <span className="tech-description">{b.scalingNote}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 export function Tiers({ u }: { u: Ready }) {
+  const [filter, setFilter] = useState<Filter>("all");
   const [aug, setAug] = useState(false),
     [q, setQ] = useState(""),
     [role, setRole] = useState(""),
@@ -382,6 +431,23 @@ export function Tiers({ u }: { u: Ready }) {
             </select>
           </div>
         </div>
+        {!aug && (
+          <div
+            className="playstyle-options tech-filters"
+            role="group"
+            aria-label="流派分類"
+          >
+            {(Object.keys(filters) as Filter[]).map((id) => (
+              <button
+                key={id}
+                aria-pressed={filter === id}
+                onClick={() => setFilter(id)}
+              >
+                {filters[id]}
+              </button>
+            ))}
+          </div>
+        )}
         {aug ? (
           <div className="aug-grid">
             {augs.map((a) => (
@@ -398,6 +464,8 @@ export function Tiers({ u }: { u: Ready }) {
               </article>
             ))}
           </div>
+        ) : filter !== "all" ? (
+          <Explorer u={u} filter={filter} champs={champs} />
         ) : (
           <div className="table ranking">
             <div className="thead">

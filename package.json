@@ -1,9 +1,10 @@
 {
   "name": "riftzero",
   "private": true,
-  "version": "2.2.0",
+  "version": "2.3.0",
   "type": "module",
   "scripts": {
+    "verify:offmeta": "node scripts/verify-offmeta.mjs",
     "verify:combos": "node scripts/verify-combos.mjs",
     "dev": "vite",
     "typecheck": "tsc --noEmit",

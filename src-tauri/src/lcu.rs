@@ -199,41 +199,40 @@ fn block(label: String, items: Vec<u64>) -> V {
 pub fn item_set(champ: &V, mode: &str, patch: &str, b: &V, advice: &V) -> Result<V> {
     let cid = n(&champ["id"]);
     ensure!(
-        cid > 0 && !list(&b["core"]).is_empty(),
+        cid > 0
+            && (!list(&b["core"]).is_empty()
+                || advice["activeStyle"]["curated"] == true
+                    && !list(&advice["build"]["core"]).is_empty()),
         "暫無可靠出裝，未寫入商店"
     );
     let name = s(&champ["name"]);
     let path = ids(&advice["build"]["path"]);
     let active = &advice["activeStyle"];
-    let label = if mode == "mayhem"
-        && active["label"].is_string()
-        && (list(&advice["playstyles"]).len() > 1
-            || active["mode"] == "manual"
-            || active["id"] != advice["playstyles"][0]["id"])
-    {
+    let label = if !s(&active["label"]).is_empty() {
         s(&active["label"])
     } else if mode == "mayhem" {
         "海克斯大亂鬥"
     } else {
         "隨機單中"
     };
-    let skills = list(&b["skills"])
+    let projected = |field: &str| {
+        let v = &advice["build"][field];
+        if v.is_array() { v } else { &b[field] }
+    };
+    let skills = list(projected("skills"))
         .iter()
         .map(s)
         .collect::<Vec<_>>()
         .join(" > ");
-    let mut core = ids(&b["core"]);
-    let mut late = ids(&b["late"]);
-    let adapted = !path.is_empty() && !path.starts_with(&core);
-    if !path.is_empty() {
+    let mut core = ids(projected("core"));
+    let mut late = ids(projected("late"));
+    let adapted =
+        active["curated"] == true || (!path.is_empty() && !path.starts_with(&ids(&b["core"])));
+    if !path.is_empty() && !advice["build"]["core"].is_array() {
         core = path.iter().take(3).copied().collect();
-        late = path.iter().skip(3).take(8).copied().collect()
+        late = path.iter().skip(3).take(8).copied().collect();
     }
-    let projected = |field: &str| {
-        let v = &advice["build"][field];
-        if v.is_array() { ids(v) } else { ids(&b[field]) }
-    };
-    let boots = projected("boots");
+    let boots = ids(projected("boots"));
     let boot = b["bootWr"]
         .as_f64()
         .filter(|_| boots.first() == ids(&b["boots"]).first())
@@ -254,14 +253,14 @@ pub fn item_set(champ: &V, mode: &str, patch: &str, b: &V, advice: &V) -> Result
     let blocks = vec![
         block(
             format!("① 起手裝備 (1400G) · 技能主點 {skills}"),
-            ids(&b["starter"]),
+            ids(projected("starter")),
         ),
         block(format!("② 推薦鞋子{boot}"), boots),
         block(format!("③ 核心出裝順序 Core Build{stat}"), core),
         block("④ 後期成型與延伸裝備".into(), late),
         block(
             "⑤ 局勢針對裝（重傷 / 穿透 / 保命）".into(),
-            projected("counter"),
+            ids(projected("counter")),
         ),
     ];
     Ok(
@@ -399,13 +398,15 @@ pub async fn tab(api: &(impl Api + Sync)) -> Result<()> {
     }
     Ok(())
 }
+pub fn valid_runes(rune: &V) -> bool {
+    list(&rune["selectedPerkIds"]).len() == 9
+        && list(&rune["selectedPerkIds"]).iter().all(|v| n(v) > 0)
+        && n(&rune["primaryStyleId"]) > 0
+        && n(&rune["subStyleId"]) > 0
+        && rune["primaryStyleId"] != rune["subStyleId"]
+}
 pub async fn runes(api: &(impl Api + Sync), rune: &V, name: &str) -> Result<()> {
-    ensure!(
-        ids(&rune["selectedPerkIds"]).len() == 9
-            && n(&rune["primaryStyleId"]) > 0
-            && n(&rune["subStyleId"]) > 0,
-        "符文資料不完整"
-    );
+    ensure!(valid_runes(rune), "符文資料不完整");
     let url = "/lol-perks/v1/pages";
     let pages = api.ok("GET", url, V::Null).await?;
     let arr = pages.as_array().context("無法讀取符文頁")?;
@@ -480,6 +481,32 @@ mod tests {
             &V::Null,
         )
         .unwrap()
+    }
+
+    #[test]
+    fn hybrid_shop_in_both_queues() {
+        let seed = crate::snapshot();
+        let det = &seed["details"]["22"];
+        for mode in ["aram", "mayhem"] {
+            let a = crate::advisor::analyze(
+                &seed["db"],
+                det,
+                &json!({"mode":mode,"style":"ult_haste"}),
+            );
+            let set = item_set(&seed["db"]["champ"]["22"], mode, "16.24", &det[mode], &a).unwrap();
+            assert_eq!(set["title"], "[RiftZero] 艾希 · 主R大招流 16.24");
+            assert!(s(&set["blocks"][0]["type"]).contains("W > Q > E"));
+            for (i, field) in ["starter", "boots", "core", "late", "counter"]
+                .iter()
+                .enumerate()
+            {
+                let actual = block_shape(&set)[i]
+                    .iter()
+                    .map(|x| x.0.parse::<u64>().unwrap())
+                    .collect::<Vec<_>>();
+                assert_eq!(actual, ids(&a["build"][*field]));
+            }
+        }
     }
     #[test]
     fn style_controls_shop_title_core_boots_and_extensions() {

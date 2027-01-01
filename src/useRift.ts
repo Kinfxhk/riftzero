@@ -11,6 +11,7 @@ import {
   type Page,
   type Receipt,
   type StyleChoice,
+  type OffmetaRow,
   type TeamPlan,
   teamRequest,
   styleParams,
@@ -59,6 +60,7 @@ export function useRift() {
     [labPicks, setLabPicks] = useState<number[]>([]),
     [labOffer, setLabOffer] = useState<number[]>([]),
     [offerSize, setSize] = useState(3);
+  const [offmetaIndex, setOffmetaIndex] = useState<OffmetaRow[]>([]);
   const [choice, setChoice] = useState<{ scope: string; style: StyleChoice }>();
   const [evaluated, setEvaluated] = useState("");
   const [analysis, setAnalysis] = useState<Analysis>(empty),
@@ -263,7 +265,9 @@ export function useRift() {
             ocr: string;
             capture: boolean;
             warnings?: string[];
+            offmetaIndex: OffmetaRow[];
           }>("bootstrap");
+          setOffmetaIndex(x.offmetaIndex);
           setConfig(x.config);
           setFrame(x.frame);
           setShop(x.config.shop_hud);
@@ -338,6 +342,10 @@ export function useRift() {
   useEffect(() => {
     setChoice((old) => (old?.scope === scope ? old : undefined));
   }, [scope]);
+  function inspectBuild({ champId, style }: OffmetaRow) {
+    setChoice({ scope: styleParams(game, champId, mode).scope, style });
+    setInspect(champId);
+  }
   function selectStyle(style: StyleChoice) {
     setChoice({ scope, style });
   }
@@ -386,8 +394,7 @@ export function useRift() {
     };
   }, [signature, detail]);
   const base = detail?.id === current ? detail?.[activeMode] : undefined;
-  const b =
-    base && activeMode === "mayhem" ? projectedBuild(base, analysis) : base;
+  const b = base ? projectedBuild(base, analysis) : undefined;
   const path = b ? order(b.core, b.late, analysis.build.path) : [];
   const steps = db ? plan(db, path, live ? game.owned : [], game.gold) : [];
   const data = useMemo(
@@ -452,7 +459,6 @@ export function useRift() {
     !demo &&
     config?.auto_sync &&
     frame.connected &&
-    activeMode === "mayhem" &&
     evaluated === signature &&
     analysis.build.path.length &&
     !pending
@@ -579,6 +585,8 @@ export function useRift() {
     activeMode,
     teamPlan,
     inspect,
+    inspectBuild,
+    offmetaIndex,
     setInspect,
     current,
     labFor,
