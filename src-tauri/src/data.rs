@@ -647,7 +647,7 @@ mod tests {
             );
             assert_eq!(seed["db"]["aug"]["1205"]["en"], "ADAPt");
             assert!(list(&seed["details"]["222"]["trios"]).len() >= 3);
-            for id in ["54", "57", "21", "145", "222", "223", "81", "157"] {
+            for id in ["54", "57", "21", "145", "222", "223", "81", "157", "69"] {
                 let items = list(&seed["details"][id]["items"]);
                 assert!((10..=30).contains(&items.len()));
                 assert!(
@@ -683,7 +683,7 @@ mod tests {
         assert!(db["aug"].as_object().unwrap().len() >= 234);
         let mut details = json!({});
         for id in [
-            "222", "223", "54", "22", "81", "51", "21", "99", "16", "157", "57", "145",
+            "222", "223", "54", "22", "81", "51", "21", "99", "16", "157", "57", "145", "69",
         ] {
             details[id] = detail(&json(id), &json(&format!("op{id}")), &db["champ"][id])
         }

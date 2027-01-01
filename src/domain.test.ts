@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
+  teamRequest,
+  comboMetric,
+  signed,
   aligned,
   choose,
   order,
@@ -44,7 +47,11 @@ describe("format", () => {
 });
 describe("selection", () => {
   it("rewards the missing frontline and scores self", () => {
-    const out = rankBench(db, selectDemo);
+    const out = rankBench(db, {
+      ...selectDemo,
+      team: [22, 81, 51, 21],
+      bench: [223, 54, 16, 99, 157],
+    });
     expect(out[0].c.id).toBe(223);
     expect(out[0].reasons).toContain("補前排");
     expect(out.length).toBe(6);
@@ -147,5 +154,78 @@ describe("playstyle scope and shop projection", () => {
     expect(result.games).toBeUndefined();
     expect(result.coreWr).toBeUndefined();
     expect(base.core[0]).toBe(3118);
+  });
+});
+
+describe("team planning", () => {
+  it("keys requests by the roster and queue without re-planning on live gold updates", () => {
+    const key = teamRequest(selectDemo, "mayhem");
+    expect(JSON.parse(key)).toEqual({
+      mode: "mayhem",
+      myId: 222,
+      team: [54, 61, 17, 432],
+      bench: [157, 69, 51, 223, 21],
+    });
+    for (const game of [
+      { ...selectDemo, id: 157 },
+      { ...selectDemo, team: [54] },
+      { ...selectDemo, bench: [69] },
+    ])
+      expect(teamRequest(game, "mayhem")).not.toBe(key);
+    expect(teamRequest(selectDemo, "aram")).not.toBe(key);
+    expect(teamRequest({ ...selectDemo, phase: "idle" }, "aram")).toBe("");
+    expect(
+      teamRequest({ ...liveDemo, gold: 1287, bench: [99] }, "mayhem"),
+    ).toBe(teamRequest(liveDemo, "mayhem"));
+    expect(liveDemo.team).toEqual(expect.arrayContaining([54, 61, 157]));
+    for (const id of selectDemo.bench!)
+      expect(seed.details).toHaveProperty(String(id));
+  });
+  it("uses the native bench order, exact deltas and warnings instead of re-scoring", () => {
+    const rows = [69, 222].map((id, i) => ({
+      id,
+      totalScore: 73.25 - i * 4,
+      deltaVsCurrent: i ? 0 : 4,
+      breakdown: { base: 3.25 - i * 4, comp: 7, combo: 15, anti: 2 },
+      reasons: ["補法傷"],
+      combos: [],
+      warnings: [
+        {
+          family: "wake",
+          ids: [142, 222] as [number, number],
+          note: "先停普攻",
+          penalty: 2,
+        },
+      ],
+    }));
+    const result = rankBench(db, selectDemo, {
+      bestId: 69,
+      shouldSwap: true,
+      benchRanking: rows,
+      timeline: null,
+      activeCombos: [],
+      antiWarnings: [],
+    });
+    expect(result.map((x) => x.c.id)).toEqual([69, 222]);
+    expect(result[0].score).toBe(73.25);
+    expect(result[0].ranking).toEqual(rows[0]);
+    expect(signed(-0.72)).toBe("-0.72");
+    expect(signed(4)).toBe("+4.00");
+  });
+  it("shows control gains and distinguishes zone coverage from CC", () => {
+    const combo = {
+      family: "zone",
+      headline: "R",
+      timing: "",
+      steps: [],
+      weight: 10,
+      reliability: 0.9,
+      coveragePct: null,
+      totalCcS: 2.35,
+      gainS: 0.85,
+    };
+    expect(comboMetric(combo)).toBe("連控 2.35s (+0.85s)");
+    expect(comboMetric({ ...combo, coveragePct: 50 })).toBe("覆蓋 50%");
+    expect(comboMetric({ ...combo, totalCcS: 0, gainS: 0 })).toBe("");
   });
 });

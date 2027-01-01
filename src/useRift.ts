@@ -11,6 +11,8 @@ import {
   type Page,
   type Receipt,
   type StyleChoice,
+  type TeamPlan,
+  teamRequest,
   styleParams,
   projectedBuild,
   selectDemo,
@@ -83,6 +85,35 @@ export function useRift() {
     : browsing || game.phase === "idle"
       ? mode
       : game.mode;
+  // Team planning is independent of the hero detail, shop and augment requests.
+  // Repeated live frames with changing gold/time share the same roster key.
+  const roster = teamRequest(game, activeMode);
+  const [planned, setPlanned] = useState<{
+    key: string;
+    result: TeamPlan;
+    db: DB;
+  }>();
+  const teamPlan =
+    planned && planned.key === roster && planned.db === db
+      ? planned.result
+      : undefined;
+  useEffect(() => {
+    if (!db || !roster) return;
+    let valid = true;
+    const timer = window.setTimeout(() => {
+      void invoke<TeamPlan>("team_plan", { p: JSON.parse(roster) })
+        .then((result) => {
+          if (valid) setPlanned({ key: roster, result, db });
+        })
+        .catch((e) => {
+          if (valid) log("無法計算隊伍聯動 · " + String(e), false);
+        });
+    }, 120);
+    return () => {
+      valid = false;
+      window.clearTimeout(timer);
+    };
+  }, [db, roster]);
   const linked =
     lab && game.phase === "live" && game.mode === "mayhem" && labId === game.id;
   const live = game.phase === "live" && (!lab || linked) && !browsing;
@@ -546,6 +577,7 @@ export function useRift() {
     mode,
     setMode,
     activeMode,
+    teamPlan,
     inspect,
     setInspect,
     current,

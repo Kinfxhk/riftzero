@@ -1,4 +1,4 @@
-# RiftZero v2.1
+# RiftZero v2.2.0
 
 Windows x64 單中助手，支援隨機單中 450、海克斯大亂鬥 2400 / KIWI 及自訂咆嘯深淵。使用 Tauri 2、Rust、React 19、TypeScript 和 Tailwind CSS 4。介面提供深藍黃銅和淺色羊皮紙兩種主題。
 
@@ -9,6 +9,14 @@ Windows x64 單中助手，支援隨機單中 450、海克斯大亂鬥 2400 / KI
 - 按「模擬預覽」測試吉茵珂絲換角、兩種模式、三選一或四選一、即時金幣及兩個浮窗。預覽期間不會送出遊戲寫入請求。
 - 開啟 League Client 後，若未自動連線，在「設定」指定含有 lockfile 的安裝資料夾。閃現預設 F，可改為 D。自動接受對戰預設關閉。
 - 關閉視窗預設縮到系統匣。完整退出請按系統匣選單的「結束」。設定及記錄位於 `%LOCALAPPDATA%\app.riftzero.aram\riftzero_data`，可從「設定」匯出事件記錄。
+
+## 隊伍連招與候選區
+
+- 選角和對戰會依隊伍成員計算最多四步的連招。以時間軸標示的命中或進場事件為零點，負值代表提前準備。模擬選角從吉茵珂絲接陷阱開始，換成犽宿可看奧莉安娜掛球、墨菲特進場及接大。卡莎碧雅可接提摩的毒，凱特琳可在巴德凝滯期間預埋陷阱。
+- 連控增益以同時命中的最長控制為基準。擊飛接大預留 0.15 秒，預置陷阱預留 0.05 秒。墨菲特命中後 1.35 秒接犽宿 R，預估共 2.35 秒，比同時施放多 0.85 秒。奧莉安娜 R 的暈眩若完全重疊，無法額外延長。區域覆蓋只比較控場時間和輸出時間，敵人仍可能位移。假設、技能等級、韌性、飛行距離及網路延遲會影響結果。
+- 每位候選者與相同隊友重算。以 50 分起算，加入模式勝率偏差 × 160、階級差 × 3、單中傷害倍率差 × 15 及陣容補缺。取該英雄解鎖的前四組聯動，按權重與可靠性乘積遞減計入 100%、55%、25%、10%，上限 22 分。全隊衝突最多扣 10 分，總分限 0–100。高出目前英雄至少 3 分才建議交換。展開列可查看明細，程式不會自動交換。
+- [技能表](src-tauri/src/combos/spells.json)列出 League Wiki 原始模板、數值及條件。執行 `pnpm verify:combos` 會即時比對，連線失敗或資料變更都會以非零狀態結束。評分權重、可靠性和輸入容錯屬規劃估計。計算不讀取角色位置，示例採用球距 370、一般飛行距離 600、突進時間 1.25 秒。地形擊飛的 0.25 秒為反應目標。
+- [煞蜜拉被動](https://wiki.leagueoflegends.com/en-us/Template:Data_Samira/Daredevil_Impulse?action=raw)可對定身目標強化普攻，對英雄續擊飛須先有擊飛。魔甘娜 Q 後須先接犽宿 Q3。[奧莉安娜被動](https://wiki.leagueoflegends.com/en-us/Template:Data_Orianna/Clockwork_Windup?action=raw)估算隊友牽引距離約 1355，建議在 1225 內按 R。[黛安娜 R](https://wiki.leagueoflegends.com/en-us/Template:Data_Diana/Moonfall?action=raw)的 1 秒是引爆延遲，拉動最長約 0.5 秒。
 
 ## 流派與選卡
 
@@ -42,7 +50,7 @@ Add-WindowsCapability -Online -Name "Language.OCR~~~zh-TW~0.0.1.0"
 
 - [ARAMGG](https://data.dtodo.cn/api/client/v1/config?locale=zh-TW) 提供海克斯英雄統計、裝備、單卡與三卡樣本。[OP.GG](https://lol-api-champion.op.gg/api/global/champions/aram) 提供普通單中資料、符文、起手裝及缺少時的鞋子與技能。標示 450 的資料來自普通單中。單件裝備樣本會標為首件。
 - [Data Dragon](https://ddragon.leagueoflegends.com/api/versions.json) 提供圖示及靜態資料。[CommunityDragon](https://raw.communitydragon.org/latest/game/maps/modespecificdata/kiwi.bin.json) 提供 KIWI 標籤、數值和多語卡名。[League Wiki](https://wiki.leagueoflegends.com/en-us/Module:ChampionData/data?action=raw) 提供單中平衡資料。靜態數值會受版本變動影響。
-- 首次離線可使用 16.24.6 快照，涵蓋 173 位英雄、244 張 KIWI 卡、十二位示範英雄詳情及部分圖示。當中 234 張卡有 ARAMGG 全局階級，其餘僅有機制資料。其餘英雄詳情按需下載。程式會驗證 JSON 並以暫存檔原子替換。缺少圖示時顯示名稱縮寫。更新失敗時可能使用舊資料。
+- 首次離線可使用 16.24.6 快照，涵蓋 173 位英雄、244 張 KIWI 卡、十三位示範英雄詳情及部分圖示。當中 234 張卡有 ARAMGG 全局階級，其餘僅有機制資料。其餘英雄詳情按需下載。程式會驗證 JSON 並以暫存檔原子替換。缺少圖示時顯示名稱縮寫。更新失敗時可能使用舊資料。
 - 海克斯契合度是 0–100 的比較分數，綜合樣本收縮、排名、英雄類型、機制與屬性上限。EXODIA 需要符合實戰三卡組合。辨識不足三張不顯示重骰判斷。依 [Riot 開發者政策](https://developer.riotgames.com/docs/lol#use-cases-for-production-keys)，介面不顯示增幅裝置或其組合勝率。玩家自行決定選擇與購買。
 - 本工具僅以本機 LCU REST / WebSocket、Live Client 及畫面辨識取得遊戲狀態。未讀取遊戲記憶體、注入 DLL、模擬鍵鼠或使用私人 API 金鑰。LCU 不受官方支援，端點、權限及回傳格式可能變動。公開發行前須依 [Riot 開發者入口](https://developer.riotgames.com/docs/lol#league-client-api) 登記使用方式並確認政策。未取得 Riot 認證。
 - 本機服務固定使用 127.0.0.1，驗證 Riot 憑證鏈及握手簽章，以內附的 Riot CA 取代一般網域名稱比對。公開根憑證取自 [league-connect 6.0.0-rc13](https://www.npmjs.com/package/league-connect/v/6.0.0-rc13)。
@@ -52,6 +60,7 @@ Add-WindowsCapability -Online -Name "Language.OCR~~~zh-TW~0.0.1.0"
 
 ```sh
 pnpm install --frozen-lockfile
+pnpm verify:combos
 pnpm typecheck
 pnpm test -- --run
 pnpm build
@@ -63,7 +72,7 @@ pnpm tauri dev
 
 ```sh
 export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
-export PATH="/opt/homebrew/opt/lld/bin:/opt/homebrew/opt/llvm/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:$HOME/.cargo/bin:$PATH"
+export PATH="$(brew --prefix lld)/bin:$(brew --prefix llvm)/bin:$(brew --prefix rustup)/bin:$(brew --prefix)/bin:$HOME/.cargo/bin:$PATH"
 XWIN_ACCEPT_LICENSE=yes pnpm tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc
 sh scripts/package-windows.sh
 pnpm tauri build --debug --bundles app

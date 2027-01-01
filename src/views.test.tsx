@@ -6,7 +6,14 @@ import { Lab, Tiers } from "./pages";
 import { Work, PlaystyleSelector } from "./work";
 import { Cards, offerData, ShopHUD, shopData } from "./visuals";
 import type { Ready } from "./useRift";
-import { type Analysis, type DB, liveDemo, plan, selectDemo } from "./domain";
+import {
+  type TeamPlan,
+  type Analysis,
+  type DB,
+  liveDemo,
+  plan,
+  selectDemo,
+} from "./domain";
 
 const db = seed.db as unknown as DB;
 const analysis: Analysis = {
@@ -204,5 +211,137 @@ describe("Offline demo views with the embedded catalogue", () => {
       <Work u={{ ...state, game: liveDemo, shopPayload, live: true }} />,
     );
     for (const html of [shop, game]) expect(html).toContain("1,850");
+  });
+});
+
+describe("team timeline and bench advisor", () => {
+  const pair = {
+    family: "last-breath",
+    headline: "墨菲特 R → 犽宿 R",
+    timing: "T+1.35s · 落地前 0.15s",
+    totalCcS: 2.35,
+    gainS: 0.85,
+    coveragePct: null,
+    weight: 12,
+    reliability: 0.95,
+    steps: [
+      { at: "T+0.00s", champId: 54, skill: "R", note: "擊飛命中" },
+      { at: "T+1.35s", champId: 157, skill: "R", note: "目標仍在空中才接大" },
+    ],
+  };
+  const timeline = {
+    ...pair,
+    family: "shockwave-bridge",
+    headline: "奧莉安娜 E → 墨菲特 R → 奧莉安娜 R → 犽宿 R",
+    steps: [
+      { at: "T-0.20s", champId: 61, skill: "E", note: "先掛球" },
+      pair.steps[0],
+      { at: "T+0.00s", champId: 61, skill: "R", note: "越界前施放" },
+      pair.steps[1],
+    ],
+  };
+  const teamPlan: TeamPlan = {
+    timeline,
+    activeCombos: [timeline, pair],
+    antiWarnings: [
+      {
+        family: "stasis-burst",
+        ids: [432, 54],
+        note: "巴德 R 避開墨菲特已交大的目標",
+        penalty: 4,
+      },
+    ],
+    bestId: 157,
+    shouldSwap: true,
+    benchRanking: [
+      {
+        id: 157,
+        totalScore: 88.25,
+        deltaVsCurrent: 12.45,
+        breakdown: { base: 13.25, comp: 7, combo: 22, anti: 4 },
+        reasons: ["補物傷"],
+        combos: [pair],
+        warnings: [],
+      },
+    ],
+  };
+  beforeAll(() => vi.stubGlobal("location", { hash: "" }));
+  afterAll(() => vi.unstubAllGlobals());
+  it("shows four ordered steps, square portraits, CC gain, pairs and warnings in both phases", () => {
+    for (const game of [selectDemo, liveDemo]) {
+      const html = renderToStaticMarkup(
+        <Work u={{ ...state, game, teamPlan }} />,
+      );
+      for (const label of [
+        "最優連招時間軸",
+        "連控 2.35s (+0.85s)",
+        "隊伍技能聯動",
+        "穩定",
+        "Wiki 已覆核",
+        "反配合防雷",
+        "巴德 R 避開墨菲特",
+        "越界前施放",
+      ])
+        expect(html).toContain(label);
+      const strip = html.split('class="combo-strip"')[1].split("</ol>")[0];
+      expect(strip.match(/T[+-]\d+\.\d\ds/g)).toEqual([
+        "T-0.20s",
+        "T+0.00s",
+        "T+0.00s",
+        "T+1.35s",
+      ]);
+      expect(strip.match(/icon square/g)).toHaveLength(4);
+      expect(strip.match(/width:28px;height:28px/g)).toHaveLength(4);
+      expect(html.includes("成隊最優")).toBe(game.phase === "select");
+    }
+  });
+  it("keeps score, swap delta, combo bonus and the threshold recommendation separate", () => {
+    const html = renderToStaticMarkup(<Work u={{ ...state, teamPlan }} />);
+    for (const label of [
+      "成隊最優",
+      "建議交換 · 犽宿",
+      "聯動 +22.00",
+      "88.25",
+      "+12.45",
+      "墨菲特 R → 犽宿 R · T+1.35s",
+      "陣容 +7.00",
+      "防雷 -4.00",
+    ])
+      expect(html).toContain(label);
+    const keep = renderToStaticMarkup(
+      <Work u={{ ...state, teamPlan: { ...teamPlan, shouldSwap: false } }} />,
+    );
+    expect(keep).toContain("建議保留目前英雄");
+  });
+  it("keeps warnings visible without a viable chain, and avoids empty timeline labels", () => {
+    const html = renderToStaticMarkup(
+      <Work
+        u={{
+          ...state,
+          game: liveDemo,
+          teamPlan: { ...teamPlan, timeline: null, activeCombos: [] },
+        }}
+      />,
+    );
+    expect(html).toContain("反配合防雷");
+    expect(html).not.toContain("最優連招時間軸");
+    const difficult = { ...pair, reliability: 0.45, coveragePct: 100 };
+    const zone = renderToStaticMarkup(
+      <Work
+        u={{
+          ...state,
+          game: liveDemo,
+          teamPlan: {
+            ...teamPlan,
+            timeline: difficult,
+            activeCombos: [difficult],
+            antiWarnings: [],
+          },
+        }}
+      />,
+    );
+    expect(zone).toContain("高難度 0.25s");
+    expect(zone).toContain("覆蓋 100%");
+    expect(zone).not.toContain("反配合防雷");
   });
 });

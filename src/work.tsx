@@ -22,6 +22,8 @@ import {
 } from "lucide-react";
 import {
   Balance,
+  BenchValue,
+  TeamCombos,
   Cards,
   Icon,
   Path,
@@ -39,6 +41,7 @@ import {
   pct,
   queue,
   rankBench,
+  signed,
   spellOrder,
   type Champ,
   type Mode,
@@ -505,7 +508,8 @@ export function BuildPanel({ u, full = false }: { u: Ready; full?: boolean }) {
   );
 }
 function Select({ u }: { u: Ready }) {
-  const candidates = rankBench(u.db, u.game);
+  const { teamPlan } = u;
+  const candidates = rankBench(u.db, u.game, teamPlan);
   const c = u.db.champ[u.game.id];
   if (!c) return <section>等待選擇英雄…</section>;
   return (
@@ -514,6 +518,7 @@ function Select({ u }: { u: Ready }) {
         <Hero u={u} c={c} />
         <Team u={u} />
       </div>
+      <TeamCombos db={u.db} plan={u.teamPlan} />
       <div className="split bottom">
         <section>
           <div className="row spread">
@@ -521,24 +526,41 @@ function Select({ u }: { u: Ready }) {
               <ArrowLeftRight />
               候選區分析
             </h2>
-            <small>綜合分數 · 陣容與版本</small>
+            <small className={teamPlan?.shouldSwap ? "ok" : ""}>
+              {teamPlan
+                ? teamPlan.shouldSwap
+                  ? "建議交換 · " + u.db.champ[teamPlan.bestId]?.name
+                  : "建議保留目前英雄"
+                : "陣容與版本 · 基礎估分"}
+            </small>
           </div>
           <div className="table bench">
             <div className="thead">
-              <span>分數</span>
+              <span title="總分及與目前英雄的分差">分數 / 差</span>
               <span>英雄</span>
               <span>勝率</span>
-              <span>陣容價值</span>
+              <span>陣容與技能聯動</span>
               <span />
             </div>
-            {candidates.map(({ c, reasons, score }) => (
+            {candidates.map(({ c, reasons, score, ranking }) => (
               <div
                 key={c.id}
                 className={"bench-row " + (c.id === u.current ? "current" : "")}
               >
-                <b className="accent">{score}</b>
+                <div className="bench-score">
+                  <b className="accent">{ranking ? score.toFixed(2) : score}</b>
+                  {ranking && c.id !== u.current && (
+                    <small
+                      className={
+                        ranking.deltaVsCurrent > 0 ? "ok mono" : "muted mono"
+                      }
+                    >
+                      {signed(ranking.deltaVsCurrent)}
+                    </small>
+                  )}
+                </div>
                 <div className="row">
-                  <Icon data={c} size={40} />
+                  <Icon data={c} size={40} square />
                   <div>
                     <div className="row">
                       {c.name}
@@ -548,13 +570,17 @@ function Select({ u }: { u: Ready }) {
                   </div>
                 </div>
                 <b>{pct(c[u.activeMode]?.winRate)}</b>
-                <div className="pills">
-                  {reasons.slice(0, 2).map((r) => (
-                    <span className="accent" key={r}>
-                      {r}
-                    </span>
-                  ))}
-                </div>
+                {ranking ? (
+                  <BenchValue row={ranking} best={teamPlan?.bestId === c.id} />
+                ) : (
+                  <div className="pills">
+                    {reasons.slice(0, 2).map((r) => (
+                      <span className="accent" key={r}>
+                        {r}
+                      </span>
+                    ))}
+                  </div>
+                )}
                 {c.id === u.current ? (
                   <small className="ok">使用中</small>
                 ) : (
@@ -666,6 +692,7 @@ function Live({ u }: { u: Ready }) {
           )}
         </section>
       )}
+      <TeamCombos db={u.db} plan={u.teamPlan} />
       <div className="split bottom">
         <section className="stack">
           <div className="row spread">

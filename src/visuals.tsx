@@ -10,6 +10,7 @@ import {
   Shuffle,
   X,
   CircleAlert,
+  Swords,
 } from "lucide-react";
 import {
   type IconData,
@@ -21,6 +22,11 @@ import {
   type Analysis,
   type Card,
   type Route,
+  type TeamPlan,
+  type BenchRanking,
+  type Combo,
+  comboMetric,
+  signed,
   aligned,
   modifiers,
   tier,
@@ -69,6 +75,169 @@ export function Icon({
     </span>
   );
 }
+function ComboRow({ combo }: { combo: Combo }) {
+  const difficulty =
+    combo.reliability <= 0.45
+      ? "高難度 0.25s"
+      : combo.reliability >= 0.85
+        ? "穩定"
+        : "需配合";
+  return (
+    <div className="combo-line">
+      <div className="row spread">
+        <strong>{combo.headline}</strong>
+        <span className={combo.reliability >= 0.85 ? "ok" : "warn"}>
+          {difficulty}
+        </span>
+      </div>
+      <small>
+        {combo.timing} {comboMetric(combo)}
+      </small>
+    </div>
+  );
+}
+
+export function TeamCombos({ db, plan }: { db: DB; plan?: TeamPlan }) {
+  if (!plan) return null;
+  const { timeline, activeCombos, antiWarnings } = plan;
+  const pairs = activeCombos.filter(
+    (c) => new Set(c.steps.map((s) => s.champId)).size === 2,
+  );
+  if (!timeline && !antiWarnings.length)
+    return (
+      <section className="row spread combo-empty">
+        <h2>
+          <Swords />
+          隊伍技能聯動
+        </h2>
+        <small>目前陣容沒有已覆核的連招</small>
+      </section>
+    );
+  return (
+    <section className="team-combos" aria-label="隊伍連招">
+      {timeline && (
+        <div className="combo-columns">
+          <div className="combo-main">
+            <div className="row spread">
+              <h2>
+                <Swords />
+                最優連招時間軸
+              </h2>
+              <b className="combo-metric">{comboMetric(timeline)}</b>
+            </div>
+            <ol className="combo-strip" aria-label={timeline.headline}>
+              {timeline.steps.map((step, i) => (
+                <li key={i}>
+                  <b>{step.at}</b>
+                  <div className="row">
+                    <Icon data={db.champ[step.champId]} size={28} square />
+                    <strong>{db.champ[step.champId]?.name}</strong>
+                    <kbd>{step.skill}</kbd>
+                  </div>
+                  <small>{step.note}</small>
+                </li>
+              ))}
+            </ol>
+            <small className="combo-cue">{timeline.timing}</small>
+          </div>
+          <div className="combo-pairs">
+            <div className="row spread">
+              <h2>隊伍技能聯動</h2>
+              <span className="wiki-tag">
+                <Check />
+                Wiki 已覆核
+              </span>
+            </div>
+            {pairs.slice(0, 2).map((c, i) => (
+              <ComboRow combo={c} key={i} />
+            ))}
+            {pairs.length > 2 && (
+              <details>
+                <summary>其餘 {pairs.length - 2} 組聯動</summary>
+                {pairs.slice(2).map((c, i) => (
+                  <ComboRow combo={c} key={i} />
+                ))}
+              </details>
+            )}
+          </div>
+        </div>
+      )}
+      {!!antiWarnings.length && (
+        <div className="combo-alert" role="note">
+          <strong className="row">
+            <CircleAlert />
+            反配合防雷
+          </strong>
+          <div>
+            {antiWarnings.map((w, i) => (
+              <span key={i}>{w.note}</span>
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function BenchValue({
+  row,
+  best,
+}: {
+  row: BenchRanking;
+  best: boolean;
+}) {
+  const { breakdown: d, combos, reasons } = row;
+  const warnings = row.warnings.filter((w) => w.ids.includes(row.id));
+  const top = combos[0];
+  // Highlight the actual follow-up cue, including a negative pre-cast.
+  const cue =
+    top?.steps
+      .slice()
+      .reverse()
+      .find((step) => step.at !== "T+0.00s") ?? top?.steps.at(-1);
+  return (
+    <div className="bench-value">
+      <div className="row wrap">
+        {best && <strong>成隊最優</strong>}
+        {d.combo > 0 && <span className="ok">聯動 {signed(d.combo)}</span>}
+        {reasons.slice(0, 2).map((r) => (
+          <span className="accent" key={r}>
+            {r}
+          </span>
+        ))}
+        {!!warnings.length && (
+          <span className="warn">防雷 {warnings.length}</span>
+        )}
+      </div>
+      <details>
+        <summary>
+          {top ? (
+            <>
+              {top.headline} · {cue?.at} {comboMetric(top)}
+            </>
+          ) : (
+            "查看評分"
+          )}
+        </summary>
+        <div className="bench-details">
+          <span>
+            基礎 {signed(d.base)}　陣容 {signed(d.comp)}　聯動 {signed(d.combo)}
+            　防雷 {signed(-d.anti)}
+          </span>
+          {combos.map((c, i) => (
+            <ComboRow key={i} combo={c} />
+          ))}
+          {row.warnings.map((w, i) => (
+            <small className="warn" key={i}>
+              {w.note}
+            </small>
+          ))}
+        </div>
+      </details>
+    </div>
+  );
+}
+
 export function Tier({ value }: { value?: number | string }) {
   const name = typeof value === "string" ? value : tier(value);
   return (

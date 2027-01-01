@@ -246,9 +246,9 @@ THIS IS A TOP PRIORITY REQUIREMENT. Implement a rock-solid **3-Layer Shop Sync E
 ## 6. Windows Build, Cross-Compilation & Verification Requirements
 
 The macOS M5 host is equipped with:
-- Rust (`rustc` / `cargo` via `/opt/homebrew/opt/rustup/bin:$HOME/.cargo/bin`), target `x86_64-pc-windows-msvc`, and `cargo-xwin`
-- LLVM (`clang-cl`, `lld-link`, `llvm-rc` at `/opt/homebrew/opt/llvm/bin`)
-- NSIS (`makensis` at `/opt/homebrew/bin/makensis`)
+- Rust (`rustc` / `cargo` via `rustup`), target `x86_64-pc-windows-msvc`, and `cargo-xwin`
+- LLVM (`clang-cl`, `lld-link`, `llvm-rc` on `PATH`)
+- NSIS (`makensis` on `PATH`)
 - Node.js + `pnpm`
 
 **Required Deliverables & Verification (ALL must pass!)**:
@@ -262,12 +262,12 @@ The macOS M5 host is equipped with:
    - `cargo clippy --all-targets` (clean, no errors)
 3. **Real Windows x64 Production Build (`x86_64-pc-windows-msvc`)**:
    - Build Windows release binary & NSIS installer using Tauri v2 + `cargo-xwin`:
-     `PATH="/opt/homebrew/opt/llvm/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:$HOME/.cargo/bin:$PATH" pnpm tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc`
+     `pnpm tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc`
    - Produce BOTH:
      1. **Windows NSIS Installer**: `src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/RiftZero_*_x64-setup.exe`
      2. **Windows Portable Package**: `dist-windows/RiftZero-v2-Windows-x64.zip` containing `riftzero.exe` + `README_WINDOWS.txt` (with clear Traditional Chinese usage & `Language.OCR~~~zh-TW~0.0.1.0` one-liner).
    - Verify the produced `riftzero.exe` is a valid PE32+ x86-64 Windows executable (`file riftzero.exe`) and check `nsis` setup exe exists and is non-empty!
    - Also build the native macOS bundle or dev check so we can launch & visually verify the UI on M5 if needed.
 4. **Clean Code & SSD-Safe Logging**:
-   - Redirect long build output to `/tmp/agy-logs/` where appropriate, keep repo clean (no committed `node_modules` or `target`).
+   - Redirect long build output to a temporary log directory where appropriate, keep repo clean (no committed `node_modules` or `target`).
    - Write a concise `README.md` (Traditional Chinese) documenting installation on Windows, hotkeys, shop auto-switch behavior, OCR language pack check, and Riot compliance.

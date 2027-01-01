@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod advisor;
+mod combos;
 mod data;
 mod desktop;
 mod engine;
@@ -156,6 +157,17 @@ async fn evaluate(state: State<'_, Shared>, p: V) -> Result<V, String> {
     tauri::async_runtime::spawn_blocking(move || advisor::analyze(&db, &det, &p))
         .await
         .map_err(|e| e.to_string())
+}
+#[tauri::command]
+async fn team_plan(state: State<'_, Shared>, p: V) -> Result<combos::TeamPlan, String> {
+    let db = state.db.read().await.clone();
+    Ok(combos::analyze_team(
+        &db,
+        s(&p["mode"]),
+        n(&p["myId"]),
+        &ids(&p["team"]),
+        &ids(&p["bench"]),
+    ))
 }
 #[tauri::command]
 async fn action(state: State<'_, Shared>, cmd: String, p: V) -> Result<V, String> {
@@ -359,8 +371,8 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            ui_error, bootstrap, catalog, detail, evaluate, action, save, demo, export_log, scan,
-            hud, read_hud, key
+            ui_error, bootstrap, catalog, detail, evaluate, team_plan, action, save, demo,
+            export_log, scan, hud, read_hud, key
         ])
         .run(tauri::generate_context!())
         .expect("RiftZero startup");

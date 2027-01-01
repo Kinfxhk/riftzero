@@ -157,6 +157,68 @@ export type Frame = {
   ap?: number;
   dead?: boolean;
 };
+export type ComboStep = {
+  at: string;
+  champId: number;
+  skill: string;
+  note: string;
+};
+export type Combo = {
+  family: string;
+  headline: string;
+  steps: ComboStep[];
+  timing: string;
+  totalCcS: number;
+  gainS: number;
+  coveragePct: number | null;
+  reliability: number;
+  weight: number;
+};
+export type ComboWarning = {
+  family: string;
+  ids: [number, number];
+  note: string;
+  penalty: number;
+};
+export type BenchRanking = {
+  id: number;
+  totalScore: number;
+  deltaVsCurrent: number;
+  breakdown: { base: number; comp: number; combo: number; anti: number };
+  reasons: string[];
+  combos: Combo[];
+  warnings: ComboWarning[];
+};
+export type TeamPlan = {
+  timeline: Combo | null;
+  activeCombos: Combo[];
+  antiWarnings: ComboWarning[];
+  benchRanking: BenchRanking[];
+  bestId: number;
+  shouldSwap: boolean;
+};
+
+export function teamRequest(game: Frame, mode: Mode) {
+  if (!game.id || game.phase === "idle") return "";
+  return JSON.stringify({
+    mode,
+    myId: game.id,
+    team: game.team ?? [],
+    bench: game.phase === "select" ? (game.bench ?? []) : [],
+  });
+}
+export function comboMetric(c: Combo) {
+  if (c.coveragePct != null) return "覆蓋 " + Math.round(c.coveragePct) + "%";
+  if (!c.totalCcS) return "";
+  return (
+    (c.gainS > 0 ? "連控 " : "控制 ") +
+    c.totalCcS.toFixed(2) +
+    "s" +
+    (c.gainS > 0 ? " (+" + c.gainS.toFixed(2) + "s)" : "")
+  );
+}
+export const signed = (n: number) => (n > 0 ? "+" : "") + n.toFixed(2);
+
 export type Config = {
   folder: string;
   flash: string;
@@ -253,7 +315,16 @@ export function traits(c: Champ) {
 export function composition(team: Champ[]) {
   return axes.map((_, i) => team.filter((c) => traits(c)[i]).length);
 }
-export function rankBench(db: DB, game: Frame) {
+export function rankBench(db: DB, game: Frame, plan?: TeamPlan) {
+  if (plan)
+    return plan.benchRanking.flatMap((ranking) => {
+      const c = db.champ[ranking.id];
+      return c
+        ? [{ c, score: ranking.totalScore, reasons: ranking.reasons, ranking }]
+        : [];
+    });
+  // Retain the previous offline ranking while the native request is pending.
+
   const team = composition(
     (game.team ?? []).map((i) => db.champ[i]).filter(Boolean),
   );
@@ -273,7 +344,7 @@ export function rankBench(db: DB, game: Frame) {
           reasons.push("補" + axes[i]);
         }
       });
-      return { c, score: Math.round(score), reasons };
+      return { c, score: Math.round(score), reasons, ranking: undefined };
     })
     .sort((a, b) => b.score - a.score);
 }
@@ -411,8 +482,8 @@ export function plan(
 export const selectDemo: Frame = {
   phase: "select",
   id: 222,
-  team: [22, 81, 51, 21],
-  bench: [223, 54, 16, 99, 157],
+  team: [54, 61, 17, 432],
+  bench: [157, 69, 51, 223, 21],
   mode: "mayhem",
   connected: false,
   generation: -1,
@@ -420,6 +491,8 @@ export const selectDemo: Frame = {
 export const liveDemo: Frame = {
   ...selectDemo,
   phase: "live",
+  team: [54, 61, 157, 432],
+  bench: [],
   generation: -2,
   owned: [3031, 6676, 3085, 1037, 1053, 3035],
   gold: 1850,
@@ -431,8 +504,8 @@ export const liveDemo: Frame = {
   enemies: [
     { id: 99, owned: [3157, 3102] },
     { id: 16, owned: [] },
-    { id: 54, owned: [3084] },
-    { id: 157, owned: [3072] },
+    { id: 57, owned: [3084] },
+    { id: 81, owned: [3072] },
     { id: 21, owned: [3072] },
   ],
 };

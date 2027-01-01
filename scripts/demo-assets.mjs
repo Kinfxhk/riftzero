@@ -7,7 +7,7 @@ const { db, details } = JSON.parse(
 const keys = Object.keys(details);
 const paths = {};
 for (const [type, ids] of Object.entries({
-  champ: keys,
+  champ: [...keys, 17, 61, 432],
   aug: [
     1071, 1081, 3081, 1047, 1225, 1002, 1048, 2010, 1152, 1328, 1022, 1205,
     3049, 1353, 1041, 1097, 3263, 3265, 1045, 1133,
