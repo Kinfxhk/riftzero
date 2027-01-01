@@ -323,6 +323,52 @@ describe("Offline demo views with the embedded catalogue", () => {
       if (!hud) expect(html.match(/class="bad"/g)).toHaveLength(2);
     }
   });
+  it("shows haste and conversion warnings without exposing augment win rates", () => {
+    const notes = [
+      "加速邊際遞減 · 缺乘算增傷，易變空有CD冇力",
+      "沒收75%攻速 · 僅適合技能暴擊／雙槍",
+      "全場高風險 · 僅安全長手考慮",
+      "禁用大絕衝突",
+    ];
+    const data = offerData(db, {
+      ...analysis,
+      best: 1068,
+      cards: [1068, 3018, 1325, 1004].map((id, i) => ({
+        ...analysis.cards[i]!,
+        id,
+        notes: i === 3 ? [] : [notes[i]],
+        conflict: i === 3 ? notes[i] : undefined,
+        winRate: 0.9234,
+      })),
+    });
+    for (const hud of [false, true]) {
+      const html = renderToStaticMarkup(
+        <Cards hud={hud} data={data} confirm={() => {}} />,
+      );
+      for (const hint of notes) expect(html).toContain(hint);
+      expect(html).not.toMatch(/92\.34|92\.3%|0\.9234|勝率/);
+      if (!hud) expect(html.match(/class="bad"/g)).toHaveLength(4);
+    }
+  });
+  it.each([
+    ["加速邊際效益", "優先直傷、穿透或暴擊乘算增傷"],
+    ["一片歌手 · 加速轉乘算增傷", "每 10 點技能加速改為提高 7.5% 傷害"],
+  ])("renders the %s breakpoint in both desktop builds", (title, rule) => {
+    const a = {
+      ...analysis,
+      build: {
+        ...analysis.build,
+        decisions: [{ kind: "breakpoint" as const, title, rule }],
+      },
+    };
+    for (const game of [selectDemo, liveDemo]) {
+      const html = renderToStaticMarkup(
+        <Work u={{ ...state, game, analysis: a }} />,
+      );
+      expect(html).toContain(title);
+      expect(html).toContain(rule);
+    }
+  });
   it("keeps one EXODIA marker, reroll and the route on compact crowns", () => {
     const data = offerData(db, { ...analysis, reroll: true });
     data.cards[3]!.stat = { ...data.cards[3]!.stat, tier: "EXODIA" };

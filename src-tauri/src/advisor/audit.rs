@@ -11,6 +11,37 @@ fn fixture(id: u64) -> V {
         .collect::<Vec<_>>();
     json!({"id":id,"items":items,"aram":{"core":row[1]},"patch":"16.24.6"})
 }
+fn audit_plan(db: &V, plan: &V, aug: u64, cid: &str) {
+    let banned: &[u64] = match aug {
+        1134 => &[3085],
+        1004 => &[3118, 6696, 3073],
+        3063 | 1325 => &[3084, 3083],
+        _ => &[],
+    };
+    assert!(!list(&plan["path"]).is_empty(), "empty {cid}/{aug}");
+    for field in ["starter", "boots", "core", "late", "counter", "path"] {
+        let mut seen = HashSet::new();
+        for id in ids(&plan[field]) {
+            assert!(
+                db["item"][id.to_string()].is_object()
+                    && health::legal(db, id)
+                    && !banned.contains(&id),
+                "invalid {cid}/{aug} {field} {id}"
+            );
+            if field != "starter" {
+                assert!(seen.insert(id), "duplicate {cid}/{aug} {field} {id}");
+            }
+            if field == "path" {
+                assert!(
+                    f(&db["item"][id.to_string()]["price"]) >= 2000.
+                        && !matches!(id, 3070 | 3134 | 3040 | 3042 | 3121),
+                    "invalid purchase {cid}/{aug} {id}"
+                );
+            }
+        }
+    }
+}
+
 #[test]
 fn roster_audit() {
     let seed = crate::snapshot();
@@ -69,15 +100,11 @@ fn roster_audit() {
         for a in db["aug"].as_object().unwrap().values() {
             simulations += 1;
             let route = ctx.route(a);
-            assert!(!ids(&route["core"]).contains(&3041));
+            let id = n(&a["id"]);
             let preview = ids(&route["core"]);
-            if a["id"] == 1134 {
-                assert!(!preview.contains(&3085), "{cid}");
-                let plan = Context::new(db, &det, &json!({"picked":[1134]})).pivot();
-                for field in ["starter", "boots", "core", "late", "counter", "path"] {
-                    assert!(!ids(&plan[field]).contains(&3085), "{cid} {field}");
-                }
-            }
+            let plan = Context::new(db, &det, &json!({"picked":[id]})).pivot();
+            assert_eq!(route["core"], plan["core"], "preview {cid}/{id}");
+            audit_plan(db, &plan, id, cid);
             assert_ne!(preview.first(), Some(&3089), "{cid} {}", a["id"]);
             assert!(
                 !preview
@@ -249,7 +276,7 @@ fn generic_conversions_and_mana() {
     );
     for id in [22, 30, 238] {
         let p = path(id, json!({"picked":[1004]}));
-        assert!(!p.contains(&3118) && !p.contains(&6696));
+        assert!(!p.contains(&3118) && !p.contains(&6696) && !p.contains(&3073));
     }
 }
 #[test]
@@ -450,4 +477,280 @@ fn decision_cards_match_path_and_queue() {
     let ashe = path(22, json!({"style":"ult_haste"}));
     assert!(ashe.starts_with(&[3118, 4628, 6696]) && !ashe.contains(&4005));
     assert!(!health::legal(&crate::snapshot()["db"], 3041));
+}
+
+#[test]
+fn every_curated_route_handles_every_augment() {
+    let db = &crate::snapshot()["db"];
+    assert_eq!(offmeta::catalog().len(), 81);
+    for build in offmeta::catalog() {
+        let cid = build.champ_id;
+        let det = fixture(cid);
+        for a in db["aug"].as_object().unwrap().values() {
+            let id = n(&a["id"]);
+            let ctx = Context::new(db, &det, &json!({"style":build.style,"picked":[id]}));
+            assert_eq!(ctx.active.id, build.style, "{cid}/{id}");
+            let plan = ctx.pivot();
+            assert_eq!(plan["runes"], build.runes);
+            audit_plan(db, &plan, id, &cid.to_string());
+        }
+    }
+}
+
+#[test]
+fn symphony_and_dynamic_uncaps_and_crit_typo() {
+    let db = &crate::snapshot()["db"];
+    let d = fixture(222);
+    let c = Context::new(
+        db,
+        &d,
+        &json!({"picked":[1079],"speed":2.45,"style":"crit"}),
+    );
+    assert!(!c.as_capped);
+    assert_eq!(c.pivot()["core"], json!([3032, 3153, 3124]));
+    assert!(uncaps(&json!({"mech":{"dv":{"ASCap":2.51}}})));
+    assert!(!uncaps(&json!({"mech":{"dv":{"ASCap":2.5}}})));
+    assert_eq!(crit(&json!({"mech":{"dv":{"CrtiChance":0.3}}}), 0.), 0.3);
+    assert_eq!(
+        result(222, json!({"picked":[2010,1415,3123]}))["build"]["crit"],
+        0.75
+    );
+}
+
+#[test]
+fn basics_blocks_ult_routes_and_all_three_items() {
+    for cid in [
+        36, 17, 23, 30, 54, 32, 85, 9, 360, 10, 44, 203, 26, 888, 518, 55,
+    ] {
+        let out = result(cid, json!({"offer":[1004]}));
+        assert_eq!(out["cards"][0]["conflict"], "禁用大絕衝突", "{cid}");
+    }
+    let out = result(
+        22,
+        json!({"style":"ult_haste","picked":[1004,3060],"owned":[3118,6696,3073]}),
+    );
+    audit_plan(&crate::snapshot()["db"], &out["build"], 1004, "22");
+}
+
+#[test]
+fn carry_haste_breakpoints_and_preview() {
+    let db = &crate::snapshot()["db"];
+    let d = fixture(99);
+    for (picked, total, penalty) in [
+        (vec![1068], 60., 12.),
+        (vec![1068, 1103], 110., 16.),
+        (vec![1030], 120., 16.),
+    ] {
+        let mut c = Context::new(
+            db,
+            &d,
+            &json!({"picked":picked,"style":"ap_burst","ap":400}),
+        );
+        assert_eq!(c.aug_haste, total);
+        let card = c.score(&db["aug"]["1150"]);
+        assert!(s(&card["notes"][0]).contains("空有CD冇力"));
+        let build = c.pivot();
+        assert_eq!(build["boots"][0], 3020);
+        assert_eq!(build["decisions"][0]["title"], "加速邊際效益");
+        assert!(ids(&build["core"]).ends_with(&[4645, 3089]));
+        c.aug_haste = 0.;
+        let baseline = c.score(&db["aug"]["1150"]);
+        assert!((f(&baseline["score"]) - f(&card["score"]) - penalty).abs() < 1e-6);
+    }
+    let c = Context::new(db, &d, &json!({"style":"ap_burst"}));
+    assert_eq!(
+        c.route(&db["aug"]["1068"])["core"],
+        result(99, json!({"style":"ap_burst","picked":[1068]}))["build"]["core"]
+    );
+    let adc = result(222, json!({"style":"crit","picked":[1068],"offer":[1150]}));
+    assert_eq!(adc["build"]["boots"][0], 3006);
+    assert!(ids(&adc["build"]["core"]).contains(&3031));
+    assert!(s(&adc["cards"][0]["notes"][0]).contains("邊際遞減"));
+    let open = result(222, json!({"style":"crit","offer":[1068]}));
+    assert!(s(&open["cards"][0]["notes"][0]).contains("純減CD"));
+}
+
+#[test]
+fn utility_haste_and_kit_exceptions() {
+    for (cid, aug) in [
+        (37, 1103),
+        (35, 1150),
+        (22, 2087),
+        (246, 2123),
+        (30, 1088),
+        (23, 1088),
+        (85, 1088),
+        (54, 1088),
+        (21, 1113),
+        (45, 1030),
+        (103, 1030),
+        (1, 1030),
+    ] {
+        let card = &result(cid, json!({"picked":[1068],"offer":[aug]}))["cards"][0];
+        assert!(
+            !card["notes"].to_string().contains("邊際遞減"),
+            "{cid}/{aug}"
+        );
+    }
+    for a in [3060, 1045, 1098] {
+        let card = &result(99, json!({"picked":[1068,a],"offer":[1103]}))["cards"][0];
+        assert!(!card["notes"].to_string().contains("邊際遞減"));
+    }
+}
+
+#[test]
+fn one_hit_wonder_reverses_haste_priority() {
+    for (cid, style, items) in [
+        (99, "ap_burst", vec![2503, 4628]),
+        (22, "ult_haste", vec![3118, 4628]),
+        (222, "crit", vec![3161, 3071, 6696]),
+    ] {
+        let out = result(
+            cid,
+            json!({"style":style,"picked":[3060,1068],"offer":[1103]}),
+        );
+        let b = &out["build"];
+        assert_eq!(b["boots"][0], 3158);
+        if style != "crit" {
+            for item in [2503, 3118, 4628] {
+                assert!(ids(&b["path"]).contains(&item), "{cid} {item} {b}");
+            }
+        }
+        assert!(ids(&b["core"]).starts_with(&items), "{cid} {b}");
+        assert!(s(&b["decisions"][0]["title"]).contains("一片歌手"));
+        assert!(!b["decisions"].to_string().contains("邊際效益"));
+        assert_eq!(out["cards"][0]["tier"], "EXODIA");
+    }
+}
+
+#[test]
+fn attack_speed_conversions_and_conflicts() {
+    for cid in [236, 41, 110, 22] {
+        let out = result(cid, json!({"offer":[3018]}));
+        let note = s(&out["cards"][0]["notes"][0]);
+        assert!(note.contains(if matches!(cid, 236 | 41) {
+            "吃滿暴傷"
+        } else {
+            "沒收75%"
+        }));
+        let b = &result(cid, json!({"picked":[3018]}))["build"];
+        assert!(ids(&b["path"]).starts_with(&[3032, 3031]));
+        assert_eq!(b["boots"][0], 3006);
+    }
+    for cid in [157, 777, 119, 202, 266] {
+        let out = result(cid, json!({"offer":[3058]}));
+        assert_eq!(out["cards"][0]["conflict"], "沒收全部額外物攻", "{cid}");
+        assert_eq!(
+            path(cid, json!({"picked":[3058,1336]})),
+            [3153, 3091, 3124, 3115]
+        );
+    }
+    for cid in [887, 268, 222] {
+        let out = result(cid, json!({"offer":[2018]}));
+        assert_eq!(out["cards"][0]["conflict"], "沒收全部攻速", "{cid}");
+    }
+    assert!(path(99, json!({"picked":[2018]})).contains(&3115));
+}
+
+#[test]
+fn explicit_exodia_is_symmetric_and_conflicts_win() {
+    for (a, b) in [
+        (1058, 1225),
+        (3016, 1225),
+        (3016, 1029),
+        (1058, 1029),
+        (1058, 1087),
+        (3016, 2010),
+        (2018, 1022),
+        (2018, 3085),
+        (2018, 3060),
+        (3060, 1030),
+        (3051, 1311),
+        (1092, 2127),
+        (1092, 1045),
+        (2127, 1036),
+    ] {
+        for (pick, offer) in [(a, b), (b, a)] {
+            let out = result(
+                99,
+                json!({"style":"ap_burst","picked":[pick],"offer":[offer]}),
+            );
+            assert_eq!(out["cards"][0]["tier"], "EXODIA", "{pick}/{offer}");
+            assert_eq!(out["cards"][0]["synergy"], true);
+        }
+    }
+    let adc = result(222, json!({"style":"crit","picked":[1022],"offer":[2018]}));
+    assert_eq!(adc["cards"][0]["tier"], "避雷");
+    for id in [1058, 3016] {
+        assert!(path(11, json!({"picked":[id]})).starts_with(&[3124, 3153]));
+    }
+    for id in [157, 777] {
+        assert!(
+            path(id, json!({"style":"crit","picked":[1058]})).starts_with(&[3153, 123430, 3031])
+        );
+    }
+    for (p, expected) in [(vec![], "3%"), (vec![1134], "6%")] {
+        let card = &result(202, json!({"picked":p,"offer":[3016]}))["cards"][0];
+        assert!(s(&card["notes"][0]).contains(expected));
+    }
+}
+
+#[test]
+fn cross_class_and_conversion_purchases() {
+    for (cid, style, aug, prefix) in [
+        (17, "ap_burn", 1029, vec![3115, 3100]),
+        (55, "ap_burst", 1029, vec![3115, 3100]),
+        (54, "tank", 1029, vec![3084, 3748]),
+        (122, "bruiser", 1029, vec![3153, 3078]),
+        (29, "ap_burst", 1129, vec![3115, 3100, 3089]),
+        (24, "ap_burst", 1054, vec![3115, 3124, 3146, 3089]),
+        (8, "ap_burst", 3059, vec![3003, 6655, 6657, 3089]),
+        (13, "ap_burst", 3051, vec![3003, 3110]),
+        (36, "tank", 1015, vec![3083, 3065, 2502]),
+        (16, "enchanter", 1015, vec![6617, 6621]),
+        (44, "tank", 1324, vec![6665, 3110, 3065, 3190]),
+        (17, "ap_burn", 1092, vec![2503, 4645, 6653]),
+        (54, "tank", 1092, vec![3068, 6664]),
+        (99, "ap_burst", 3123, vec![6655, 4645, 3089, 3031]),
+        (50, "ap_burst", 1332, vec![4633, 3003, 3065]),
+    ] {
+        let got = path(cid, json!({"style":style,"picked":[aug]}));
+        assert!(got.starts_with(&prefix), "{cid}/{aug} {got:?}");
+    }
+    for aug in [1084, 1028] {
+        let out = result(54, json!({"picked":[aug]}));
+        assert!(out["build"]["notes"].to_string().contains("可延後穿透裝"));
+    }
+}
+
+#[test]
+fn hp_conflicts_override_quests_and_tank_pivots() {
+    for aug in [3063, 1325] {
+        for cid in [36, 54] {
+            let out = result(cid, json!({"style":"tank","offer":[aug]}));
+            assert_eq!(out["cards"][0]["tier"], "避雷");
+            let picked = result(cid, json!({"style":"tank","picked":[1152,1029,1015,aug]}));
+            audit_plan(
+                &crate::snapshot()["db"],
+                &picked["build"],
+                aug,
+                &cid.to_string(),
+            );
+        }
+        let out = result(
+            99,
+            json!({"style":"ap_burst","picked":[1041],"offer":[aug]}),
+        );
+        assert_eq!(out["cards"][0]["tier"], "避雷");
+    }
+}
+
+#[test]
+fn capped_tickle_monster_preserves_on_hit_effects_only() {
+    let out = result(157, json!({"picked":[3058],"speed":2.45,"style":"crit"}));
+    let b = &out["build"];
+    assert_eq!(b["capped"], true);
+    assert_eq!(b["path"], json!([3153, 3091, 3124, 3115]));
+    assert!(!ids(&b["boots"]).contains(&3006));
+    assert!(b["notes"].to_string().contains("僅取裝備命中效果"));
 }

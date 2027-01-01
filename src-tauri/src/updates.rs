@@ -165,11 +165,14 @@ mod tests {
         assert!(fresh(&cache, 100 + TTL - 1));
         assert!(!fresh(&cache, 100 + TTL));
         assert!(!fresh(&cache, 99));
+        let current = Version::parse(CURRENT).unwrap();
+        let next = format!("v{}.{}.{}", current.major, current.minor, current.patch + 1);
         for (tag, ok) in [
             ("v2.5.99", false),
             ("v2.6.0", false),
             ("2.6.0+build", false),
-            ("v2.10.0", true),
+            (CURRENT, false),
+            (next.as_str(), true),
             ("3.0.0-beta.2", false),
             ("v10.0.0", true),
         ] {

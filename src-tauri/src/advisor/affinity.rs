@@ -1,4 +1,4 @@
-use super::{key, styles::*};
+use super::{augments, key, styles::*};
 use crate::data::*;
 use StyleId::*;
 
@@ -18,7 +18,7 @@ pub(super) fn on_hit(k: &str) -> bool {
     matches!(
         k,
         "dualwield"
-            | "phantomweapon"
+            | "etherealweapon"
             | "bouncingbees"
             | "bees"
             | "doubletap"
@@ -29,12 +29,7 @@ pub(super) fn on_hit(k: &str) -> bool {
 pub(super) fn spell_crit(k: &str) -> bool {
     matches!(
         k,
-        "jeweledgauntlet"
-            | "criticalrhythm"
-            | "itscritical"
-            | "vulnerability"
-            | "soulsiphon"
-            | "tankitorleaveit"
+        "jeweledgauntlet" | "criticalrhythm" | "itscritical" | "soulsiphon" | "tankitorleaveit"
     )
 }
 pub(super) fn tank_anchor(k: &str) -> bool {
@@ -46,13 +41,15 @@ pub(super) fn tank_anchor(k: &str) -> bool {
 pub(super) fn aug_styles(a: &V) -> Vec<StyleId> {
     let mut styles = base_styles(a);
     let k = key(a);
-    if n(&a["mech"]["tags"]) & 1024 != 0
-        || n(&a["mech"]["build"]) & 2048 != 0
-        || burn_haste(&k)
-        || matches!(
-            k.as_str(),
-            "ultimaterevolution" | "adapt" | "jeweledgauntlet"
-        )
+    if !styles.contains(&UltHaste)
+        && k != "backtobasics"
+        && (n(&a["mech"]["tags"]) & 1024 != 0
+            || n(&a["mech"]["build"]) & 2048 != 0
+            || burn_haste(&k)
+            || matches!(
+                k.as_str(),
+                "ultimaterevolution" | "adapt" | "jeweledgauntlet"
+            ))
     {
         styles.push(UltHaste);
     }
@@ -63,6 +60,14 @@ fn base_styles(a: &V) -> Vec<StyleId> {
     let k = k.as_str();
     // Specific mechanics override broad KIWI masks (e.g. Goliath also has an AP amplifier).
     match k {
+        "etherealweapon" => return vec![Onhit, ApBurn, ApBurst, Bruiser, Tank, Crit, Lethality],
+        "vulnerability" => return vec![Crit, ApBurn, ApBurst, Tank, Bruiser],
+        "dualwield" | "doubletap" | "typhoon" => return vec![Onhit, Crit],
+        "ticklemonster" => return vec![Onhit],
+        "purist_caster" | "nomananoproblem" => return vec![ApBurn, ApBurst, Enchanter],
+        "circleofdeath" | "proteinshake" => return vec![Tank, Bruiser, Enchanter],
+        "giftofthedrowned" => return vec![Lethality, Crit],
+        "marksmage" => return vec![ApBurst, ApBurn, Onhit],
         "upgrade_ie" | "upgrade_collector" => return vec![Crit],
         "upgrade_zh" | "upgrade_stormsurge" | "quest_woogletswitchcap" => {
             return vec![ApBurst, ApBurn];
@@ -96,13 +101,19 @@ fn base_styles(a: &V) -> Vec<StyleId> {
         }
         _ => {}
     }
+    if let Some(class) = augments::classify(n(&a["id"])) {
+        return class.styles().to_vec();
+    }
     let build = n(&a["mech"]["build"]);
     let tags = n(&a["mech"]["tags"]);
     let dv = &a["mech"]["dv"];
     let has = |keys: &[&str]| keys.iter().any(|k| f(&dv[*k]) > 0.);
     let text = s(&a["text"]);
     let mut styles = Vec::with_capacity(4);
-    if build & 512 != 0 || has(&["CritChance", "BaseCritChance"]) || text.contains("暴擊率") {
+    if build & 512 != 0
+        || has(&["CritChance", "CrtiChance", "BaseCritChance"])
+        || text.contains("暴擊率")
+    {
         styles.push(Crit);
     }
     if build & 64 != 0
@@ -216,7 +227,8 @@ impl Resolution<'_> {
             "escapade" => s.id.physical(),
             _ if tank_anchor(k) => s.id == Tank,
             "jeweledgauntlet" => s.id.ap() && (magic(self.champ) || s.mainstream),
-            "dualwield" | "phantomweapon" | "bouncingbees" => s.id == Onhit,
+            "dualwield" | "bouncingbees" | "ticklemonster" => s.id == Onhit,
+            "bigshot" => s.id == Crit,
             _ => false,
         };
         if k == "adapt"

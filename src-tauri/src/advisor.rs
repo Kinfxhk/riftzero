@@ -3,6 +3,7 @@ use crate::data::*;
 use serde_json::json;
 use std::collections::HashSet;
 mod affinity;
+mod augments;
 mod enemy;
 mod health;
 pub(crate) mod offmeta;
@@ -26,18 +27,21 @@ fn key(a: &V) -> String {
         (1041, _) => "goliath".into(),
         (1095, "") => "jeweledgauntlet".into(),
         (1152, _) => "quest_steelyourheart".into(),
-        (_, "etherealweapon") => "phantomweapon".into(),
+        (_, "phantomweapon") => "etherealweapon".into(),
         (_, "stackosaurusrex") => "stacksaurus".into(),
         _ => k,
     }
 }
 fn uncaps(a: &V) -> bool {
-    matches!(key(a).as_str(), "getexcited" | "criticalrhythm")
+    matches!(
+        key(a).as_str(),
+        "getexcited" | "criticalrhythm" | "symphonyofwar"
+    ) || a["mech"]["dv"]["ASCap"].as_f64().is_some_and(|v| v > 2.5)
 }
 fn crit(a: &V, ap: f64) -> f64 {
     let dv = &a["mech"]["dv"];
     let (base, ratio) = match key(a).as_str() {
-        "doubletap" => return 0.,
+        "doubletap" | "jeweledbracelet" | "twinfire" => (0.25, 0.),
         "itscritical" => (0.5, 0.),
         "jeweledgauntlet" => (0.25, 0.00045),
         "zealot" => (0.25, 0.0005),
@@ -46,6 +50,7 @@ fn crit(a: &V, ap: f64) -> f64 {
     };
     dv["CritChance"]
         .as_f64()
+        .or(dv["CrtiChance"].as_f64())
         .or(dv["BaseCritChance"].as_f64())
         .unwrap_or(base)
         + ap * dv["CritAPRatio"]
@@ -54,6 +59,9 @@ fn crit(a: &V, ap: f64) -> f64 {
             .unwrap_or(ratio)
 }
 fn family(a: &V, b: &V) -> Option<&'static str> {
+    if augments::partnership(n(&a["id"]), n(&b["id"])).is_some() {
+        return None;
+    }
     // The explicit range partnership replaces the generic basic-attack bonus.
     if matches!(
         (n(&a["id"]), n(&b["id"])),
@@ -193,6 +201,7 @@ struct Context<'a> {
     estimated_crit: f64,
     limit: f64,
     as_capped: bool,
+    aug_haste: f64,
     styles: Vec<Playstyle>,
     active: Active,
     team: Vec<&'a V>,
@@ -275,6 +284,7 @@ impl<'a> Context<'a> {
         let live = f(&p["crit"]);
         let live = if live > 1.5 { live / 100. } else { live };
         let used = if fury { estimate } else { estimate.max(live) };
+        let aug_haste = picks.iter().map(|a| augments::haste(&key(a), ap)).sum();
         let as_capped = f(&p["speed"]) >= 2.4 && !picks.iter().any(|x| uncaps(x));
         Self {
             db,
@@ -289,6 +299,7 @@ impl<'a> Context<'a> {
             estimated_crit: estimate,
             limit,
             as_capped,
+            aug_haste,
             styles,
             active,
             team,
@@ -299,6 +310,9 @@ impl<'a> Context<'a> {
             speed: f(&p["speed"]),
             enemy: enemy::Analysis::read(db, p),
         }
+    }
+    fn has_any(&self, ids: &[u64]) -> bool {
+        self.picks.iter().any(|p| ids.contains(&n(&p["id"])))
     }
     fn score(&self, a: &V) -> V {
         let id = n(&a["id"]);
@@ -446,13 +460,36 @@ impl<'a> Context<'a> {
             notes.push("流派核心海克斯".into());
             synergy = true;
         }
-        if style == UltHaste && k == "backtobasics"
-            || route
-                .and_then(|s| s.definition)
-                .is_some_and(|b| b.anti_augments.contains(&k))
+        if let Some((penalty, warning)) = augments::conflict(self, id) {
+            score -= penalty;
+            conflict = Some(warning);
+        } else if route
+            .and_then(|s| s.definition)
+            .is_some_and(|b| b.anti_augments.contains(&k))
         {
             score -= 45.;
-            conflict = Some("禁用大招，與大招流衝突");
+            conflict = Some("與流派核心機制衝突");
+        }
+        let pair = self
+            .picks
+            .iter()
+            .filter_map(|p| augments::partnership(id, n(&p["id"])))
+            .max_by_key(|p| p.0);
+        if let Some((bonus, _, note)) = pair {
+            score += f64::from(bonus);
+            synergy = true;
+            notes.insert(0, note.into());
+        }
+        if let Some((points, note)) = augments::mechanic(self, id) {
+            score += points;
+            notes.insert(0, note.into());
+        }
+        if let Some((penalty, note)) = augments::haste_penalty(self, &k) {
+            score -= penalty;
+            notes.insert(0, note.into());
+        }
+        if matches!(id, 1053 | 1389) {
+            score = score.max(70.);
         }
         if k == "adapt" {
             notes.push("物攻→魔攻（AD轉AP · 搭魔劍／精進）".into());
@@ -535,7 +572,7 @@ impl<'a> Context<'a> {
         }
         let tier = if conflict.is_some() {
             "避雷"
-        } else if sword_combo || trio.is_some() {
+        } else if sword_combo || trio.is_some() || pair.is_some_and(|p| p.1) {
             "EXODIA"
         } else if score >= 80. {
             "S+"
@@ -578,6 +615,7 @@ impl<'a> Context<'a> {
         // Clone only the compact inputs. No recursive offer evaluations or database copies.
         let mut sim = self.clone();
         sim.picks.push(card);
+        sim.aug_haste += augments::haste(&key(card), self.ap);
         sim.used = self
             .used
             .max(self.estimated_crit + crit(card, self.ap) * self.mult);
@@ -885,7 +923,14 @@ mod tests {
     }
     #[test]
     fn crit_math() {
-        for (id, c) in [(2010, 0.), (1047, 0.5), (1048, 0.34), (2009, 0.35)] {
+        for (id, c) in [
+            (2010, 0.25),
+            (3123, 0.25),
+            (1415, 0.25),
+            (1047, 0.5),
+            (1048, 0.34),
+            (2009, 0.35),
+        ] {
             assert!((crit(&crate::snapshot()["db"]["aug"][id.to_string()], 200.) - c).abs() < 1e-6)
         }
     }
@@ -958,7 +1003,7 @@ mod tests {
         assert_eq!(open["activeStyle"]["id"], "ult_haste");
         assert_eq!(open["activeStyle"]["offmeta"], false);
         assert_eq!(open["cards"][0]["tier"], "避雷");
-        assert_eq!(open["cards"][0]["conflict"], "禁用大招，與大招流衝突");
+        assert_eq!(open["cards"][0]["conflict"], "禁用大絕衝突");
         for id in ["crit", "onhit"] {
             assert!(f(&style(&open, id)["share"]) > 0.)
         }

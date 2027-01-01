@@ -9,11 +9,16 @@
 [![Modes](https://img.shields.io/badge/Modes-ARAM%20450%20%7C%20Mayhem%202400-1e282d?style=flat-square)](#核心特色)
 [![Stack](https://img.shields.io/badge/Stack-Tauri%202%20%C2%B7%20Rust%20%C2%B7%20React%2019-785a28?style=flat-square)](#從原始碼建置)
 
-**RiftZero v2.9.0** 提供 Windows x64 安裝版與免安裝版。已公開版本請見 [GitHub Releases](https://github.com/Kinfxhk/riftzero/releases)。
+**RiftZero v2.10.0** 提供 Windows x64 安裝版與免安裝版。已公開版本請見 [GitHub Releases](https://github.com/Kinfxhk/riftzero/releases)。
 
 ---
 
 ## 核心特色
+
+### 海克斯選卡與購裝（v2.10.0）
+- 244 張卡按機制分類，選卡預覽與 81 套自訂流派共用出裝規則。戰爭交響曲解除攻速上限，雙重命中、寶石手鍊和雙響炮各計入 25% 暴擊。
+- 輸出流派已有約 60 技能加速時，優先考慮直傷與穿透。加速按已選海克斯估算，控制與治護英雄等另計。選到一片歌手則優先堆加速，每 10 點提高指定技能 7.5% 傷害。
+- 幻影武器依流派選擇命中裝，見縫插針可配合法術灼燒及坦克獻祭。基本功夫排除大絕裝，溺者贈禮及玻璃大砲排除心之鋼與好戰者。
 
 ### 1. 三層遊戲內商店自動切換 ＆ 符文／技能同步
 - **選角即同步自訂裝備**：選角或換角後自動透過 LCU 寫入專屬 `[RiftZero]` 裝備配置（安全合併，絕不覆蓋個人既有裝備集；遇 HTTP 413 自動降級備援並回讀核實）。
@@ -100,10 +105,10 @@
 - **遊戲視窗設定**：請在《英雄聯盟》局內設定 → 影像 → 視窗模式選用 **「無邊框視窗 (Borderless)」**（獨佔全螢幕無法顯示置頂透明浮窗及擷取畫面）
 
 ### 方式 A：安裝版（推薦）
-1. 在 v2.9.0 交付檔案中找到 **`RiftZero_2.9.0_x64-setup.exe`**。
+1. 在 v2.10.0 交付檔案中找到 **`RiftZero_2.10.0_x64-setup.exe`**。
 2. （建議）使用隨附的 `SHA256SUMS.txt`，於 PowerShell 核對雜湊值：
    ```powershell
-   Get-FileHash .\RiftZero_2.9.0_x64-setup.exe -Algorithm SHA256
+   Get-FileHash .\RiftZero_2.10.0_x64-setup.exe -Algorithm SHA256
    ```
 3. 執行安裝程式即可自動建立桌面與開始功能表捷徑（安裝於目前使用者目錄 `%LOCALAPPDATA%\RiftZero`，無需系統管理員權限）。
 
@@ -111,7 +116,7 @@
 > 目前發佈檔尚未購買商業程式碼簽署憑證。若 Windows Defender SmartScreen 顯示「Windows 已保護您的電腦」，確認檔案來自本倉庫 Releases 且 SHA-256 吻合後，點選 **「其他資訊」 → 「仍要執行」** 即可繼續安裝。
 
 ### 方式 B：可攜免安裝版（Portable ZIP）
-1. 在 v2.9.0 交付檔案中找到 **`RiftZero-v2.9.0-Windows-x64.zip`**。
+1. 在 v2.10.0 交付檔案中找到 **`RiftZero-v2.10.0-Windows-x64.zip`**。
 2. 解壓縮至任意資料夾，直接執行 `riftzero.exe`。
 
 ### 前置設定（首次使用只需做一次）

@@ -655,7 +655,10 @@ export function Cards({
                       t?.includes("溢出") ||
                       t?.includes("不合") ||
                       t?.includes("風險極高") ||
-                      t?.includes("偏向娛樂")
+                      t?.includes("偏向娛樂") ||
+                      /遞減|效益偏低|沒收|遠程減半|全場高風險|缺單招爆發/.test(
+                        t ?? "",
+                      )
                         ? "bad"
                         : "accent"
                     }

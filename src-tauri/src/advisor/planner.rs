@@ -13,6 +13,12 @@ enum SlotRole {
     Flexible,
 }
 use SlotRole::*;
+const ON_HIT_ONLY: &[u64] = &[3153, 3091, 3124, 3115];
+fn damage_over_haste(c: &Context) -> bool {
+    c.aug_haste >= 60.
+        && !c.has_any(&[3060])
+        && matches!(c.active.id, ApBurst | ApBurn | Crit | Lethality)
+}
 const ADC: &[u64] = &[3032, 6676, 3153, 6672, 3087, 3508];
 const FIGHTER: &[u64] = &[3078, 6692, 6610, 6631, 3074, 3748, 3071, 4633, 3084];
 fn timing(id: u64) -> SlotRole {
@@ -96,7 +102,7 @@ impl Queue {
                     }
                 }
                 "upgrade_collector" => (1, vec![6676], "升級蒐集者 · 優先累積金幣"),
-                "quest_steelyourheart" => (
+                "quest_steelyourheart" if !c.has_any(&[3063, 1325]) => (
                     1,
                     vec![3084],
                     if completed >= 3 || c.picks.len() >= 4 {
@@ -239,6 +245,186 @@ impl Queue {
             );
         }
     }
+    fn conversions(&mut self, c: &Context, style: StyleId, boots: &mut Vec<u64>) {
+        let cid = n(&c.champ["id"]);
+        let picked = |id| c.has_any(&[id]);
+        let caster = style.ap() || style == Enchanter;
+        let hybrid = style == Onhit
+            && (magic(c.champ) || matches!(cid, 10 | 17 | 29 | 55 | 110 | 145 | 268 | 887));
+        let mut prefer = |boot| {
+            boots.retain(|i| *i != boot);
+            boots.insert(0, boot);
+        };
+        if picked(3060) {
+            prefer(3158);
+            if caster {
+                // Keep one Chapter in the opening core. A second high-haste
+                // Chapter is worthwhile later only for the damage conversion.
+                let opener = if c.active.id == UltHaste && !picked(1004) {
+                    3118
+                } else {
+                    2503
+                };
+                self.schedule(1, 2, &[opener, 4628]);
+                if c.champ["mana"] != "魔力" {
+                    self.schedule(1, 2, &[4628]);
+                }
+                self.schedule(4, 2, &[if opener == 3118 { 2503 } else { 3118 }]);
+                self.schedule(3, 2, &[3100]);
+            } else {
+                self.schedule(1, 2, &[3161, 3071, 6696]);
+            }
+            self.notes
+                .insert(0, "一片歌手 · 每10加速+7.5%傷，極致堆技能加速".into());
+        } else if damage_over_haste(c) {
+            prefer(if style.ap() {
+                3020
+            } else if c.as_capped {
+                3008
+            } else {
+                3006
+            });
+            if style.ap() {
+                self.schedule(2, 2, &[4645, 3089]);
+            } else {
+                if style == Lethality {
+                    self.schedule(1, 3, &[6676]);
+                }
+                self.schedule(2, 2, &[3031]);
+            }
+            self.notes
+                .insert(0, "海克斯已提供高技能加速 · 裝備改堆直傷與穿透".into());
+        }
+        if picked(3058) {
+            self.schedule(1, 1, ON_HIT_ONLY);
+            self.notes
+                .push("搔癢怪獸 · 每點額外物攻轉 1.75% 攻速，改堆命中效果".into());
+        }
+        if picked(3018) {
+            if !picked(3060) {
+                prefer(3006);
+            }
+            self.schedule(1, 2, &[3032, 3031, 6676, 3094]);
+            self.schedule(1, 3, &[6676]);
+            self.notes
+                .push("狂暴一擊 · 75% 攻速轉暴傷，每 1% 攻速換 0.67% 暴傷".into());
+        }
+        if picked(1079) && matches!(style, Crit | Onhit | Bruiser) {
+            self.schedule(
+                1,
+                3,
+                if style == Crit {
+                    &[3032, 3153, 3124]
+                } else {
+                    &[3153, 3124, 3032]
+                },
+            );
+            self.notes.push("戰爭交響曲 · 攻速上限提高至 10".into());
+        }
+        if picked(2018) && (caster || hybrid) {
+            self.schedule(2, 2, &[3115]);
+            self.notes.push("純粹法師 · 攻速全轉技能加速".into());
+        }
+        if picked(3016) || picked(1058) {
+            if style == Crit && matches!(cid, 157 | 777) && picked(1058) {
+                self.schedule(1, 2, &[3153, 123430, 3031, 3124]);
+            } else {
+                self.schedule(1, 2, &[3124, 3153, 3091]);
+                if picked(1058) {
+                    self.schedule(2, 2, &[3115]);
+                }
+            }
+            if picked(3016) && picked(1134) {
+                self.notes
+                    .push("拔劍近戰化 · 三度傷害由 3% 翻倍至 6% 最大生命真傷".into());
+            }
+        }
+        if c.has_any(&[1225, 1087, 2010])
+            && (matches!(style, Onhit | Crit) || matches!(cid, 19 | 240 | 233 | 200 | 23 | 2))
+        {
+            self.schedule(1, 2, &[3153, 3124, 6672]);
+        }
+        if picked(1081) {
+            self.notes
+                .push("輕舞飛揚 · 普攻疊跑速，跑速再轉攻速".into());
+        }
+        if picked(1029) {
+            let items = if style == Tank {
+                [3084, 3748]
+            } else if caster || hybrid {
+                [3115, 3100]
+            } else {
+                [3153, 3078]
+            };
+            self.schedule(1, 2, &items);
+            self.notes
+                .push("幻影武器 · 技能觸發命中效果，每個目標冷卻 1 秒".into());
+        }
+        if picked(1129) && (caster || hybrid) {
+            self.schedule(1, 2, &[3115, 3100, 3089]);
+        }
+        if picked(1054) && !matches!(style, Tank | Enchanter) {
+            self.schedule(1, 2, &[3115, 3124, 3146, 3089]);
+        }
+        if picked(3059) {
+            self.schedule(
+                1,
+                2,
+                &[3003, if style == ApBurn { 2503 } else { 6655 }, 6657, 3089],
+            );
+            self.notes
+                .push("沒有魔力也沒問題 · 每 10 道具魔力轉 1 AP，再提高 15% 總魔攻".into());
+        }
+        if picked(3063) && (style == Lethality || role(c.champ, "assassin")) {
+            self.notes.push("額外生命轉物理致命 · 可搭夜色緣界".into());
+        }
+        if picked(3051) && c.champ["mana"] == "魔力" {
+            let tear = match style {
+                Tank | Bruiser => 3119,
+                Crit | Onhit | Lethality => 3004,
+                _ => 3003,
+            };
+            self.schedule(1, 2, &[tear, 3110]);
+        }
+        if picked(1015) {
+            match style {
+                Tank | Bruiser => self.schedule(1, 2, &[3083, 3065, 2502]),
+                Enchanter => self.schedule(1, 2, &[6617, 6621]),
+                _ => {}
+            }
+        }
+        if picked(1324) {
+            self.schedule(1, 2, &[6665, 3110, 3065, 3190]);
+        }
+        if picked(1092) {
+            match style {
+                ApBurn | ApBurst => self.schedule(1, 2, &[2503, 4645, 6653]),
+                Tank | Bruiser => self.schedule(1, 2, &[3068, 6664]),
+                _ => {}
+            }
+        }
+        if picked(2127) {
+            self.notes.push("大師鑄造 · +45% 道具與海克斯傷害".into());
+        }
+        if picked(3123) {
+            if style.ap() {
+                self.schedule(2, 2, &[4645, 3089]);
+                self.schedule(4, 3, &[3031]);
+            }
+            if style == Crit {
+                self.schedule(2, 2, &[3031]);
+            }
+            self.notes
+                .push("寶石手鍊 · 大絕可暴擊，黯影之炎與無盡放大爆發".into());
+        }
+        if picked(1332) {
+            self.schedule(1, 2, &[4633, 3003, 3065]);
+        }
+        if c.has_any(&[1084, 1028]) {
+            self.notes
+                .push("海克斯已含百分比穿透／削防 · 可延後穿透裝".into());
+        }
+    }
     fn synergies(&mut self, c: &Context, style: StyleId, base: &[u64]) {
         let keys = c.picks.iter().map(|a| key(a)).collect::<Vec<_>>();
         let has = |v: &str| keys.iter().any(|k| k == v);
@@ -336,14 +522,14 @@ impl Queue {
         if style == Onhit && keys.iter().any(|k| on_hit(k)) {
             self.schedule(1, 3, &[3153, 3124, 3091]);
         }
-        if style == ApBurn && keys.iter().any(|k| burn_haste(k)) {
+        if style == ApBurn && !has("onehitwonder") && keys.iter().any(|k| burn_haste(k)) {
             if mana {
                 self.schedule(1, 3, &[2503])
             }
-            self.schedule(2, 3, &[6653]);
+            self.schedule(2, 2, &[6653]);
         }
         if has("backtobasics") {
-            if mana && base.contains(&3118) {
+            if mana && base.contains(&3118) && !has("onehitwonder") {
                 self.schedule(1, 2, &[6655])
             }
             self.notes.push("基本功夫 · 移除大招裝備".into());
@@ -452,6 +638,15 @@ pub(super) fn build_plan(c: &Context) -> V {
             }
         }
     }
+    // A full stat conversion can leave the observed pool without a legal
+    // opener. Append compatible purchases behind the champion's own items.
+    if c.active.conversion {
+        if style.ap() {
+            base.extend([3100, 4645, 3089]);
+        } else {
+            base.extend([6676, 3031, 3153]);
+        }
+    }
     let mana = c.champ["mana"] == "魔力";
     let mage = mana && style.ap() && role(c.champ, "mage");
     if mage && !base.iter().any(|i| timing(*i) == OpenerMana) {
@@ -480,8 +675,13 @@ pub(super) fn build_plan(c: &Context) -> V {
         }
     }
     let completed = c.owned.iter().filter(|i| complete(c.db, **i)).count();
-    q.upgrades(c, style, &base, completed);
-    q.counters(c, style, &mut boots);
+    // Pure on-hit conversion removes the AD value of upgrades and counters.
+    // Suppress their callouts along with the incompatible purchases.
+    let on_hit_only = c.has_any(&[3058]);
+    if !on_hit_only {
+        q.upgrades(c, style, &base, completed);
+        q.counters(c, style, &mut boots);
+    }
     if c.enemy.fragile()
         && !c.enemy.healing()
         && let Some(id) = base.iter().find(|i| matches!(i, 3036 | 3135 | 6694 | 3137))
@@ -489,16 +689,24 @@ pub(super) fn build_plan(c: &Context) -> V {
         q.schedule(4, 1, &[*id]);
     }
     q.synergies(c, style, &base);
+    q.conversions(c, style, &mut boots);
     let has = |k: &str| c.picks.iter().any(|a| key(a) == k);
     let sword = has("drawyoursword");
     let stack_mana = has("overflow") || has("mindtomatter");
     let no_ult = has("backtobasics");
+    let one_hit_wonder = has("onehitwonder");
+    let no_hp = c.has_any(&[3063, 1325]);
+    let mana_ap = c.has_any(&[3059]);
     let legal = |id| {
         id != 3041
             && !(sword && id == 3085)
             && health::legal(c.db, id)
-            && !(no_ult && matches!(id, 3118 | 6696))
-            && (mana || !matches!(id, 3004 | 3003 | 3119 | 3110 | 6657 | 6655 | 2503 | 3118))
+            && !(no_ult && matches!(id, 3118 | 6696 | 3073))
+            && !(no_hp && matches!(id, 3084 | 3083))
+            && (!on_hit_only || !complete(c.db, id) || ON_HIT_ONLY.contains(&id))
+            && (mana
+                || mana_ap && matches!(id, 3003 | 6657 | 6655 | 2503 | 3118)
+                || !matches!(id, 3004 | 3003 | 3119 | 3110 | 6657 | 6655 | 2503 | 3118))
             && !(id == 3036 && c.enemy.healing())
     };
     let mut candidates = Vec::new();
@@ -508,7 +716,11 @@ pub(super) fn build_plan(c: &Context) -> V {
         }
     }
     if c.as_capped {
-        q.notes.push("攻速接近 2.5 上限".into());
+        q.notes.push(if on_hit_only {
+            "攻速接近 2.5 上限 · 僅取裝備命中效果".into()
+        } else {
+            "攻速接近 2.5 上限".into()
+        });
         boots.retain(|i| !attack_speed(&c.db["item"][i.to_string()]));
     }
     if n(&c.champ["id"]) == 69 {
@@ -568,9 +780,14 @@ pub(super) fn build_plan(c: &Context) -> V {
                 return false;
             }
             if taken.contains(&id)
-                || c.as_capped && attack_speed(row)
+                // Tickle Monster is buying these four items for their on-hit
+                // effects. The AS cap would otherwise remove its entire path.
+                || c.as_capped && !on_hit_only && attack_speed(row)
                 || item_crit(c.db, id) * c.mult > budget + 0.001
-                || !stack_mana && chapter(id) && taken.iter().any(|i| chapter(*i))
+                || !stack_mana
+                    && chapter(id)
+                    && !(one_hit_wonder && slot >= 4 && matches!(id, 2503 | 3118))
+                    && taken.iter().any(|i| chapter(*i))
                 || matches!(id, 3036 | 3033 | 6694)
                     && taken.iter().any(|i| matches!(i, 3036 | 3033 | 6694))
                 || matches!(id, 3135 | 3137) && taken.iter().any(|i| matches!(i, 3135 | 3137))
@@ -585,8 +802,8 @@ pub(super) fn build_plan(c: &Context) -> V {
                     used >= 0.5
                         || slot >= 2 && crit_ready
                         || style.ap()
-                            && has("jeweledgauntlet")
-                            && (has("adapt") && slot >= 2 || slot >= 4)
+                            && (has("jeweledgauntlet") && has("adapt") && slot >= 2
+                                || c.has_any(&[1048, 3123]) && slot >= 4)
                 }
                 PercentPen => {
                     slot >= if c.enemy.fragile() && !(id == 3033 && c.enemy.healing()) {
@@ -686,6 +903,19 @@ fn decisions(c: &Context, style: StyleId, path: &[u64]) -> Vec<Decision> {
             cards.push(Decision { kind, title, rule });
         }
     };
+    if has_aug("onehitwonder") {
+        add(
+            "breakpoint",
+            "一片歌手 · 加速轉乘算增傷",
+            "指定技能不再縮短冷卻，每 10 點技能加速改為提高 7.5% 傷害。優先加速鞋與高加速裝。",
+        );
+    } else if damage_over_haste(c) {
+        add(
+            "breakpoint",
+            "加速邊際效益",
+            "已有 60 加速時，再加 20 點最多提高 12.5% 施放頻率。受施法時間與資源限制，優先直傷、穿透或暴擊乘算增傷。",
+        );
+    }
     if style.ap() && has_aug("adapt") && has_aug("jeweledgauntlet") {
         add(
             "breakpoint",
