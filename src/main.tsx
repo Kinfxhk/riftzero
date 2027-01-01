@@ -42,7 +42,7 @@ function Desktop() {
             <b className="display">
               RIFT<span>ZERO</span>
             </b>
-            <sup>V2.3</sup>
+            <sup>V2.4</sup>
           </div>
           <nav>
             {navigation.map(([key, label, Glyph]) => (

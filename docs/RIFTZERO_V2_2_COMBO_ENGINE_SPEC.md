@@ -153,4 +153,4 @@ Add `scripts/verify-combos.mjs` and `"verify:combos": "node scripts/verify-combo
    - `pnpm build`
    - `(cd src-tauri && cargo test && cargo clippy --all-targets -- -D warnings)`
    - Clean Windows x64 cross-compile + NSIS + Portable ZIP (`dist-windows/RiftZero_2.2.0_x64-setup.exe`, `dist-windows/RiftZero-v2.2.0-Windows-x64.zip`, `dist-windows/riftzero.exe`, `dist-windows/SHA256SUMS.txt`)!
-5. Keep zero local absolute paths in `FILES.txt` or docs (since `Kinfxhk/riftzero` is now a PUBLIC repo!).
+5. Keep zero local absolute paths in `FILES.txt` or docs.

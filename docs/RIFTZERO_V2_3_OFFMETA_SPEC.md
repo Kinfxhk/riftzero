@@ -86,7 +86,7 @@ Create `scripts/verify-offmeta.mjs` (modeled after `scripts/verify-combos.mjs`) 
    - Every `runes` object must have valid `primaryStyleId`, `subStyleId` (`!= primaryStyleId`), and 9 `selectedPerkIds`: `[keystone (primary slot 0), primary slot 1, primary slot 2, primary slot 3, secondary minor A, secondary minor B (distinct slots in subStyleId!), shard1 (5008|5005|5007), shard2 (5008|5010|5001), shard3 (5001|5011|5013)]`.
    - Every `keyAugments` / `antiAugments` key must match a real normalized augment key present in `snapshot.json` `db["aug"]` (with a clear check so zero typos sneak in!).
    - Every `(champId, style)` pair must be unique in `offmeta.json`.
-2. Fetch live Riot Wiki `https://wiki.leagueoflegends.com/en-us/Template:Data_<page>?action=raw` for EVERY `wikiChecks` entry across all entries in `offmeta.json` (using `User-Agent: RiftZero-OffMetaCheck/2.3 (+https://github.com/Kinfxhk/riftzero)` with polite concurrency & retries) and assert EVERY declared scaling ratio / mechanic pattern matches the live Wiki text! If ANY ratio in our `scalingNote` differs from the live Wiki (e.g. a recent patch changed AP% scaling), **FIX the ratio in `offmeta.json` to match the live Wiki truth**!
+2. Fetch live Riot Wiki `https://wiki.leagueoflegends.com/en-us/Template:Data_<page>?action=raw` for EVERY `wikiChecks` entry across all entries in `offmeta.json` (using `User-Agent: RiftZero-OffMetaCheck/2.3` with polite concurrency & retries) and assert EVERY declared scaling ratio / mechanic pattern matches the live Wiki text! If ANY ratio in our `scalingNote` differs from the live Wiki (e.g. a recent patch changed AP% scaling), **FIX the ratio in `offmeta.json` to match the live Wiki truth**!
 
 ---
 

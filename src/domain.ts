@@ -262,6 +262,10 @@ export type Config = {
   auto_accept: boolean;
   watch: boolean;
   shop_hud: boolean;
+  overlay_mode: "smart" | "dead_only" | "pill" | "expanded";
+  overlay_anchor: "top_left" | "top_right" | "mid_left";
+  overlay_scale: 0.85 | 1 | 1.15;
+  overlay_opacity: 0.75 | 0.88 | 1;
   tray: boolean;
   light: boolean;
   scan_key: string;
@@ -269,6 +273,16 @@ export type Config = {
   guide_key: string;
   interact_key: string;
 };
+export function shopState(
+  mode: Config["overlay_mode"],
+  game: Pick<Frame, "dead" | "time">,
+  pinned = false,
+): "pill" | "expanded" | "hidden" {
+  if (mode === "pill" || mode === "expanded") return mode;
+  if (pinned || game.dead || (game.time ?? 0) < 45) return "expanded";
+  return mode === "dead_only" ? "hidden" : "pill";
+}
+
 export type Receipt = {
   id: number;
   error?: string;

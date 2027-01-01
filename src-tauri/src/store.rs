@@ -22,6 +22,10 @@ pub struct Config {
     pub auto_accept: bool,
     pub watch: bool,
     pub shop_hud: bool,
+    pub overlay_mode: String,
+    pub overlay_anchor: String,
+    pub overlay_scale: f64,
+    pub overlay_opacity: f64,
     pub tray: bool,
     pub light: bool,
     pub scan_key: String,
@@ -41,6 +45,10 @@ impl Default for Config {
             auto_accept: false,
             watch: true,
             shop_hud: true,
+            overlay_mode: "smart".into(),
+            overlay_anchor: "top_left".into(),
+            overlay_scale: 1.,
+            overlay_opacity: 0.88,
             tray: true,
             light: false,
             scan_key: "F8".into(),
@@ -93,7 +101,11 @@ impl Cache {
         Ok(Self {
             dir,
             http: reqwest::Client::builder()
-                .user_agent("RiftZero/2.1 (ARAM desktop)")
+                .user_agent(concat!(
+                    "RiftZero/",
+                    env!("CARGO_PKG_VERSION"),
+                    " (ARAM desktop)"
+                ))
                 .connect_timeout(Duration::from_secs(4))
                 .timeout(Duration::from_secs(18))
                 .build()?,
@@ -162,6 +174,17 @@ impl Cache {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn legacy_overlay_defaults() {
+        let c: Config =
+            serde_json::from_str(r#"{"flash":"D","shop_hud":false,"hud_key":"Alt+M"}"#).unwrap();
+        assert!(!c.shop_hud);
+        assert_eq!(c.hud_key, "Alt+M");
+        assert_eq!(c.overlay_mode, "smart");
+        assert_eq!(c.overlay_anchor, "top_left");
+        assert_eq!(c.overlay_scale, 1.);
+        assert_eq!(c.overlay_opacity, 0.88);
+    }
     #[test]
     fn corrupt_backup_and_defaults() {
         let d = tempfile::tempdir().unwrap();

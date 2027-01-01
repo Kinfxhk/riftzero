@@ -315,6 +315,31 @@ fn main() {
                     let _ = platform::protect(&w);
                 }
             }
+            if let Some(win) = app.get_webview_window("main") {
+                if let Some(monitor) = win.current_monitor()?.or(win.primary_monitor()?) {
+                    let dpi = monitor.scale_factor();
+                    let area = monitor.work_area();
+                    let work = area.size.to_logical::<f64>(dpi);
+                    let (w, h) = fit_main_window(work.width, work.height);
+                    // set_size controls the client, work_area includes the window frame.
+                    let outer = win.outer_size()?;
+                    let inner = win.inner_size()?;
+                    let border_w = outer.width.saturating_sub(inner.width) as f64 / dpi;
+                    let border_h = outer.height.saturating_sub(inner.height) as f64 / dpi;
+                    let w = w.min(work.width - border_w);
+                    let h = h.min(work.height - border_h);
+                    if w < 880. || h < 580. {
+                        win.set_min_size(Some(tauri::LogicalSize::new(w.min(880.), h.min(580.))))?;
+                    }
+                    win.set_size(tauri::LogicalSize::new(w, h))?;
+                    let size = win.outer_size()?;
+                    win.set_position(tauri::PhysicalPosition::new(
+                        area.position.x + (area.size.width.saturating_sub(size.width) / 2) as i32,
+                        area.position.y + (area.size.height.saturating_sub(size.height) / 2) as i32,
+                    ))?;
+                }
+                win.show()?;
+            }
             let menu = MenuBuilder::new(&app)
                 .text("open", "開啟 RiftZero")
                 .text("exit", "結束")

@@ -1,45 +1,66 @@
-RiftZero 2.3.0　｜　交付與驗證清單
+RiftZero 2.4.0　｜　交付與驗證清單
 riftzero-v2
 
 2027-01-01　macOS Apple Silicon → Windows x86_64-pc-windows-msvc
-黑科技總覽涵蓋 71 位英雄、81 套配置、7 個分類。兩個模式均可切換流派。
-pnpm verify:offmeta 通過 DDragon 16.24.1 英雄、地圖 12 裝備、起手預算、九個符文與快照海克斯代碼核對。
-League Wiki 81/81 份技能模板、93 項數值及機制比對通過，差異 0 項。
-pnpm verify:combos 即時核對 League Wiki 122/122 份技能模板，差異 0 項。
+智慧浮窗開局 45 秒內與死亡時展開，之後存活時精簡。支援 Alt+B、四種模式、三個位置、大小與不透明度設定。
+保留單中 450 與海克斯 2400 的流派、出裝、符文同步與連招分析。
 pnpm typecheck、pnpm build、cargo fmt --check、cargo clippy --all-targets -- -D warnings 通過。
-pnpm test -- --run 通過 35 項，含 450 流派、裝備與符文切換、分類篩選及指定流派。
-cargo test 通過 79 項，含所有流派在兩種模式下的選擇、混合裝備、選卡衝突及商店同步。
-離線快照 16.24.6 涵蓋 173 位英雄、244 張 KIWI 卡、16 份英雄詳情，每份含 25 筆裝備選用資料。
+pnpm test -- --run 通過 44 項，cargo test 通過 83 項，包含舊設定載入與工作區尺寸。
+node scripts/verify-offmeta.mjs 通過 DDragon 16.24.1 裝備與符文核對，涵蓋 71 位英雄及 81 套配置。
+League Wiki 81/81 份技能模板、93 項數值及機制比對通過，差異 0 項。
+node scripts/verify-combos.mjs 即時核對 League Wiki 122/122 份技能模板，差異 0 項。
+離線快照 16.24.6 涵蓋 173 位英雄、244 張 KIWI 卡、16 份英雄詳情。
 
-使用 cargo-xwin 交叉編譯並重映射編譯路徑。獨立主程式與 NSIS 內置主程式皆為 PE32+ GUI x86-64。
-NSIS 使用標準 PE32 Nullsoft 啟動器。解開比對後，只有 Tauri 安裝方式標記 UNK / NSS 不同。
-ZIP 通過完整性測試，主程式與獨立版相同，說明為 UTF-8 及 CRLF。
-建置警告涉及缺少 CRT 偵錯符號、跨平台支援、未簽署及 NSIS 輸出字元集選項。
-發佈檔案未簽署，已核對 dist-windows/SHA256SUMS.txt。Windows 實機與 League Client 連線尚未測試。
+版面驗證
+Rust 測試使用 12 組解析度及 DPI、三種縮放，檢查 36 組選卡範圍及 216 組商店範圍。精簡列面積均低於畫面 1%。
+下表採預設大小、左上位置，座標以遊戲左上角為原點。除 CSS 尺寸外均為實體像素，uiScale 取四位小數。
+畫面與 DPI       選卡 xy 選卡尺寸   選卡 CSS        uiScale 商店 xy 精簡尺寸 uiScale 展開尺寸 uiScale
+1280x720@1       222,9   835x115   835.00x115.00   0.7200  11,76  184x40   0.7931  248x178  0.7848
+1280x720@1.25    222,9   835x115   668.00x92.00    0.7200  11,76  184x40   0.6345  248x178  0.6278
+1920x1080@1      333,18  1253x166  1253.00x166.00  1.0000  16,114 232x48   1.0000  316x224  1.0000
+1920x1080@1.25   333,18  1253x166  1002.40x132.80  0.8000  16,114 232x48   0.8000  316x224  0.8000
+1920x1080@1.5    333,18  1253x166  835.33x110.67   0.7200  16,114 232x48   0.6667  316x224  0.6667
+2560x1440@1      445,24  1670x222  1670.00x222.00  1.3373  21,152 309x64   1.3319  421x299  1.3323
+2560x1440@1.25   445,24  1670x222  1336.00x177.60  1.0699  21,152 309x64   1.0655  421x299  1.0658
+2560x1440@1.5    445,24  1670x222  1113.33x148.00  0.8916  21,152 309x64   0.8879  421x299  0.8882
+3840x2160@1      667,35  2506x333  2506.00x333.00  2.0060  31,227 464x96   2.0000  632x448  2.0000
+3840x2160@1.5    667,35  2506x333  1670.67x222.00  1.3373  31,227 464x96   1.3333  632x448  1.3333
+3840x2160@2      667,35  2506x333  1253.00x166.50  1.0030  31,227 464x96   1.0000  632x448  1.0000
+3440x1440@1      885,24  1670x222  1670.00x222.00  1.3373  28,152 309x64   1.3319  421x299  1.3323
+主視窗工作區與目標尺寸（邏輯像素，啟動時另計實際視窗邊框）
+1280×680 → 1220×656　1920×1040 → 1280×820　2560×1400 → 1520×960　3840×2120 → 1760×1080
+本機 Chromium 使用模擬資料與對應 CSS 尺寸檢查 252 組浮窗畫面，未測得溢出或文字截斷。另以模擬事件測試死亡、復活、快捷鍵與設定切換。
+
+使用 cargo-xwin 交叉編譯並重映射編譯路徑。主程式與 NSIS 內置主程式皆為 PE32+ GUI x86-64。
+NSIS 使用 PE32 Nullsoft 啟動器。7-Zip 解出 9 個檔案，主程式逐位元組比對僅 Tauri 安裝方式標記 UNK / NSS 不同。
+ZIP 通過完整性測試，主程式與獨立版相同，說明為 UTF-8 及 CRLF。未檢出本機建置路徑或常見密鑰格式。
+交叉建置警告涉及 CRT 偵錯符號、跨平台支援、未簽署及 NSIS 輸出字元集選項。
+檔案未簽署，已核對 dist-windows/SHA256SUMS.txt。未在 Windows 實機安裝或連接遊戲測試。
 LCU 測試使用模擬回應，OCR 單元測試使用字框。未取得 Riot 認證。
 
 SHA-256
-7e1ec19a2b362d76863279bdda1eaa1893900a18b469071dc8f8b60e41e0669d  RiftZero_2.3.0_x64-setup.exe
-29e665090a731de9b629f5fe4a00f07bacebcb6f0aa0b9a0fc5fbe149be0d7c4  RiftZero-v2.3.0-Windows-x64.zip
-16eb1c147da9276ed37b06a1a92a5dff307a461f4b0bba4136154b21e7f76c19  riftzero.exe
+38c7bd371c2b96ed7459e8ba17434eb9c21fc3d9c90beabedcb1acd8390ce81b  RiftZero_2.4.0_x64-setup.exe
+5f5855cb9f6ac81099ccb8215c7882e5f49c1516b919e46bd3cf099002b146ee  RiftZero-v2.4.0-Windows-x64.zip
+ef9229bdad6f07c3a4575ff1b9891e16860a3b4532a243724703867218925158  riftzero.exe
 
 原始建置輸出（位元組及相對路徑）
-  19,275,264  src-tauri/target/x86_64-pc-windows-msvc/release/riftzero.exe
-   7,670,276  src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/RiftZero_2.3.0_x64-setup.exe
+  19,286,528  src-tauri/target/x86_64-pc-windows-msvc/release/riftzero.exe
+   7,681,553  src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/RiftZero_2.4.0_x64-setup.exe
 
-本版交付檔案（含本清單共 375 個）
+本版交付檔案（含本清單共 376 個）
 不列出其他版本、可重建的前端輸出、依賴、Rust 編譯快取及 Tauri 自動產生的結構描述。
           82  .gitignore
               FILES.txt
-      10,771  README.md
-       4,322  README_WINDOWS.txt
-   9,084,238  dist-windows/RiftZero-v2.3.0-Windows-x64.zip
-   7,670,276  dist-windows/RiftZero_2.3.0_x64-setup.exe
+      11,919  README.md
+       5,140  README_WINDOWS.txt
+   9,090,020  dist-windows/RiftZero-v2.4.0-Windows-x64.zip
+   7,681,553  dist-windows/RiftZero_2.4.0_x64-setup.exe
          272  dist-windows/SHA256SUMS.txt
-  19,275,264  dist-windows/riftzero.exe
+  19,286,528  dist-windows/riftzero.exe
       12,721  docs/RIFTZERO_V2_1_ENGINE_SPEC.md
-      16,079  docs/RIFTZERO_V2_2_COMBO_ENGINE_SPEC.md
-      20,540  docs/RIFTZERO_V2_3_OFFMETA_SPEC.md
+      16,030  docs/RIFTZERO_V2_2_COMBO_ENGINE_SPEC.md
+      20,501  docs/RIFTZERO_V2_3_OFFMETA_SPEC.md
+      16,534  docs/RIFTZERO_V2_4_HUD_MULTIRES_SPEC.md
       29,904  docs/RIFTZERO_V2_SPEC.md
          399  index.html
          944  package.json
@@ -312,8 +333,8 @@ SHA-256
        2,257  scripts/demo-assets.mjs
          537  scripts/mark.svg
        1,013  scripts/package-windows.sh
-       2,915  scripts/verify-combos.mjs
-       5,581  scripts/verify-offmeta.mjs
+       2,876  scripts/verify-combos.mjs
+       5,542  scripts/verify-offmeta.mjs
           81  src-tauri/.cargo/config.toml
      144,388  src-tauri/Cargo.lock
        1,363  src-tauri/Cargo.toml
@@ -382,25 +403,25 @@ SHA-256
       27,948  src-tauri/src/combos/catalog.rs
       15,118  src-tauri/src/combos/spells.json
       25,187  src-tauri/src/data.rs
-       6,918  src-tauri/src/desktop.rs
+      16,184  src-tauri/src/desktop.rs
       20,840  src-tauri/src/engine.rs
       25,755  src-tauri/src/lcu.rs
        8,606  src-tauri/src/lockfile.rs
-      13,886  src-tauri/src/main.rs
+      15,413  src-tauri/src/main.rs
        9,780  src-tauri/src/platform/matcher.rs
        1,629  src-tauri/src/platform/mod.rs
-       9,267  src-tauri/src/platform/ocr_win.rs
-       5,792  src-tauri/src/store.rs
-       2,412  src-tauri/tauri.conf.json
+       9,565  src-tauri/src/platform/ocr_win.rs
+       6,608  src-tauri/src/store.rs
+       2,438  src-tauri/tauri.conf.json
       20,350  src/demo-assets.json
-       8,506  src/domain.test.ts
-      14,052  src/domain.ts
+       9,630  src/domain.test.ts
+      14,575  src/domain.ts
        4,712  src/main.tsx
-      20,087  src/pages.tsx
-      36,887  src/style.css
-      17,175  src/useRift.ts
-      13,586  src/views.test.tsx
-      19,330  src/visuals.tsx
-      23,947  src/work.tsx
+      24,648  src/pages.tsx
+      44,737  src/style.css
+      18,725  src/useRift.ts
+      18,138  src/views.test.tsx
+      24,427  src/visuals.tsx
+      24,139  src/work.tsx
          350  tsconfig.json
          295  vite.config.ts

@@ -13,6 +13,7 @@ import {
   type StyleChoice,
   type OffmetaRow,
   type TeamPlan,
+  shopState,
   teamRequest,
   styleParams,
   projectedBuild,
@@ -43,6 +44,34 @@ const empty: Analysis = {
 };
 export type Controller = ReturnType<typeof useRift>;
 export type Ready = Controller & { db: DB; config: Config };
+// Game windows can move or change DPI without any change in the live data.
+// Native code compares the physical rect and metadata before touching the webview.
+function useHud(
+  label: string,
+  payload: object | null,
+  config: Config | undefined,
+  interactive: boolean,
+  log: (message: string) => void,
+) {
+  useEffect(() => {
+    const send = () =>
+      void invoke("hud", { label, payload, interactive }).catch((e) =>
+        log(String(e)),
+      );
+    send();
+    if (!payload) return;
+    const timer = window.setInterval(send, 1000);
+    return () => window.clearInterval(timer);
+  }, [
+    label,
+    JSON.stringify(payload),
+    config?.overlay_anchor,
+    config?.overlay_scale,
+    config?.overlay_opacity,
+    interactive,
+  ]);
+}
+
 export function useRift() {
   const [config, setConfig] = useState<Config>(),
     [db, setDB] = useState<DB>(),
@@ -68,6 +97,7 @@ export function useRift() {
     [receipt, setReceipt] = useState<Receipt>(),
     [pending, setPending] = useState(false);
   const [shop, setShop] = useState(true),
+    [pinned, setPinned] = useState(false),
     [interactive, setInteractive] = useState(false),
     [logs, setLogs] = useState<string[]>([]),
     [toast, setToast] = useState(""),
@@ -200,7 +230,15 @@ export function useRift() {
       return;
     }
     if (event === "shop") {
-      setShop((x) => !x);
+      const mode = value.demo
+        ? "smart"
+        : (value.config?.overlay_mode ?? "smart");
+      if (mode === "smart" || mode === "dead_only") {
+        setShop(true);
+        setPinned((open) => !value.shop || !open);
+      } else {
+        setShop((x) => !x);
+      }
       return;
     }
     if (event === "dismiss") {
@@ -290,6 +328,7 @@ export function useRift() {
     return () => subscriptions.forEach((p) => void p.then((fn) => fn()));
   }, []);
   useEffect(() => {
+    setPinned(false);
     if (demo) return;
     if (frame.phase === "live" && previousHero.current === frame.id) {
       setPage("work");
@@ -407,8 +446,15 @@ export function useRift() {
         : null,
     [db, analysis, centers, options.join()],
   );
+  const state = shopState(
+    demo ? "smart" : (config?.overlay_mode ?? "smart"),
+    game,
+    pinned,
+  );
   const shopPayload =
-    live && db && steps.length ? shopData(db, game, steps, analysis) : null;
+    live && db && steps.length
+      ? shopData(db, game, steps, analysis, state === "pill", config?.hud_key)
+      : null;
   if (shopPayload) {
     lastShop.current = shopPayload;
   } else if (game.phase !== "live") {
@@ -424,21 +470,20 @@ export function useRift() {
     data.cards.every((x, i) => !x || x.stat.id === offer[i])
       ? { ...data, interactive }
       : null;
-  const hudShop = visible && shop ? (shopPayload ?? lastShop.current) : null;
-  useEffect(() => {
-    void invoke("hud", {
-      label: "overlay-augment",
-      payload: hudCards,
-      interactive,
-    }).catch((e) => log(String(e)));
-  }, [JSON.stringify(hudCards), interactive]);
-  useEffect(() => {
-    void invoke("hud", {
-      label: "overlay-shop",
-      payload: hudShop,
-      interactive: false,
-    }).catch((e) => log(String(e)));
-  }, [JSON.stringify(hudShop)]);
+  const cached = shopPayload ?? lastShop.current;
+  const hudShop =
+    visible && shop && state !== "hidden" && cached
+      ? {
+          ...cached,
+          collapsed: state === "pill",
+          dead: !!game.dead,
+          opening: (game.time ?? 0) < 45,
+          gold: game.gold ?? cached.gold,
+          keyHint: config?.hud_key,
+        }
+      : null;
+  useHud("overlay-augment", hudCards, config, interactive, log);
+  useHud("overlay-shop", hudShop, config, false, log);
   // The backend owns initial champ-select sync. Resync the build only after the
   // matching evaluation has arrived, never from a different hero or an offline lab.
   const syncKey = JSON.stringify([
@@ -493,6 +538,7 @@ export function useRift() {
     setPreview(false);
     setInteractive(false);
     setShop(true);
+    setPinned(false);
     setCenters(undefined);
     setLabPicks([]);
     setLabOffer([]);
@@ -507,6 +553,12 @@ export function useRift() {
     setOffer(type === "live" ? [1047, 1081, 1225, 1002].slice(0, count) : []);
     setReceipt(type === "select" ? mockReceipt(222) : undefined);
     log(type === "exit" ? "已返回即時模式" : "模擬模式 · 不會寫入遊戲", false);
+  }
+  function toggleDemoLife() {
+    if (demo?.phase !== "live") return;
+    setShop(true);
+    setPinned(false);
+    setDemo({ ...demo, dead: !demo.dead });
   }
   function mockReceipt(id: number): Receipt {
     return {
@@ -554,6 +606,8 @@ export function useRift() {
     try {
       await invoke("save", { config: next });
       setConfig(next);
+      if (changes.overlay_mode !== undefined || changes.shop_hud !== undefined)
+        setPinned(false);
       if (changes.shop_hud !== undefined) setShop(changes.shop_hud);
       log("設定已儲存", false);
     } catch (e) {
@@ -576,6 +630,7 @@ export function useRift() {
     game,
     demo,
     enter,
+    toggleDemoLife,
     preview,
     setPreview,
     page,

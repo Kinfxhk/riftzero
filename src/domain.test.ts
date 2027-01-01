@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   teamRequest,
+  shopState,
   comboMetric,
   signed,
   aligned,
@@ -266,5 +267,27 @@ describe("team planning", () => {
     expect(comboMetric(combo)).toBe("連控 2.35s (+0.85s)");
     expect(comboMetric({ ...combo, coveragePct: 50 })).toBe("覆蓋 50%");
     expect(comboMetric({ ...combo, totalCcS: 0, gainS: 0 })).toBe("");
+  });
+});
+
+describe("ARAM shop visibility", () => {
+  it("switches smart mode at 45 seconds and on death, respawn and pin", () => {
+    expect(shopState("smart", { time: 44.99 })).toBe("expanded");
+    expect(shopState("smart", { time: 45, dead: false })).toBe("pill");
+    expect(shopState("smart", { time: 80, dead: true })).toBe("expanded");
+    expect(shopState("smart", { time: 95, dead: false })).toBe("pill");
+    expect(shopState("smart", liveDemo, true)).toBe("expanded");
+  });
+  it("keeps manual expansion available when the living HUD is hidden", () => {
+    expect(shopState("dead_only", liveDemo)).toBe("hidden");
+    expect(shopState("dead_only", liveDemo, true)).toBe("expanded");
+    expect(shopState("dead_only", { time: 45, dead: true })).toBe("expanded");
+    expect(shopState("dead_only", { time: 0 })).toBe("expanded");
+  });
+  it("honors fixed preferences across life states", () => {
+    for (const mode of ["pill", "expanded"] as const)
+      for (const dead of [true, false])
+        for (const time of [0, 45, 600])
+          expect(shopState(mode, { dead, time }, true)).toBe(mode);
   });
 });

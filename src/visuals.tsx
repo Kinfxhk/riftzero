@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, type CSSProperties } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import {
@@ -6,7 +6,6 @@ import {
   Crown,
   Shield,
   ArrowRight,
-  Coins,
   Shuffle,
   X,
   CircleAlert,
@@ -324,7 +323,15 @@ export function Radar({ values }: { values: number[] }) {
     </svg>
   );
 }
+type HudMeta = {
+  uiScale: number;
+  compact: boolean;
+  opacity: number;
+  anchor: string;
+  collapsed: boolean;
+};
 export type OfferData = {
+  hudMeta?: HudMeta;
   cards: ({
     stat: Card;
     aug: Aug;
@@ -420,6 +427,9 @@ export function Cards({
   hud?: boolean;
 }) {
   const { cards, best, reroll, tie, centers } = data;
+  // Reserve the outer 8% of the strip for KDA and the shop drawer.
+  // Clamp noisy OCR readings to disjoint slots without reordering the cards.
+  const pitch = cards.length === 4 ? 21 : 28;
   const maximum = cards.find((c) => c?.stat.id === best)?.stat.score ?? 0;
   return (
     <div
@@ -433,10 +443,11 @@ export function Cards({
         const first = c?.stat.id === best && !!best;
         const tied =
           tie && !!c && !c.stat.conflict && maximum - c.stat.score <= 1.5;
+        const center = 50 + (i - (cards.length - 1) / 2) * pitch;
         const style = hud
           ? {
-              left: aligned(i, cards.length, centers) + "%",
-              width: (cards.length === 4 ? 23 : 28) + "%",
+              left: `clamp(${center - 1}%, ${aligned(i, cards.length, centers)}%, ${center + 1}%)`,
+              width: pitch - 3 + "%",
             }
           : undefined;
         if (!c)
@@ -446,6 +457,74 @@ export function Cards({
             </div>
           );
         const { stat: v, aug, combo } = c;
+        if (hud) {
+          const compact = data.hudMeta?.compact;
+          const tag =
+            v.conflict ||
+            v.notes[0] ||
+            (v.games ? num(v.games) + " 場" : "機制評估");
+          return (
+            <div
+              key={i}
+              style={style}
+              title={text(aug)}
+              className={
+                "candidate crown-plate rarity" +
+                aug.rarity +
+                (v.conflict ? " trap" : first || tied ? " winner" : "")
+              }
+            >
+              <div className="crown-rail">
+                {compact && <Tier value={v.tier} />}
+                {v.conflict
+                  ? !compact && <b>避雷</b>
+                  : first || tied
+                    ? !(compact && v.tier === "EXODIA" && !tied) && (
+                        <b>
+                          <Crown />
+                          {tied
+                            ? "平手"
+                            : v.tier === "EXODIA"
+                              ? "EXODIA"
+                              : "最優推薦"}
+                        </b>
+                      )
+                    : !compact && <b>選項 0{i + 1}</b>}
+                {compact && !(first || tied) && (
+                  <span className="crown-tag">{tag}</span>
+                )}
+                {first && reroll && <span className="reroll">可重骰</span>}
+                <kbd>Alt+{i + 1}</kbd>
+              </div>
+              <div className="crown-title">
+                <Icon data={aug} size={32} />
+                <strong className={aug.name.length > 6 ? "long-name" : ""}>
+                  {aug.name}
+                </strong>
+                <b className="score">{v.score.toFixed(0)}</b>
+              </div>
+              {!compact && (
+                <div className="crown-detail">
+                  <Tier value={v.tier} />
+                  <span>{tag}</span>
+                </div>
+              )}
+              {v.route && (
+                <CardRoute
+                  route={v.route}
+                  items={c.items}
+                  targets={c.targets}
+                  hud
+                />
+              )}
+              {data.interactive && (
+                <button className="confirm" onClick={() => confirm(i)}>
+                  記錄此卡
+                </button>
+              )}
+            </div>
+          );
+        }
         return (
           <div
             key={i}
@@ -456,7 +535,6 @@ export function Cards({
               (first || tied ? "winner " : "") +
               (v.conflict ? "trap" : "")
             }
-            style={style}
             title={text(aug)}
           >
             <div className="row spread tiny">
@@ -480,7 +558,7 @@ export function Cards({
             </div>
             <div className="row spread">
               <div className="row">
-                <Icon data={aug} size={hud ? 29 : 40} />
+                <Icon data={aug} size={40} />
                 <strong>{aug.name}</strong>
               </div>
               <b className="score">{v.score.toFixed(0)}</b>
@@ -492,11 +570,11 @@ export function Cards({
                 {v.rank ? " · #" + v.rank + "/" + v.total : ""}
               </small>
             </div>
-            {combo && !hud && <div className="combo">{combo}</div>}
+            {combo && <div className="combo">{combo}</div>}
             <div className="pills">
               {[v.conflict, ...v.notes]
                 .filter(Boolean)
-                .slice(0, hud ? 1 : 3)
+                .slice(0, 3)
                 .map((t, i) => (
                   <span
                     key={i}
@@ -510,7 +588,7 @@ export function Cards({
                   </span>
                 ))}
             </div>
-            {!hud && <p className="description">{text(aug)}</p>}
+            <p className="description">{text(aug)}</p>
             {v.route && (
               <CardRoute
                 route={v.route}
@@ -519,22 +597,16 @@ export function Cards({
                 hud={hud}
               />
             )}
-            <button
-              className="confirm"
-              disabled={hud && !data.interactive}
-              onClick={() => confirm(i)}
-            >
+            <button className="confirm" onClick={() => confirm(i)}>
               {first && reroll ? (
                 <>
                   <Shuffle size={14} />
                   低於同級卡池 P65 · 可重骰
                 </>
-              ) : hud && !data.interactive ? (
-                "Alt+" + (i + 1) + " 記錄選擇"
               ) : (
                 "記錄此卡"
               )}
-              {!hud && <ArrowRight size={14} />}
+              <ArrowRight size={14} />
             </button>
           </div>
         );
@@ -593,6 +665,12 @@ export function Path({
   );
 }
 export type ShopData = {
+  hudMeta?: HudMeta;
+  collapsed: boolean;
+  opening: boolean;
+  dead: boolean;
+  style: string;
+  keyHint: string;
   name: string;
   gold: number;
   steps: Step[];
@@ -608,10 +686,17 @@ export function shopData(
   frame: Frame,
   steps: Step[],
   a: Analysis,
+  collapsed = false,
+  keyHint = "Alt+B",
 ): ShopData {
   const t = threat(db, frame.enemies ?? []);
   return {
     name: db.champ[frame.id]?.name,
+    style: a.activeStyle?.label ?? "自動",
+    collapsed,
+    keyHint,
+    opening: (frame.time ?? 0) < 45,
+    dead: !!frame.dead,
     gold: frame.gold ?? 0,
     steps: steps.slice(0, 6),
     notes: a.build.notes,
@@ -662,30 +747,93 @@ export function Threat({ data: d }: { data: ShopData }) {
 }
 export function ShopHUD({ data: d }: { data: ShopData }) {
   const next = d.steps.find((s) => !s.owned);
+  const status = !next
+    ? "已完成"
+    : !next.item.price
+      ? "待估價"
+      : next.available
+        ? "可買"
+        : "差 " + num(next.left) + " G";
+  const healing = d.healing >= 2 && <span className="heal-alert">重傷</span>;
+  const ap = d.ap == null ? "AP —" : "AP " + d.ap + "%";
+  const gold = <b className="shop-gold">{num(d.gold)} G</b>;
+  if (d.collapsed)
+    return (
+      <div className="shop-float micro-pill">
+        {next ? <Icon data={next.item} square size={26} /> : <Check />}
+        <strong className={next?.available ? "ok" : ""}>
+          {status}
+          {next?.available && " · " + next.item.name}
+        </strong>
+        {gold}
+        <span className="pill-threat">
+          <span className="shop-magic">{ap}</span>
+          {healing}
+        </span>
+        <kbd>{d.keyHint ?? "Alt+B"}</kbd>
+      </div>
+    );
   return (
-    <div className="shop-float">
-      <div className="row spread">
-        <div className="row">
-          <b className="accent display">RZ</b>
-          {d.name}
+    <div className="shop-float tactical-drawer">
+      <div className="shop-head">
+        <b className="display">RZ</b>
+        <div className="shop-hero">
+          <strong>{d.name}</strong>
+          <span>{d.style}</span>
         </div>
-        <b className="row accent">
-          <Coins size={15} />
-          {num(d.gold)} G
-        </b>
+        <span className="buy-phase">
+          {d.dead ? "死亡購裝" : d.opening ? "開局購裝" : "對戰中"}
+        </span>
+        {gold}
       </div>
-      <Path steps={d.steps} live compact />
-      {next && (
-        <b className={next.available ? "ok" : ""}>
-          {next.item.name} ·{" "}
-          {next.available ? "金幣足夠可買" : "還差 " + num(next.left) + " G"}
-        </b>
-      )}
-      <div className="tiny muted">
-        暴擊 {Math.min(100, Math.round(d.crit * 100))}%　攻速{" "}
-        {d.speed?.toFixed(2)}　{d.notes.slice(0, 3).join(" · ")}
+      <div className="shop-route">
+        <div className="shop-items">
+          {d.steps.slice(0, 6).map((step) => (
+            <span
+              key={step.id}
+              className={
+                step.owned
+                  ? "owned"
+                  : step.available
+                    ? "ready"
+                    : step === next
+                      ? "next"
+                      : ""
+              }
+            >
+              <Icon data={step.item} square size={30} />
+              {step.owned && <Check />}
+            </span>
+          ))}
+        </div>
+        <div className="shop-callout">
+          <strong>{next?.item.name ?? "裝備路線"}</strong>
+          <b className={next?.available ? "ok" : ""}>{status}</b>
+        </div>
       </div>
-      <Threat data={d} />
+      <div className="shop-tactics">
+        <div className="damage-split">
+          <span className="shop-magic">{ap}</span>
+          {d.ap != null && (
+            <>
+              <span>AD {100 - d.ap}%</span>
+              <i>
+                <i style={{ width: d.ap + "%" }} />
+              </i>
+            </>
+          )}
+        </div>
+        {healing}
+        <div className="shop-counters">
+          {d.guard.slice(0, 3).map((g, i) => (
+            <Icon key={i} data={g} square size={20} />
+          ))}
+        </div>
+        <div className="shop-stats">
+          <span>暴擊 {Math.min(100, Math.round(d.crit * 100))}%</span>
+          <span>攻速 {d.speed?.toFixed(2) ?? "—"}</span>
+        </div>
+      </div>
     </div>
   );
 }
@@ -706,7 +854,16 @@ export function Overlay() {
   }, []);
   if (!data) return null;
   return (
-    <div className="overlay">
+    <div
+      className="overlay"
+      data-compact={data.hudMeta?.compact}
+      style={
+        {
+          "--hud-scale": data.hudMeta?.uiScale ?? 1,
+          "--hud-opacity": data.hudMeta?.opacity ?? 0.88,
+        } as CSSProperties
+      }
+    >
       {"cards" in data ? (
         <Cards
           data={data}

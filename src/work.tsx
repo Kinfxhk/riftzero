@@ -661,7 +661,7 @@ function Live({ u }: { u: Ready }) {
           </div>
         </div>
         {game.mode === "mayhem" && <Picks u={u} />}
-        <div className="row">
+        <div className="row wrap">
           <span className="row accent mono">
             <Coins />
             {num(game.gold)} G
@@ -670,10 +670,15 @@ function Live({ u }: { u: Ready }) {
             {u.shop ? <Check /> : <ShoppingBag />}商店浮窗
           </button>
           {u.demo && (
-            <button onClick={() => u.setPreview(!u.preview)}>
-              <MonitorPlay />
-              {u.preview ? "收起原生浮窗" : "預覽原生浮窗"}
-            </button>
+            <>
+              <button onClick={u.toggleDemoLife}>
+                {game.dead ? "模擬存活精簡" : "模擬死亡展開"}
+              </button>
+              <button onClick={() => u.setPreview(!u.preview)}>
+                <MonitorPlay />
+                {u.preview ? "收起原生浮窗" : "預覽原生浮窗"}
+              </button>
+            </>
           )}
         </div>
       </section>

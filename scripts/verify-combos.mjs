@@ -56,7 +56,7 @@ async function fetchRaw(page) {
       const response = await fetch(url, {
         headers: {
           "User-Agent":
-            "RiftZero-SpellCheck/2.2 (+https://github.com/Kinfxhk/riftzero)",
+            "RiftZero-SpellCheck/2.4",
         },
         signal: AbortSignal.timeout(15000),
       });

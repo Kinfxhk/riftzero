@@ -512,6 +512,173 @@ const switches: [keyof Config, string][] = [
   ["tray", "關閉主視窗時縮到系統匣"],
   ["light", "淺色紙墨主題"],
 ];
+const hudOptions = [
+  [
+    "overlay_mode",
+    "商店顯示",
+    [
+      ["smart", "智慧"],
+      ["dead_only", "僅購裝時"],
+      ["pill", "固定精簡"],
+      ["expanded", "固定展開"],
+    ],
+  ],
+  [
+    "overlay_anchor",
+    "商店位置",
+    [
+      ["top_left", "左上"],
+      ["top_right", "右上"],
+      ["mid_left", "左中"],
+    ],
+  ],
+  [
+    "overlay_scale",
+    "浮窗大小",
+    [
+      [0.85, "85%"],
+      [1, "100%"],
+      [1.15, "115%"],
+    ],
+  ],
+  [
+    "overlay_opacity",
+    "背景不透明度",
+    [
+      [0.75, "75%"],
+      [0.88, "88%"],
+      [1, "100%"],
+    ],
+  ],
+] as const;
+
+function HudSettings({ u }: { u: Ready }) {
+  const {
+    overlay_anchor: anchor,
+    overlay_mode: mode,
+    overlay_scale: scale,
+    overlay_opacity: opacity,
+  } = u.config;
+  const pill = mode === "pill";
+  const w = (pill ? 39 : 53) * scale,
+    h = (pill ? 8 : 37) * scale;
+  const x = anchor === "top_right" ? 317 - w : 3;
+  const y = anchor === "mid_left" ? 43 : 19;
+  return (
+    <section className="hud-settings">
+      <div>
+        <h2>
+          <ScanLine />
+          局內浮窗顯示與安全區
+        </h2>
+        {hudOptions.map(([field, label, options]) => (
+          <div className="row spread setting" key={field}>
+            {label}
+            <div role="group" aria-label={label} className="switch">
+              {options.map(([value, name]) => (
+                <button
+                  key={value}
+                  aria-pressed={u.config[field] === value}
+                  className={u.config[field] === value ? "selected" : ""}
+                  onClick={() => void u.update({ [field]: value })}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+        <small>
+          {mode === "smart" || mode === "dead_only"
+            ? "開局 45 秒內或死亡時展開，存活時" +
+              (mode === "smart" ? "精簡顯示" : "隱藏") +
+              "。按 " +
+              u.config.hud_key +
+              " 固定展開或恢復自動。"
+            : "按 " + u.config.hud_key + " 顯示或隱藏商店浮窗。"}
+        </small>
+      </div>
+      <svg
+        className="safe-map"
+        viewBox="0 0 320 180"
+        role="img"
+        aria-label="咆哮深淵安全區示意圖"
+      >
+        <rect width="320" height="180" fill="#010a13" />
+        <path d="M42 182 226 -2H284L100 182Z" fill="#102b3d" stroke="#2e5568" />
+        <path d="M75 180 255 0" stroke="#40788a" strokeDasharray="4 5" />
+        <g fill="#192739" stroke="#3b5060">
+          <rect x="3" y="2" width="50" height="14" />
+          <rect x="250" y="2" width="67" height="14" />
+          <rect x="3" y="105" width="91" height="41" />
+          <rect x="72" y="148" width="156" height="29" />
+          <rect x="252" y="104" width="65" height="73" />
+          <rect x="261" y="76" width="56" height="23" />
+        </g>
+        <g fill="#b8ccda" fontSize="9" textAnchor="middle">
+          <text x="28" y="12">
+            目標
+          </text>
+          <text x="284" y="12">
+            KDA / 時間
+          </text>
+          <text x="48" y="128">
+            聊天
+          </text>
+          <text x="150" y="166">
+            技能與金幣
+          </text>
+          <text x="284" y="144">
+            小地圖
+          </text>
+          <text x="289" y="91">
+            通知
+          </text>
+          <text x="161" y="91" transform="rotate(-45 161 91)" fill="#99eee2">
+            咆哮深淵
+          </text>
+        </g>
+        {[0, 1, 2].map((i) => (
+          <rect
+            key={i}
+            x={78 + i * 57}
+            y="4"
+            width="51"
+            height="24"
+            stroke="#c8aa6e"
+            fill="#42351c"
+            fillOpacity={opacity}
+          />
+        ))}
+        <text x="160" y="19" textAnchor="middle" fontSize="9" fill="#f0e6d2">
+          選卡
+        </text>
+        <g data-anchor={anchor}>
+          <rect
+            x={x}
+            y={y}
+            width={w}
+            height={h}
+            stroke="#6be5d9"
+            fill="#005a62"
+            fillOpacity={opacity}
+          />
+          <text
+            x={x + w / 2}
+            y={y + h / 2}
+            dominantBaseline="central"
+            textAnchor="middle"
+            fill="#e1fffb"
+            fontSize={pill ? 6 : 10}
+          >
+            RZ
+          </text>
+        </g>
+      </svg>
+    </section>
+  );
+}
+
 export function Settings({ u }: { u: Ready }) {
   const c = u.config;
   const [folder, setFolder] = useState(c.folder);
@@ -538,6 +705,7 @@ export function Settings({ u }: { u: Ready }) {
         <Settings2 />
         設定與診斷
       </h1>
+      <HudSettings u={u} />
       <div className="split settings">
         <section>
           <h2>
@@ -611,7 +779,7 @@ export function Settings({ u }: { u: Ready }) {
             {(
               [
                 ["scan_key", "立即掃描", ["F7", "F8", "F9", "F10"]],
-                ["hud_key", "開關商店", ["Alt+B", "Alt+M"]],
+                ["hud_key", "切換商店浮窗", ["Alt+B", "Alt+M"]],
                 ["guide_key", "海克斯助手", ["Alt+H", "Alt+G"]],
                 ["interact_key", "互動模式 · 5 秒", ["Alt+I", "Alt+J"]],
               ] as const
@@ -628,7 +796,7 @@ export function Settings({ u }: { u: Ready }) {
                 </select>
               </div>
             ))}
-            <p>Alt + 1–4 記錄卡片　·　Esc 收起選卡浮窗</p>
+            <p>Alt + 1–4 記錄卡片　·　Alt + Esc 收起選卡浮窗</p>
           </section>
         </div>
       </div>

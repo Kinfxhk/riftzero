@@ -3,7 +3,7 @@ import { Children, isValidElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import catalog from "../src-tauri/src/advisor/offmeta.json";
 import seed from "../src-tauri/snapshot.json";
-import { Explorer, Lab, Tiers } from "./pages";
+import { Explorer, Lab, Settings, Tiers } from "./pages";
 import { Work, PlaystyleSelector } from "./work";
 import { Cards, offerData, ShopHUD, shopData } from "./visuals";
 import type { Ready } from "./useRift";
@@ -277,6 +277,150 @@ describe("Offline demo views with the embedded catalogue", () => {
     expect(positions[0]).toBeGreaterThan(0);
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
     expect(html).toContain("87.5%");
+  });
+  it("keeps click-through crowns free of disabled actions and enables recording on demand", () => {
+    const data = offerData(db, { ...analysis, reroll: true });
+    const html = renderToStaticMarkup(
+      <Cards hud data={data} confirm={() => {}} />,
+    );
+    expect(html.match(/crown-plate/g)).toHaveLength(4);
+    for (const label of ["最優推薦", "可重骰", "Alt+4", "攻速特效"])
+      expect(html).toContain(label);
+    expect(html).not.toContain("<button");
+    expect(html).not.toContain("勝率");
+    const active = renderToStaticMarkup(
+      <Cards hud data={{ ...data, interactive: true }} confirm={() => {}} />,
+    );
+    expect(active.match(/記錄此卡/g)).toHaveLength(4);
+    expect(active).not.toContain("disabled");
+  });
+  it("keeps one EXODIA marker, reroll and the route on compact crowns", () => {
+    const data = offerData(db, { ...analysis, reroll: true });
+    data.cards[3]!.stat = { ...data.cards[3]!.stat, tier: "EXODIA" };
+    const html = renderToStaticMarkup(
+      <Cards
+        hud
+        confirm={() => {}}
+        data={{
+          ...data,
+          hudMeta: {
+            uiScale: 0.72,
+            compact: true,
+            anchor: "top_left",
+            opacity: 0.88,
+            collapsed: false,
+          },
+        }}
+      />,
+    );
+    expect(html.match(/EXODIA/g)).toHaveLength(1);
+    expect(html).toContain("可重骰");
+    expect(html.match(/card-route switched/g)).toHaveLength(4);
+    expect(html).not.toContain("crown-detail");
+  });
+  it("shows the next unowned item, warnings, gold and active hotkey in a single pill", () => {
+    const data = shopData(db, liveDemo, steps, analysis, true);
+    const step = steps[0];
+    const render = (available: boolean) =>
+      renderToStaticMarkup(
+        <ShopHUD
+          data={{
+            ...data,
+            healing: 2,
+            ap: 68,
+            steps: [{ ...step, owned: false, left: 450, available }],
+          }}
+        />,
+      );
+    const pill = render(false);
+    for (const label of [
+      "micro-pill",
+      "差 450 G",
+      "1,850 G",
+      "AP 68%",
+      "重傷",
+      "Alt+B",
+    ])
+      expect(pill).toContain(label);
+    expect(pill).not.toContain("shop-items");
+    expect(render(true)).toContain("可買 · " + step.item.name);
+  });
+  it("renders the drawer with six build slots, three counters and the correct phase", () => {
+    const path = plan(
+      db,
+      [3031, 6676, 3085, 3153, 3124, 3091],
+      liveDemo.owned,
+      liveDemo.gold,
+    );
+    for (const [game, badge] of [
+      [liveDemo, "對戰中"],
+      [{ ...liveDemo, dead: true }, "死亡購裝"],
+      [{ ...liveDemo, time: 40 }, "開局購裝"],
+    ] as const) {
+      const data = shopData(db, game, path, analysis);
+      const html = renderToStaticMarkup(
+        <ShopHUD data={{ ...data, guard: path.map((s) => s.item) }} />,
+      );
+      for (const label of [
+        "tactical-drawer",
+        "暴擊射手",
+        badge,
+        "暴擊 50%",
+        "攻速 2.43",
+        "AD ",
+      ])
+        expect(html).toContain(label);
+      expect(html.match(/width:30px/g)).toHaveLength(6);
+      expect(html.match(/width:20px/g)).toHaveLength(3);
+      expect(html).not.toContain("micro-pill");
+    }
+  });
+  it("labels every settings group and marks the selected anchor on the map", () => {
+    const html = renderToStaticMarkup(
+      <Settings
+        u={{
+          ...state,
+          frame: selectDemo,
+          logs: [],
+          config: {
+            ...state.config,
+            overlay_mode: "smart",
+            overlay_anchor: "top_right",
+            overlay_scale: 1,
+            overlay_opacity: 0.88,
+            hud_key: "Alt+B",
+          },
+        }}
+      />,
+    );
+    for (const label of [
+      "局內浮窗顯示與安全區",
+      "商店顯示",
+      "商店位置",
+      "浮窗大小",
+      "背景不透明度",
+      "固定精簡",
+      "固定展開",
+      "85%",
+      "115%",
+      "75%",
+      "88%",
+      "小地圖",
+      "聊天",
+      "技能與金幣",
+      'data-anchor="top_right"',
+    ])
+      expect(html).toContain(label);
+    expect(html.match(/aria-pressed="true"/g)).toHaveLength(4);
+  });
+  it("offers the opposite life state in demo mode", () => {
+    for (const dead of [true, false]) {
+      const game = { ...liveDemo, dead };
+      const html = renderToStaticMarkup(
+        <Work u={{ ...state, game, demo: game }} />,
+      );
+      expect(html).toContain(dead ? "模擬存活精簡" : "模擬死亡展開");
+    }
   });
   it("renders the shop and in-game surface with live gold", () => {
     const shopPayload = shopData(db, liveDemo, steps, analysis);

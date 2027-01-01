@@ -3,6 +3,135 @@ use serde_json::json;
 use std::sync::atomic::Ordering;
 use tauri::{Emitter, Manager, PhysicalPosition, PhysicalSize};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
+
+#[derive(Clone, Copy, Debug)]
+pub struct Viewport {
+    pub x: i32,
+    pub y: i32,
+    pub w: u32,
+    pub h: u32,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct HudLayout {
+    pub x: i32,
+    pub y: i32,
+    pub w: u32,
+    pub h: u32,
+    pub css_w: f64,
+    pub css_h: f64,
+    pub ui_scale: f64,
+    pub compact: bool,
+}
+
+impl HudLayout {
+    fn physical(x: i32, y: i32, w: u32, h: u32) -> Self {
+        Self {
+            x,
+            y,
+            w,
+            h,
+            css_w: w.into(),
+            css_h: h.into(),
+            ui_scale: 1.,
+            compact: false,
+        }
+    }
+
+    // DPI changes only logical units. The game coordinates stay physical.
+    fn at_dpi(mut self, dpi: f64, shop: Option<bool>) -> Self {
+        self.css_w = self.w as f64 / dpi;
+        self.css_h = self.h as f64 / dpi;
+        self.ui_scale = match shop {
+            None => (self.css_h / 166.).clamp(0.72, 2.05),
+            Some(collapsed) => {
+                let (w, h) = if collapsed { (232., 48.) } else { (316., 224.) };
+                (self.css_w / w).min(self.css_h / h)
+            }
+        };
+        self.compact = match shop {
+            None => self.css_h < 128. || self.css_w < 960.,
+            Some(_) => self.ui_scale < 0.85,
+        };
+        self
+    }
+}
+
+pub fn compute_augment_layout(v: Viewport, dpi: f64, scale: f64) -> HudLayout {
+    let (vw, vh) = (v.w as f64, v.h as f64);
+    let w = (vh * 1.16).min(vw * 0.96).max(320.).round() as u32;
+    let (top, height) = if v.h <= 800 {
+        (0.012, 0.160)
+    } else {
+        (0.016, 0.154)
+    };
+    // Round the safe limits inward, even at the largest user setting.
+    let dy = (vh * top).ceil() as u32;
+    let target = (height * scale.clamp(0.85, 1.15)).clamp(0.132, 0.162);
+    let h = ((vh * target).round() as u32).min(((vh * 0.174).floor() as u32).saturating_sub(dy));
+    let w = w.min(v.w);
+    HudLayout::physical(v.x + ((v.w - w) / 2) as i32, v.y + dy as i32, w, h).at_dpi(dpi, None)
+}
+
+pub fn compute_shop_layout(
+    v: Viewport,
+    dpi: f64,
+    scale: f64,
+    anchor: &str,
+    collapsed: bool,
+) -> HudLayout {
+    let (vw, vh) = (v.w as f64, v.h as f64);
+    let s = vh / 1080. * scale.clamp(0.85, 1.15);
+    let margin = (vw * 0.008).ceil();
+    let (w, h) = if collapsed {
+        (
+            (232. * s).round().max(184.).min((vw * 0.21).floor()),
+            (48. * s).round().max(40.).min((vh * 0.068).floor()),
+        )
+    } else {
+        (
+            (316. * s).round().max(248.).min((vw * 0.225).floor()),
+            (224. * s).round().max(178.).min((vh * 0.30).floor()),
+        )
+    };
+    // Keep narrow windowed games inside the gutter too.
+    let w = w.min((vw * 0.23).floor() - margin).max(0.);
+    let h = if collapsed && w > 0. {
+        h.min((vw * vh * 0.01 / w).ceil() - 1.)
+    } else {
+        h
+    };
+    let dx = if anchor == "top_right" {
+        vw - w - margin
+    } else {
+        margin
+    };
+    let dy = if anchor == "mid_left" {
+        (vh * 0.24).round().min((vh * 0.56).floor() - h)
+    } else {
+        (vh * 0.105).ceil()
+    };
+    HudLayout::physical(v.x + dx as i32, v.y + dy as i32, w as u32, h as u32)
+        .at_dpi(dpi, Some(collapsed))
+}
+
+pub fn fit_main_window(work_w: f64, work_h: f64) -> (f64, f64) {
+    if work_w <= 1320. || work_h <= 740. {
+        return (
+            (work_w - 24.).clamp(880., 1220.),
+            (work_h - 20.).clamp(580., 656.),
+        );
+    }
+    let (w, h, pad) = if work_w <= 2000. {
+        (1280., 820., 24.)
+    } else if work_w <= 2700. {
+        (1520., 960., 24.)
+    } else {
+        (1760., 1080., 32.)
+    };
+    ((work_w - pad).min(w), (work_h - pad).min(h))
+}
+
 pub fn start_scan(app: &App, light: bool) {
     let st = app.state::<Shared>();
     if st.demo.load(Ordering::Acquire) || st.scanning.swap(true, Ordering::AcqRel) {
@@ -136,47 +265,50 @@ pub async fn hud(app: App, label: String, payload: V, interactive: bool) -> Resu
             )
         })
     });
+    let (x, y, w, h) = view.ok_or("無法取得螢幕範圍")?;
+    let viewport = Viewport { x, y, w, h };
+    let cfg = st.config.read().await.clone();
+    let collapsed = !is_cards && payload["collapsed"] == true;
+    let anchor = cfg.overlay_anchor.as_str();
+    let scale = cfg.overlay_scale;
     let rect_key = format!("{label}_rect");
-    let rect_val = view
-        .map(|(x, y, w, h)| json!([x, y, w, h]))
-        .unwrap_or(V::Null);
-    let rect_changed = hud[&rect_key] != rect_val;
-    if !is_cards && old == &payload && !rect_changed {
+    let rect = json!([x, y, w, h, collapsed, anchor, scale]);
+    let previous = &hud[&rect_key];
+    let mut dpi = win.scale_factor().unwrap_or(1.);
+    let changed = was_hidden || previous["rect"] != rect || previous["dpi"] != dpi;
+    let mut layout = if is_cards {
+        compute_augment_layout(viewport, dpi, scale)
+    } else {
+        compute_shop_layout(viewport, dpi, scale, anchor, collapsed)
+    };
+    if changed {
+        // Move first: WebView2 adopts the destination monitor's DPI on move.
+        win.set_position(PhysicalPosition::new(layout.x, layout.y))
+            .map_err(|e| e.to_string())?;
+        dpi = win.scale_factor().unwrap_or(dpi);
+        layout = layout.at_dpi(dpi, (!is_cards).then_some(collapsed));
+        win.set_size(PhysicalSize::new(layout.w, layout.h))
+            .map_err(|e| e.to_string())?;
+    }
+    let mut payload = payload;
+    payload["hudMeta"] = json!({
+        "uiScale":layout.ui_scale, "compact":layout.compact,
+        "opacity":cfg.overlay_opacity.clamp(0.75,1.), "anchor":anchor, "collapsed":collapsed,
+    });
+    if !changed && old == &payload {
         return Ok(());
     }
-    let pass = !is_cards || !interactive;
-    let _ = win.set_ignore_cursor_events(pass);
-    if (was_hidden || is_cards || rect_changed)
-        && let Some((x, y, w, h)) = view
-    {
-        if is_cards {
-            // Align directly above the in-game card titles in the game client rect.
-            let width = ((h as f64 * 1.18).min(w as f64)).max(320.) as u32;
-            let height = ((h as f64 * 0.18).clamp(136., 270.)) as u32;
-            let dx = (w.saturating_sub(width)) / 2;
-            let dy = (h as f64 * 0.13) as i32;
-            let _ = win.set_position(PhysicalPosition::new(x + dx as i32, y + dy));
-            let _ = win.set_size(PhysicalSize::new(width, height));
-        } else {
-            // Move first so scale_factor reflects the game monitor on mixed-DPI setups.
-            let init_x = x + ((w as f64 * 0.012).clamp(12., 36.)) as i32;
-            let init_y = y + (h as f64 * 0.22) as i32;
-            let _ = win.set_position(PhysicalPosition::new(init_x, init_y));
-            let scale = win.scale_factor().unwrap_or(1.).clamp(1., 3.);
-            let width = ((344. * scale).min(w as f64 * 0.34)).max(280.) as u32;
-            let height = ((390. * scale).min(h as f64 * 0.62)).max(280.) as u32;
-            let _ = win.set_size(PhysicalSize::new(width, height));
-        }
-        hud[&rect_key] = rect_val;
-    }
-    hud[&label] = payload.clone();
-    app.emit_to(label.as_str(), label.as_str(), payload)
+    win.set_ignore_cursor_events(!is_cards || !interactive)
+        .map_err(|e| e.to_string())?;
+    app.emit_to(label.as_str(), label.as_str(), &payload)
         .map_err(|e| e.to_string())?;
     if was_hidden {
         win.show().map_err(|e| e.to_string())?;
         let ok = platform::protect(&win);
         st.capture_safe.store(ok, Ordering::Release);
     }
+    hud[rect_key] = json!({"rect":rect,"dpi":dpi});
+    hud[&label] = payload;
     Ok(())
 }
 #[tauri::command]
@@ -189,4 +321,147 @@ pub async fn read_hud(
 #[tauri::command]
 pub fn key(app: App, event: String) {
     let _ = app.emit_to("main", "key", event);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const MATRIX: [(u32, u32, f64); 12] = [
+        (1280, 720, 1.),
+        (1280, 720, 1.25),
+        (1920, 1080, 1.),
+        (1920, 1080, 1.25),
+        (1920, 1080, 1.5),
+        (2560, 1440, 1.),
+        (2560, 1440, 1.25),
+        (2560, 1440, 1.5),
+        (3840, 2160, 1.),
+        (3840, 2160, 1.5),
+        (3840, 2160, 2.),
+        (3440, 1440, 1.),
+    ];
+    #[test]
+    fn crown_strip() {
+        for (w, h, dpi) in MATRIX {
+            let v = Viewport {
+                x: -3840,
+                y: -300,
+                w,
+                h,
+            };
+            for scale in [0.85, 1., 1.15] {
+                let a = compute_augment_layout(v, dpi, scale);
+                let top = (a.y - v.y) as f64;
+                assert!(top >= 0.012 * h as f64 && top + a.h as f64 <= 0.174 * h as f64);
+                assert!((2 * (a.x - v.x) + a.w as i32 - w as i32).abs() <= 1);
+                assert_eq!(a.w, (h as f64 * 1.16).round() as u32);
+                assert_eq!(a.css_w, a.w as f64 / dpi);
+                assert_eq!(a.css_h, a.h as f64 / dpi);
+                assert_eq!(a.ui_scale, (a.css_h / 166.).clamp(0.72, 2.05));
+                assert!(h != 2160 || a.h > 270);
+                if h == 720 {
+                    assert!(a.compact);
+                }
+                if scale == 1. {
+                    println!(
+                        "{w}x{h}@{dpi} crown {},{} {}x{} css {:.2}x{:.2} scale {:.4}",
+                        a.x - v.x,
+                        top,
+                        a.w,
+                        a.h,
+                        a.css_w,
+                        a.css_h,
+                        a.ui_scale
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn shop_safe_zones() {
+        for (w, h, dpi) in MATRIX {
+            let v = Viewport {
+                x: -1920,
+                y: 150,
+                w,
+                h,
+            };
+            for scale in [0.85, 1., 1.15] {
+                for anchor in ["top_left", "top_right", "mid_left"] {
+                    for collapsed in [false, true] {
+                        let a = compute_shop_layout(v, dpi, scale, anchor, collapsed);
+                        let x = (a.x - v.x) as f64 / w as f64;
+                        let y = (a.y - v.y) as f64 / h as f64;
+                        let r = (a.x - v.x + a.w as i32) as f64 / w as f64;
+                        let b = (a.y - v.y + a.h as i32) as f64 / h as f64;
+                        assert!(x >= 0.008 && r <= 0.992 && y >= 0.105);
+                        if anchor == "top_right" {
+                            assert!(x >= 0.77 && b <= 0.41);
+                        } else {
+                            assert!(r <= 0.23 && b <= 0.56);
+                        }
+                        assert_eq!(y >= 0.23, anchor == "mid_left");
+                        for (left, top, right, bottom) in [
+                            (0.005, 0.005, 0.17, 0.095),
+                            (0.78, 0., 1., 0.10), // target, KDA
+                            (0.81, 0.42, 0.995, 0.60),
+                            (0.005, 0.58, 0.30, 0.82), // notices, chat
+                            (0.22, 0.80, 0.72, 1.),
+                            (0.78, 0.55, 1., 1.),     // abilities, map
+                            (0.24, 0.18, 0.76, 0.80), // bridge
+                        ] {
+                            assert!(
+                                r <= left || x >= right || b <= top || y >= bottom,
+                                "{v:?} {a:?} {anchor}"
+                            );
+                        }
+                        if collapsed {
+                            assert!(100 * a.w * a.h < w * h);
+                        }
+                        let (base_w, base_h) = if collapsed { (232., 48.) } else { (316., 224.) };
+                        assert!(
+                            a.ui_scale > 0.
+                                && a.ui_scale * base_w <= a.css_w + 1e-6
+                                && a.ui_scale * base_h <= a.css_h + 1e-6
+                        );
+                        if scale == 1. && anchor == "top_left" {
+                            let (drawer, pill) = match h {
+                                720 => ((248, 178), (184, 40)),
+                                1080 => ((316, 224), (232, 48)),
+                                1440 => ((421, 299), (309, 64)),
+                                _ => ((632, 448), (464, 96)),
+                            };
+                            assert_eq!((a.w, a.h), if collapsed { pill } else { drawer });
+                            println!(
+                                "{w}x{h}@{dpi} pill={collapsed} {},{} {}x{} scale {:.4}",
+                                a.x - v.x,
+                                a.y - v.y,
+                                a.w,
+                                a.h,
+                                a.ui_scale
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn desktop_work_area() {
+        for (width, height, expected) in [
+            (1280., 680., (1220., 656.)),
+            (1366., 728., (1220., 656.)),
+            (1024., 650., (1000., 630.)),
+            (1920., 1040., (1280., 820.)),
+            (1600., 800., (1280., 776.)),
+            (2560., 1400., (1520., 960.)),
+            (3840., 2120., (1760., 1080.)),
+            (3440., 1000., (1760., 968.)),
+        ] {
+            assert_eq!(fit_main_window(width, height), expected);
+        }
+    }
 }

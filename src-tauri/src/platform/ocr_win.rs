@@ -14,7 +14,18 @@ fn capture_center_band_bgra(light: bool) -> Result<(Vec<u8>, i32, i32), String> 
             return Err("無法取得遊戲視窗解析度".into());
         }
 
-        let band_w = ((vh as f32 * 1.18).round() as i32).min(vw);
+        // OCR centres and the crown plates must use the same horizontal reference.
+        let band_w = crate::desktop::compute_augment_layout(
+            crate::desktop::Viewport {
+                x: 0,
+                y: 0,
+                w: vw as u32,
+                h: vh as u32,
+            },
+            1.,
+            1.,
+        )
+        .w as i32;
         let src_x = vr.left + ((vw - band_w) / 2).max(0);
         let src_y = vr.top + (vh as f32 * 0.16) as i32;
         let src_w = band_w.max(320).min(vw);
