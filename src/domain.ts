@@ -1,4 +1,5 @@
 import { t as translate, locale, type Locale, numberLabel } from "./i18n";
+import { special } from "../src-tauri/src/advisor/item-groups.json";
 export type Mode = "aram" | "mayhem";
 export type Page = "work" | "lab" | "tiers" | "settings";
 export type IconData = {
@@ -63,6 +64,7 @@ export type Build = {
   boots: number[];
   core: number[];
   coreWr?: number;
+  bootWr?: number;
   single: boolean;
   games?: number;
   late: number[];
@@ -712,8 +714,26 @@ export type Step = {
   available: boolean;
   left: number;
 };
+export function shopFingerprint(build?: Build) {
+  if (!build) return "";
+  const { starter, boots, core, late, counter, skills, single, coreWr, games } =
+    build;
+  return JSON.stringify([
+    starter,
+    boots,
+    core,
+    late,
+    counter,
+    skills,
+    single,
+    coreWr,
+    games,
+    build.bootWr,
+  ]);
+}
+const purchaseIds: Readonly<Record<number, number>> = special;
 export function buyId(id: number) {
-  return id === 3040 ? 3003 : id === 3042 ? 3004 : id === 3121 ? 3119 : id;
+  return purchaseIds[id] ?? id;
 }
 export function plan(
   db: DB,
@@ -729,7 +749,10 @@ export function plan(
     const i = stock.indexOf(id);
     if (i >= 0) stock.splice(i, 1);
   }
-  return targets.map((id) => {
+  let slots = inventory.length;
+  const steps: Step[] = [];
+  for (const id of targets) {
+    const before = stock.length;
     const item = db.item[id] ?? {
       id,
       name: String(id),
@@ -754,15 +777,21 @@ export function plan(
           0,
           item.price - item.from.reduce((sum, x) => sum + credit(x, 0), 0),
         );
-    return {
+    if (!have) {
+      const after = slots + 1 - (before - stock.length);
+      if (after > 6) continue;
+      slots = after;
+    }
+    steps.push({
       id,
       item,
       owned: have,
       price,
       available: !have && item.price > 0 && price <= gold,
       left: have ? 0 : price - gold,
-    };
-  });
+    });
+  }
+  return steps;
 }
 export const selectDemo: Frame = {
   phase: "select",

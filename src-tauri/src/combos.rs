@@ -44,24 +44,47 @@ fn spell(key: &str) -> &'static Spell {
     })[key]
 }
 
+// A cue can precede the cast, and a cast can precede the effect. A spell's
+// later phases retain their relative timing even in the simultaneous baseline.
 #[derive(Clone, Copy, Debug)]
-struct Chain {
-    optimal_offset_s: f64,
-    effective_cc_s: f64,
-    gain_vs_mash_s: f64,
+struct Effect {
+    impact: f64,
+    offset: f64,
+    duration: f64,
 }
-fn solve_chain_cc(
-    setup_cc_s: f64,
-    followup_lead_s: f64,
-    followup_cc_s: f64,
-    safety_margin_s: f64,
-) -> Chain {
-    let effective_cc_s = setup_cc_s + followup_cc_s - safety_margin_s;
-    Chain {
-        optimal_offset_s: (setup_cc_s - followup_lead_s - safety_margin_s).max(0.0),
-        effective_cc_s,
-        gain_vs_mash_s: effective_cc_s - setup_cc_s.max(followup_cc_s),
+impl Effect {
+    fn at(impact: f64, duration: f64) -> Self {
+        Self {
+            impact,
+            offset: 0.,
+            duration,
+        }
     }
+    fn phase(mut self, offset: f64) -> Self {
+        self.offset = offset;
+        self
+    }
+}
+fn union_s(effects: &[Effect], simultaneous: bool) -> f64 {
+    let mut intervals = effects
+        .iter()
+        .filter(|e| e.duration > 0.)
+        .map(|e| {
+            let start = e.offset + if simultaneous { 0. } else { e.impact };
+            (start, start + e.duration)
+        })
+        .collect::<Vec<_>>();
+    intervals.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
+    let mut end = f64::NEG_INFINITY;
+    let mut total = 0.;
+    for (left, right) in intervals {
+        total += (right - left.max(end)).max(0.);
+        end = end.max(right);
+    }
+    total
+}
+fn cast_cue(window: f64, lead: f64, margin: f64) -> f64 {
+    (window - lead - margin).max(0.)
 }
 fn solve_channel_coverage(lockdown_s: f64, channel_s: f64) -> f64 {
     if channel_s <= 0.0 {
@@ -106,6 +129,9 @@ struct Combo {
     headline: String,
     steps: Vec<Step>,
     timing: String,
+    #[cfg(test)]
+    #[serde(skip)]
+    effects: Vec<Effect>,
     total_cc_s: f64,
     gain_s: f64,
     coverage_pct: Option<f64>,
@@ -125,12 +151,14 @@ impl Combo {
         self.value()
             + self.reliability * (self.gain_s * 2.0 + self.coverage_pct.unwrap_or_default() / 50.0)
     }
-    fn cc(&mut self, total: f64, gain: f64) {
+    fn cc(&mut self, effects: &[Effect]) {
+        let total = union_s(effects, false);
         self.total_cc_s = round(total);
-        self.gain_s = round(gain);
-    }
-    fn chain(&mut self, c: Chain) {
-        self.cc(c.effective_cc_s, c.gain_vs_mash_s);
+        self.gain_s = round((total - union_s(effects, true)).max(0.));
+        #[cfg(test)]
+        {
+            self.effects = effects.to_vec();
+        }
     }
 }
 #[derive(Clone, Serialize)]
@@ -182,6 +210,8 @@ impl Fight<'_> {
             headline,
             steps,
             timing: timing.into(),
+            #[cfg(test)]
+            effects: Vec::new(),
             total_cc_s: 0.,
             gain_s: 0.,
             coverage_pct: None,
@@ -526,11 +556,22 @@ mod tests {
 
     #[test]
     fn chain_extends_instead_of_overlapping() {
-        let c = solve_chain_cc(1.5, 0., 1., 0.15);
-        near(c.optimal_offset_s, 1.35);
-        near(c.effective_cc_s, 2.35);
-        near(c.gain_vs_mash_s, 0.85);
-        near(solve_chain_cc(0.5, 1., 1., 0.15).optimal_offset_s, 0.);
+        near(cast_cue(1.5, 0., 0.15), 1.35);
+        near(cast_cue(0.5, 1., 0.15), 0.);
+        let effects = [Effect::at(0., 1.5), Effect::at(1.35, 1.)];
+        near(union_s(&effects, false), 2.35);
+        near(union_s(&effects, true), 1.5);
+        near(
+            union_s(
+                &[
+                    Effect::at(3., 1.),
+                    Effect::at(0., 1.5),
+                    Effect::at(0.2, 0.1),
+                ],
+                false,
+            ),
+            2.5,
+        );
         let t = plan(&[54, 157]).timeline.unwrap();
         assert_eq!(t.steps[1].at, "T+1.35s");
         near(t.total_cc_s, 2.35);
@@ -554,8 +595,8 @@ mod tests {
             let t = pair(&[432, id], "stasis");
             near(t.steps[1].time, offset);
             if matches!(id, 51 | 222) {
-                near(t.total_cc_s, 3.95);
-                near(t.gain_s, 1.45);
+                near(t.total_cc_s, 4.);
+                near(t.gain_s, 1.5);
             }
         }
     }
@@ -577,7 +618,8 @@ mod tests {
     #[test]
     fn empowered_attack_on_root_requires_an_airborne_source_for_yasuo() {
         let p = pair(&[25, 360], "daredevil");
-        assert_eq!(p.total_cc_s, 0.);
+        assert_eq!(p.total_cc_s, 2.);
+        assert_eq!(p.gain_s, 0.);
         assert!(p.timing.contains("不會擊飛"));
         let t = plan(&[25, 360, 157]).timeline.unwrap();
         assert_eq!(t.family, "samira-bridge");
@@ -772,6 +814,96 @@ mod tests {
     }
 
     #[test]
+    fn measured_impact_intervals_cover_all_phases() {
+        for (ids, family, total, gain) in [
+            ([429, 54], "oath", 2.35, 0.85),
+            ([432, 61], "stasis", 3.25, 0.75),
+            ([518, 360], "daredevil", 1.35, 0.),
+            ([25, 147], "beat-drop", 2., 0.),
+        ] {
+            let result = pair(&ids, family);
+            near(result.total_cc_s, total);
+            near(result.gain_s, gain);
+        }
+        let stasis = pair(&[432, 61], "stasis");
+        near(stasis.steps[1].time, 1.95);
+        near(stasis.effects[1].impact, 2.5);
+        near(pair(&[518, 360], "daredevil").effects[2].impact, 0.45);
+    }
+    // Independent oracle: split the line at every boundary and add only
+    // occupied elementary segments. No assumptions about ordering or overlap.
+    fn check_intervals(combo: &Combo) {
+        let measure = |mash: bool| {
+            let intervals = combo
+                .effects
+                .iter()
+                .map(|e| {
+                    let t = e.offset + if mash { 0. } else { e.impact };
+                    assert!(t.is_finite() && e.duration >= 0.);
+                    (t, t + e.duration)
+                })
+                .collect::<Vec<_>>();
+            let mut edges = intervals
+                .iter()
+                .flat_map(|(l, r)| [*l, *r])
+                .collect::<Vec<_>>();
+            edges.sort_by(f64::total_cmp);
+            edges
+                .windows(2)
+                .filter(|w| intervals.iter().any(|(l, r)| *l <= w[0] && *r >= w[1]))
+                .map(|w| w[1] - w[0])
+                .sum::<f64>()
+        };
+        let total = measure(false);
+        assert!(
+            (total - combo.total_cc_s).abs() <= 0.005001,
+            "{}",
+            combo.family
+        );
+        assert!(
+            (total - measure(true) - combo.gain_s).abs() <= 0.005001,
+            "{}",
+            combo.family
+        );
+    }
+    #[test]
+    fn every_triple_uses_the_union_of_its_actual_impacts() {
+        let db = &snapshot()["db"];
+        let mut roster = db["champ"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(|k| k.parse::<u64>().unwrap())
+            .collect::<Vec<_>>();
+        roster.sort_unstable();
+        let mut tested = 0;
+        let mut triples = 0;
+        let mut fight = Fight {
+            db,
+            team: vec![0; 3],
+            combos: vec![],
+            warnings: vec![],
+        };
+        for (i, &a) in roster.iter().enumerate() {
+            for (j, &b) in roster.iter().enumerate().skip(i + 1) {
+                for &c in &roster[j + 1..] {
+                    fight.team.copy_from_slice(&[a, b, c]);
+                    fight.combos.clear();
+                    fight.warnings.clear();
+                    catalog::evaluate(&mut fight);
+                    for combo in &fight.combos {
+                        check_intervals(combo);
+                        assert!(combo.steps.windows(2).all(|w| w[0].time <= w[1].time));
+                        triples += usize::from(fight.team.iter().all(|id| combo.involves(*id)));
+                    }
+                    tested += 1;
+                }
+            }
+        }
+        assert_eq!((tested, triples), (848046, 38));
+        println!("{tested} triples, {triples} three-champion timelines, 0 interval violations");
+    }
+    #[test]
     fn entire_snapshot_pair_catalog_is_consistent() {
         use std::collections::BTreeSet;
         let ids = snapshot()["db"]["champ"]
@@ -783,10 +915,13 @@ mod tests {
         let mut families = BTreeSet::new();
         let mut conflicts = BTreeSet::new();
         let mut rules = 0;
+        let mut pairs = 0;
         for (i, a) in ids.iter().enumerate() {
             for b in &ids[i + 1..] {
+                pairs += 1;
                 let p = plan(&[*a, *b]);
                 for combo in p.active_combos {
+                    check_intervals(&combo);
                     assert!(combo.involves(*a) && combo.involves(*b));
                     assert!(combo.steps.windows(2).all(|s| s[0].time <= s[1].time));
                     assert!(combo.gain_s >= 0. && combo.total_cc_s >= combo.gain_s);
@@ -807,6 +942,7 @@ mod tests {
             families.len(),
             conflicts.len()
         );
+        assert_eq!(pairs, 14878);
         assert_eq!(rules, 425);
         assert_eq!(families.len(), 15);
         assert_eq!(conflicts.len(), 6);

@@ -221,6 +221,14 @@ pub(super) fn partnership(a: u64, b: u64) -> Option<(u8, bool, &'static str)> {
     None
 }
 
+// Riot 26.21/26.22 identify Mosh Monster, Jeweled Bracelet and RISE
+// as ultimate modifiers. Their generic client text says "designated ability".
+pub(super) fn requires_ultimate(id: u64) -> bool {
+    matches!(id, 3053 | 3123 | 3159) || classify(id) == Some(AugmentClass::UltTrigger)
+}
+pub(super) fn ultimate_conflict(a: u64, b: u64) -> bool {
+    a == 1004 && requires_ultimate(b) || b == 1004 && requires_ultimate(a)
+}
 pub(super) fn conflict(c: &Context, id: u64) -> Option<(f64, &'static str)> {
     let cid = n(&c.champ["id"]);
     let style = c.active.id;
@@ -269,7 +277,7 @@ pub(super) fn mechanic(c: &Context, id: u64) -> Option<(f64, &'static str)> {
         1079 if matches!(style, Onhit | Crit | Bruiser)
             || matches!(cid, 23 | 254 | 895 | 164 | 2) =>
         {
-            (10., tr("解除攻速上限 · 普攻疊層"))
+            (10., tr("攻速上限提高至 10 · 普攻疊層"))
         }
         3018 if matches!(cid, 236 | 41 | 166 | 901) => (8., tr("技能／雙槍暴擊 · 吃滿暴傷轉換")),
         3018 if matches!(cid, 110 | 22 | 23 | 96 | 67 | 429) => {

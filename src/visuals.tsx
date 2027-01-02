@@ -874,6 +874,7 @@ export function shopData(
     opening: (frame.time ?? 0) < 45,
     dead: !!frame.dead,
     gold: frame.gold ?? 0,
+    // Only the capacity-checked route is actionable. Late alternatives stay in the build panel.
     steps: steps.slice(0, 6),
     notes: a.build.notes,
     pickedCount: frame.mode === "mayhem" ? (a.pickedCount ?? 0) : undefined,
@@ -929,7 +930,7 @@ export function Threat({ data: d }: { data: ShopData }) {
   );
 }
 export function ShopHUD({ data: d }: { data: ShopData }) {
-  const next = d.steps.find((s) => !s.owned);
+  const next = d.steps.slice(0, 6).find((s) => !s.owned);
   const status = !next
     ? translate(locale, "done")
     : !next.item.price

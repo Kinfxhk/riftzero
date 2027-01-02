@@ -22,6 +22,8 @@ pub(super) struct Analysis {
     shield: bool,
     #[serde(skip)]
     resist: bool,
+    #[serde(skip)]
+    pub giant: bool,
 }
 impl Analysis {
     pub fn read(db: &V, p: &V) -> Self {
@@ -31,13 +33,14 @@ impl Analysis {
             &p["enemyThreats"]
         };
         let mut out = Self {
+            giant: flags["giant"] == true,
             heal: flags["heal"] == true,
             shield: flags["shield"] == true,
             resist: flags["resist"] == true,
             ..Default::default()
         };
         let (mut magic_weight, mut total) = (0., 0.);
-        for e in list(&p["enemies"]) {
+        for e in list(&p["enemies"]).iter().take(5) {
             let id = n(&e["id"]);
             let c = &db["champ"][id.to_string()];
             let tags = s(&c["tags"]);
@@ -118,22 +121,18 @@ impl Analysis {
         if total > 0. {
             out.ap_pct = Some((100. * magic_weight / total).round() as u64)
         }
-        out.large_count += 2 * usize::from(flags["giant"] == true);
-        out.hp_stackers += usize::from(flags["giant"] == true);
-        out.heal_count += usize::from(out.heal);
-        out.shield_count += usize::from(out.shield);
-        out.armor_stackers += usize::from(out.resist);
-        out.mr_stackers += usize::from(out.resist);
         out
     }
     pub fn known(&self) -> bool {
         self.ap_pct.is_some()
     }
     pub fn bulky(&self) -> bool {
-        self.tank_count >= 2 || self.hp_stackers > 0
+        self.giant || self.tank_count >= 2 || self.hp_stackers > 0
     }
     pub fn fragile(&self) -> bool {
         self.known()
+            && !self.giant
+            && !self.resist
             && self.tank_count + self.hp_stackers + self.armor_stackers + self.mr_stackers == 0
     }
     pub fn healing(&self) -> bool {
@@ -141,6 +140,9 @@ impl Analysis {
     }
     pub fn shields(&self) -> bool {
         self.shield || self.shield_count >= 2
+    }
+    pub fn high_mr(&self) -> bool {
+        self.resist || self.mr_stackers > 0
     }
     pub fn penetrate(&self, ap: bool) -> bool {
         self.bulky()

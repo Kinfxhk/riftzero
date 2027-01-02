@@ -9,20 +9,26 @@
 [![Modes](https://img.shields.io/badge/Modes-ARAM%20450%20%7C%20Mayhem%202400-1e282d?style=flat-square)](#核心特色)
 [![Stack](https://img.shields.io/badge/Stack-Tauri%202%20%C2%B7%20Rust%20%C2%B7%20React%2019-785a28?style=flat-square)](#從原始碼建置)
 
-**RiftZero v3.0.0** 提供 Windows x64 安裝版與免安裝版。已公開版本請見 [GitHub Releases](https://github.com/Kinfxhk/riftzero/releases)。
+**RiftZero v3.1.0** 提供 Windows x64 安裝版與免安裝版。已公開版本請見 [GitHub Releases](https://github.com/Kinfxhk/riftzero/releases)。
 
 ---
 
 ## 核心特色
 
-### 五種語言（v3.0.0）
+### v3.1.0 購裝、選卡與同步修正
+
+- 出裝、選卡預覽與遊戲商店共用 16.24 裝備互斥表。四種水滴裝會對應至可購買的原裝，合成任務完成後停止推薦材料。鞋子、成裝與剩餘散件都占用欄位，六格已滿時只列可合成的升級。
+- 先比對完整 Riot ID。同名且無法確認身分時暫停套用即時資料。裝備配置靠專用 UID 識別。符文頁須符合本帳號已記錄的頁面編號及上次名稱，且仍可編輯。升級時可能需要預留一頁。
+- 連招控制時間按實際命中的區間聯集計算。提前準備與重疊效果不會增加控制時間。詳見 [27 項修正與回歸驗證](docs/RIFTZERO_V3_1_ALGORITHM_FIXES_SPEC.md)。
+
+### 五種語言（v3.1.0）
 
 從頂列或設定選擇繁體中文（預設）、简体中文、English、한국어、日本語。主視窗、三種浮窗與系統匣共用語言設定。英雄、道具、符文、召喚師技能取自 Riot Data Dragon。海克斯採用 CommunityDragon 的 Riot 名稱與說明。離線資料由 `node scripts/riot-locales.mjs` 產生。ARAMGG 統計固定使用 zh-TW，切換語言不會更換樣本。
 
 執行 `pnpm verify:layout` 會建置前端並以 Chromium 檢查五種語言的桌面及浮窗尺寸。可用 `CHROMIUM_PATH` 指定本機 Chromium 執行檔。
 
 ### 海克斯選卡與購裝
-- 244 張卡按機制分類，選卡預覽與 81 套自訂流派共用出裝規則。戰爭交響曲解除攻速上限，雙重命中、寶石手鍊和雙響炮各計入 25% 暴擊。
+- 244 筆海克斯資料按機制分類。選卡與重骰排除空白及停用範本。選卡預覽與 81 套自訂流派共用出裝規則。戰爭交響曲把攻速上限提高至 10.0，雙重命中、寶石手鍊和雙響炮各計入 25% 暴擊。
 - 輸出流派已有約 60 技能加速時，優先考慮直傷與穿透。加速按已選海克斯估算，控制與治護英雄等另計。選到一片歌手則優先堆加速，每 10 點提高指定技能 7.5% 傷害。
 - 幻影武器依流派選擇命中裝，見縫插針可配合法術灼燒及坦克獻祭。基本功夫排除大絕裝，溺者贈禮及玻璃大砲排除心之鋼與好戰者。
 
@@ -54,7 +60,7 @@
 
 - **勝率優先的「自動」推薦**會排除佔比不足 8% 的流派，考慮樣本量與估算誤差，混合出裝也會參考 OP.GG 核心順序。以 16.24.6 海克斯資料為例，艾希優先選暴擊射手，墨菲特優先選護甲坦克，薩科 AP 魔盒仍獲推薦。
 - **分模式估算**。2400 按核心順序或選用率取最多兩件代表裝，使用較小的樣本數，向同來源基準收縮。450 獨立比較 OP.GG 核心組合與定位資料，不計海克斯。標記反映本版樣本，無法證明官方改動或個人勝率。
-- **本場手動選擇優先**，其次是你釘選的預設、已投入的裝備、關鍵海克斯、陣容及一般推薦。候選卡也使用相同規則。偏弱與未觀測仍可遊玩、同步，只有經最新裝備表確認核心失效時才會阻止同步。資料不足時會標示快照或舊版。
+- **本場手動選擇優先**，其次是你釘選的預設、已投入的裝備、關鍵海克斯、陣容及一般推薦。候選卡也使用相同規則。偏弱與未觀測仍可遊玩、同步，核心裝備失效或無可用成裝路線時會阻止同步。資料不足時會標示快照或舊版。
 - **「設定 → 冷門流派與自訂預設」** 可切換穩健推薦、自由探索或嚴謹上分，也能逐項移除或清空預設。點選流派旁的 **「設為預設」**，即可為該英雄與模式保留喜愛的玩法。
 
 | 推薦方式 | 對戰流派列 | 海克斯轉換 |
@@ -72,14 +78,14 @@
 
 #### 永久決策與搭檔建議
 - **克黎思妲與賽勒斯**可比較 25 位誓約搭檔的落點、技能次序、蓄力和引導限制。克黎思妲可在 3:00 前重綁，賽勒斯遇上敵方克黎思妲時可用 0g 購買漆黑長矛（3600）。遠程後排以保命為先，避免綁定悠咪。
-- **鄂爾**在 Lv 14–17 依隊友成長性、戰績和持有裝備推薦鍛造順序。按裝備欄順序檢查 2,000g 以上、非鞋、非起手裝的傳說裝候選。資料無法確認是否已經鍛造，請跳過已升級者。
+- **鄂爾**在 Lv 14–17 依隊友成長性、戰績和持有裝備推薦鍛造順序。按裝備欄順序檢查可鍛造的傳說裝，略過尚未進化的水滴裝、鞋、起手裝與散件。資料無法確認是否已經鍛造，請跳過已升級者。
 - **慨影**依雙方前排和敵方遠程人數選紅凱或藍凱。**悠咪**優先跟隨攻速或突進核心。**卡力斯**以 W 起手，依對手選 Lv 11、16 進化。[進化 W 技能模板](https://wiki.leagueoflegends.com/en-us/Template:Data_Kha%27Zix/Evolved_Spike_Racks?action=raw)列出一般緩速 40%，孤立時 60%。
 - 桌面保留決策詳情。商店只在展開時顯示單行限時提示，與更新提示共用一行。提示按時間、等級和裝備推算，並不代表已偵測到實際綁定、變身或進化。程式不會代為執行。
 
 ### 4. 海克斯大亂鬥三卡／四卡本機 OCR ＆ 選後路線推演
 - **拔劍吧與射程卡**。近戰化會移除颶風箭，依英雄優先安排死亡之舞、殞落王者之劍或護盾與暴擊裝。配搭射程強化改造、超狙武器或頂狙武器，近戰普攻射程分別達 275、350 或 450。選卡提示會區分強化普攻與固定技能距離。
 - **純本機 WinRT OCR**：無須上傳截圖或額外模型，自動偵測或按 `F8` 辨識三選一／四選一海克斯卡（支援繁體中文、簡體中文、英文、韓文、日文多語別名）。
-- **同稀有度 P65 重骰判斷**：嚴格對比相同稀有度且未選過的卡池第 65 百分位，避免銀／金／稜鏡混算誤判；支援實戰三卡組合 `EXODIA` 標示與暴擊溢出／攻速 2.5 上限警示。
+- **同稀有度 P65 重骰判斷**：嚴格對比相同稀有度且未選過的卡池第 65 百分位，避免銀／金／稜鏡混算誤判；支援實戰三卡組合 `EXODIA` 標示。經典模式攻速上限為 3.0，海克斯模式為 5.0。距離上限 0.1 時提醒。海克斯模式超過 100% 的暴擊率可轉換為適性之力。
 - **每張候選卡獨立推演「選後最優路線」**：每張卡即時預覽選擇後的流派轉換（青色高亮）、前三件核心裝備順序與實戰未來搭檔。
 
 ### 5. 零遮擋 ARAM 智能浮窗 ＆ 720p / 1080p / 2K / 4K / 21:9 自適應
@@ -111,10 +117,10 @@
 - **遊戲視窗設定**：請在《英雄聯盟》局內設定 → 影像 → 視窗模式選用 **「無邊框視窗 (Borderless)」**（獨佔全螢幕無法顯示置頂透明浮窗及擷取畫面）
 
 ### 方式 A：安裝版（推薦）
-1. 在 v3.0.0 交付檔案中找到 **`RiftZero_3.0.0_x64-setup.exe`**。
+1. 在 v3.1.0 交付檔案中找到 **`RiftZero_3.1.0_x64-setup.exe`**。
 2. （建議）使用隨附的 `SHA256SUMS.txt`，於 PowerShell 核對雜湊值：
    ```powershell
-   Get-FileHash .\RiftZero_3.0.0_x64-setup.exe -Algorithm SHA256
+   Get-FileHash .\RiftZero_3.1.0_x64-setup.exe -Algorithm SHA256
    ```
 3. 執行安裝程式即可自動建立桌面與開始功能表捷徑（安裝於目前使用者目錄 `%LOCALAPPDATA%\RiftZero`，無需系統管理員權限）。
 
@@ -122,7 +128,7 @@
 > 目前發佈檔尚未購買商業程式碼簽署憑證。若 Windows Defender SmartScreen 顯示「Windows 已保護您的電腦」，確認檔案來自本倉庫 Releases 且 SHA-256 吻合後，點選 **「其他資訊」 → 「仍要執行」** 即可繼續安裝。
 
 ### 方式 B：可攜免安裝版（Portable ZIP）
-1. 在 v3.0.0 交付檔案中找到 **`RiftZero-v3.0.0-Windows-x64.zip`**。
+1. 在 v3.1.0 交付檔案中找到 **`RiftZero-v3.1.0-Windows-x64.zip`**。
 2. 解壓縮至任意資料夾，直接執行 `riftzero.exe`。
 
 ### 前置設定（首次使用只需做一次）
@@ -200,7 +206,7 @@ pnpm tauri dev
 
 本倉庫已配置 [`.github/workflows/patch-watchdog.yml`](.github/workflows/patch-watchdog.yml)，每日 `02:00 UTC`（`10:00 HKT`）及手動觸發時自動比對 [`data/patch-baseline.json`](data/patch-baseline.json)：
 
-- **Riot Data Dragon**：偵測版本號更新、新英雄上線，以及 110 件追蹤裝備的 Map 12 可用性、價格、屬性與被動文案改動。
+- **Riot Data Dragon**：偵測版本號更新、新英雄上線，以及 202 件追蹤裝備的 Map 12 可用性、價格、屬性與被動文案改動。
 - **CommunityDragon 原始客戶端檔案（`kiwi.bin.json` ＆ `v1/items.json`）**：直接比對 244 張海克斯增幅裝置的原始二進位數值（`DataValues`）與客戶端裝備文案，可捕捉 **未寫入更新公告的客戶端暗改／熱修**。
 - **League Wiki 實時核對**：比對 160 位英雄 ARAM 平衡光環、155 項 ARAM 專屬覆寫、81 套黑科技技能係數及 132 組隊伍連招模板。
 - **勝率突變異常偵測**：監察 OP.GG（450，樣本 ≥ 5,000）與 ARAMGG（2400）勝率單日大幅波動（±2.5～3.0 pp），輔助識別純伺服器端無公告改動。
@@ -213,7 +219,8 @@ pnpm tauri dev
 ```sh
 export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
 export PATH="$(brew --prefix lld)/bin:$(brew --prefix llvm)/bin:$(brew --prefix rustup)/bin:$(brew --prefix)/bin:$HOME/.cargo/bin:$PATH"
+config=$(node scripts/windows-loopback.mjs) || exit 1
 RUSTFLAGS="-C target-feature=+crt-static --remap-path-prefix=$HOME=./build --remap-path-prefix=$PWD=./source" \
-  XWIN_ACCEPT_LICENSE=yes pnpm tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis
+  XWIN_ACCEPT_LICENSE=yes pnpm tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis -- --config "$config"
 sh scripts/package-windows.sh
 ```

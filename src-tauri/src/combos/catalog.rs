@@ -136,6 +136,18 @@ pub(super) fn evaluate(f: &mut Fight<'_>) {
     }
 }
 
+// Rell's stun overlaps the launch. Neeko stuns after landing.
+fn control(id: u64, spell: &Spell, at: f64) -> Vec<Effect> {
+    let mut effects = vec![Effect::at(at, spell.duration_s)];
+    if spell.stun_s > 0. {
+        effects.push(Effect::at(at, spell.stun_s).phase(if id == 518 {
+            spell.duration_s
+        } else {
+            0.
+        }));
+    }
+    effects
+}
 fn airborne(f: &mut Fight<'_>, id: u64) {
     let air = ability(AIR, id);
     let Some((key, setup)) = air.or_else(|| ability(&roots(), id)) else {
@@ -194,8 +206,9 @@ fn airborne(f: &mut Fight<'_>, id: u64) {
     };
     let start = step(0., id, key, cue);
     let yas = spell("157R");
+    let setup_effects = control(id, setup, 0.);
     if air.is_some() && f.has(157) {
-        let c = solve_chain_cc(hit, yas.lead(), yas.duration_s, REACT);
+        let cast = cast_cue(hit, yas.lead(), REACT);
         let (timing, reliability) = if micro {
             (tr("0.25s 極短窗口 · 預判位移").into(), 0.45)
         } else if hit == 0. {
@@ -205,7 +218,7 @@ fn airborne(f: &mut Fight<'_>, id: u64) {
                 crate::i18n::render(
                     "{0} · 落地前 {1}s",
                     &[
-                        format_args!("{}", stamp(c.optimal_offset_s)),
+                        format_args!("{}", stamp(cast)),
                         format_args!("{:.2}", REACT),
                     ],
                 ),
@@ -219,14 +232,12 @@ fn airborne(f: &mut Fight<'_>, id: u64) {
             timing,
             vec![
                 start.clone(),
-                step(c.optimal_offset_s, 157, "R", tr("目標仍在空中才接大")),
+                step(cast, 157, "R", tr("目標仍在空中才接大")),
             ],
         );
-        if hit > 0. {
-            pair.chain(c);
-        } else {
-            pair.cc(yas.duration_s, 0.);
-        }
+        let mut effects = setup_effects.clone();
+        effects.push(Effect::at(cast + yas.lead(), yas.duration_s));
+        pair.cc(&effects);
     }
     if !f.has(360) {
         return;
@@ -235,9 +246,8 @@ fn airborne(f: &mut Fight<'_>, id: u64) {
     // receive the 0.5s re-knockup. Never convert a bare root into airborne CC.
     let ext = spell("360P").duration_s;
     let can_extend = air.is_some() && hit > 0.;
-    let first = solve_chain_cc(hit, 0., ext, REACT);
     let at = if can_extend {
-        first.optimal_offset_s
+        cast_cue(hit, 0., REACT)
     } else {
         0.
     };
@@ -257,44 +267,40 @@ fn airborne(f: &mut Fight<'_>, id: u64) {
         format!("{} · {}", stamp(at), attack.note),
         vec![start.clone(), attack.clone()],
     );
+    let mut effects = setup_effects;
     if can_extend {
-        pair.chain(first);
+        effects.push(Effect::at(at, ext));
     }
+    pair.cc(&effects);
     if !f.has(157) {
         return;
     }
     let mut steps = vec![start];
     let end = if can_extend {
         steps.push(attack);
-        first.effective_cc_s
+        at + ext
     } else if air.is_none() {
         // A root-only lineup needs another launch. Require a prepared Yasuo
         // tornado and show its HIT (the cast time varies with attack speed).
-        let q = solve_chain_cc(hit, 0., spell("157Q").duration_s, REACT);
+        let q = cast_cue(hit, 0., REACT);
+        let tornado = spell("157Q").duration_s;
+        effects.push(Effect::at(q, tornado));
         steps.push(step(
-            q.optimal_offset_s,
+            q,
             157,
             tr("Q3 命中"),
             tr("須預先蓄風，定身不會觸發擊飛"),
         ));
-        let airborne = solve_chain_cc(q.effective_cc_s, 0., ext, REACT);
-        steps.push(step(
-            airborne.optimal_offset_s,
-            360,
-            tr("被動"),
-            tr("趁旋風擊飛時命中"),
-        ));
-        airborne.effective_cc_s
+        let airborne = cast_cue(q + tornado, 0., REACT);
+        effects.push(Effect::at(airborne, ext));
+        steps.push(step(airborne, 360, tr("被動"), tr("趁旋風擊飛時命中")));
+        airborne + ext
     } else {
         return;
     };
-    let last = solve_chain_cc(end, yas.lead(), yas.duration_s, REACT);
-    steps.push(step(
-        last.optimal_offset_s,
-        157,
-        "R",
-        tr("確認續擊飛才接大"),
-    ));
+    let last = cast_cue(end, yas.lead(), REACT);
+    effects.push(Effect::at(last + yas.lead(), yas.duration_s));
+    steps.push(step(last, 157, "R", tr("確認續擊飛才接大")));
     let timing = if can_extend {
         tr("空中接被動")
     } else {
@@ -306,17 +312,11 @@ fn airborne(f: &mut Fight<'_>, id: u64) {
         if can_extend { 0.84 } else { 0.66 },
         crate::i18n::render(
             "{0} · {1} 接 R",
-            &[
-                format_args!("{}", timing),
-                format_args!("{}", stamp(last.optimal_offset_s)),
-            ],
+            &[format_args!("{}", timing), format_args!("{}", stamp(last))],
         ),
         steps,
     )
-    .cc(
-        last.effective_cc_s,
-        last.effective_cc_s - hit.max(yas.duration_s),
-    );
+    .cc(&effects);
 }
 
 fn delivery(f: &mut Fight<'_>, id: u64) {
@@ -381,61 +381,54 @@ fn delivery(f: &mut Fight<'_>, id: u64) {
         254 => spell("254R").duration_s,
         _ => 0.,
     };
-    // Count the union of overlapping CC, never sum the whole stun twice.
-    let end = if lock >= r.lead() {
-        lock.max(r.lead() + r.duration_s)
-    } else {
-        r.duration_s
-    };
-    base.cc(end, end - lock.max(r.duration_s));
+    let launch = Effect::at(0., lock);
+    let wave_hit = Effect::at(precast + r.lead(), r.duration_s);
+    base.cc(&[launch, wave_hit]);
     if id != 54 {
         return;
     }
     if f.has(157) {
         let y = spell("157R");
-        let c = solve_chain_cc(lock, y.lead(), y.duration_s, REACT);
+        let cast = cast_cue(lock, y.lead(), REACT);
         f.add(
             "shockwave-bridge",
             18.,
             0.93,
             crate::i18n::render(
                 "{0} 接犽宿 R · 控制重疊只計一次",
-                &[format_args!("{}", stamp(c.optimal_offset_s))],
+                &[format_args!("{}", stamp(cast))],
             ),
             vec![
                 attach.clone(),
                 dive.clone(),
                 wave.clone(),
                 step(
-                    c.optimal_offset_s,
+                    cast,
                     157,
                     "R",
                     crate::i18n::render("擊飛結束前 {0}s 接大", &[format_args!("{:.2}", REACT)]),
                 ),
             ],
         )
-        .chain(c);
+        .cc(&[launch, wave_hit, Effect::at(cast + y.lead(), y.duration_s)]);
     }
     for (trap, key, slug) in [(222, "E", "222E"), (51, "W", "51W")] {
         if !f.has(trap) {
             continue;
         }
         let w = spell(slug);
-        let c = solve_chain_cc(end, w.lead(), w.duration_s, ARM);
+        let cast = cast_cue(lock, w.lead(), ARM);
         f.add(
             "shockwave-trap",
             15.,
             0.86,
-            crate::i18n::render(
-                "{0} 預置 · 接落點",
-                &[format_args!("{}", stamp(c.optimal_offset_s))],
-            ),
+            crate::i18n::render("{0} 預置 · 接落點", &[format_args!("{}", stamp(cast))]),
             vec![
                 attach.clone(),
                 dive.clone(),
                 wave.clone(),
                 step(
-                    c.optimal_offset_s,
+                    cast,
                     trap,
                     key,
                     crate::i18n::render(
@@ -445,7 +438,7 @@ fn delivery(f: &mut Fight<'_>, id: u64) {
                 ),
             ],
         )
-        .chain(c);
+        .cc(&[launch, wave_hit, Effect::at(cast + w.lead(), w.duration_s)]);
     }
 }
 
@@ -471,8 +464,7 @@ fn bard(f: &mut Fight<'_>, id: u64) {
     let r = spell("432R");
     let trap = matches!(id, 51 | 222);
     let extra = if trap || id == 61 { w.duration_s } else { 0. };
-    let c = solve_chain_cc(r.duration_s, w.lead(), extra, ARM);
-    let offset = c.optimal_offset_s;
+    let offset = cast_cue(r.duration_s, w.lead(), ARM);
     let timing = match id {
         51 | 222 => {
             // Late setup is only a zoning option. It cannot guarantee a root
@@ -569,11 +561,13 @@ fn bard(f: &mut Fight<'_>, id: u64) {
             step(offset, id, skill, note),
         ],
     );
-    if extra > 0. {
-        combo.chain(c);
-    } else {
-        combo.cc(r.duration_s, 0.);
-    }
+    // An armed trap cannot trigger on a target in stasis. Orianna prepares
+    // early but waits the input margin before casting.
+    let cast = if trap { offset } else { offset + ARM };
+    combo.cc(&[
+        Effect::at(0., r.duration_s),
+        Effect::at((cast + w.lead()).max(r.duration_s), extra),
+    ]);
 }
 
 fn taric(f: &mut Fight<'_>, id: u64) {
@@ -612,12 +606,12 @@ fn taric(f: &mut Fight<'_>, id: u64) {
 pub(super) fn kalista(f: &mut Fight<'_>, caster: u64, id: u64) {
     let r = spell("429R");
     let end = r.duration_s - REACT;
-    let mut chain = None;
+    let mut effects = vec![Effect::at(0., r.duration_s)];
     let mut follow = |key| {
         let p = spell(key);
-        let c = solve_chain_cc(r.duration_s, p.lead(), p.duration_s, REACT);
-        chain = Some(c);
-        c.optimal_offset_s
+        let cast = cast_cue(r.duration_s, p.lead(), REACT);
+        effects.push(Effect::at(cast + p.lead(), p.duration_s));
+        cast
     };
     let (at, skill, cue) = match id {
         32 => (follow("32R"), "R", tr("貼身群暈，留 Q 追擊").into()),
@@ -761,6 +755,29 @@ pub(super) fn kalista(f: &mut Fight<'_>, caster: u64, id: u64) {
         ),
         _ => return,
     };
+    // Some partner instructions are hit cues. For others add only the
+    // verified lead to that CC phase (Diana's later explosion is damage).
+    match id {
+        54 => effects.push(Effect::at(at, spell("54R").duration_s)),
+        57 => effects.push(Effect::at(at, spell("57W").duration_s)),
+        53 => effects.push(Effect::at(at, spell("53E").duration_s)),
+        131 => effects.push(Effect::at(
+            at + spell("131R").cast_s,
+            spell("131R").duration_s,
+        )),
+        875 => effects.push(Effect::at(
+            at + spell("875E").cast_s,
+            spell("875E").duration_s,
+        )),
+        518 => effects.extend(control(id, spell("518R"), at + spell("518R").lead())),
+        526 => effects.extend(control(id, spell("526W"), at + spell("526W").lead())),
+        497 => effects.push(Effect::at(
+            at + spell("497W").delay_s,
+            spell("497W").duration_s,
+        )),
+        154 => effects.push(Effect::at(at, spell("154E").duration_s)),
+        _ => {}
+    }
     let hit = if caster == 517 {
         tr("偷取 R 命中")
     } else {
@@ -774,10 +791,10 @@ pub(super) fn kalista(f: &mut Fight<'_>, caster: u64, id: u64) {
             format_args!("{}", cue),
         ],
     );
-    if let Some(c) = chain {
+    if effects.len() > 1 {
         timing.push_str(&crate::i18n::render(
             " · 一級 R 連控 {0}s",
-            &[format_args!("{:.2}", c.effective_cc_s)],
+            &[format_args!("{:.2}", union_s(&effects, false))],
         ));
     }
     let plan = f.add(
@@ -798,11 +815,7 @@ pub(super) fn kalista(f: &mut Fight<'_>, caster: u64, id: u64) {
             step(at, id, skill, cue),
         ],
     );
-    if let Some(c) = chain {
-        plan.chain(c)
-    } else {
-        plan.cc(r.duration_s, 0.)
-    }
+    plan.cc(&effects);
 }
 
 fn poison(f: &mut Fight<'_>, id: u64) {
@@ -896,7 +909,15 @@ fn beat_drop(f: &mut Fight<'_>, id: u64) {
         90 => tr("冰杖緩速可定身，R 壓制可"),
         _ => "",
     };
+    let mut effects = match id {
+        518 | 111 => control(id, ability(AIR, id).unwrap().1, 0.),
+        45 => vec![Effect::at(0., spell("45E").stun_s)],
+        _ => ability(&roots(), id)
+            .map(|(_, p)| control(id, p, 0.))
+            .unwrap_or_default(),
+    };
     let e = spell("147E");
+    effects.push(Effect::at(0., e.duration_s));
     let lead = e.cast_s + PROJECTILE_DISTANCE / e.speed;
     f.add(
         "beat-drop",
@@ -932,7 +953,7 @@ fn beat_drop(f: &mut Fight<'_>, id: u64) {
             ),
         ],
     )
-    .cc(e.duration_s, 0.);
+    .cc(&effects);
 }
 fn terrain(f: &mut Fight<'_>, a: u64, b: u64) {
     let Some(wall) = skill(&[(34, "W"), (59, "R"), (48, "E"), (83, "W"), (163, "R")], a) else {
@@ -1017,7 +1038,8 @@ fn sleep(f: &mut Fight<'_>, id: u64) {
                 },
             ),
         ],
-    );
+    )
+    .cc(&[Effect::at(e.delay_s, REACT.min(e.duration_s))]);
 }
 fn braum(f: &mut Fight<'_>, id: u64) {
     let Some(key) = skill(
@@ -1053,7 +1075,8 @@ fn braum(f: &mut Fight<'_>, id: u64) {
             step(0., 201, tr("Q / 普攻"), tr("先掛第一層")),
             step(REACT, id, key, tr("連續普攻或命中附帶效果，補齊三層")),
         ],
-    );
+    )
+    .cc(&[Effect::at(0., p.duration_s)]);
 }
 fn zone(f: &mut Fight<'_>, a: u64, b: u64) {
     let (setup, lock) = match a {
@@ -1129,9 +1152,16 @@ fn zone(f: &mut Fight<'_>, a: u64, b: u64) {
         vec![step(0., a, setup, note), step(at, b, key, cue)],
     );
     combo.coverage_pct = Some(round(coverage));
-    if !region {
-        combo.cc(lock, 0.);
+    let mut effects = match a {
+        518 => control(a, spell("518R"), 0.),
+        526 => control(a, spell("526W"), 0.),
+        _ if !region => vec![Effect::at(0., lock)],
+        _ => vec![],
+    };
+    if b == 61 {
+        effects.push(Effect::at(at + damage.lead(), damage.duration_s));
     }
+    combo.cc(&effects);
 }
 
 fn save(f: &mut Fight<'_>, a: u64, b: u64) {
@@ -1195,7 +1225,6 @@ fn pick(f: &mut Fight<'_>, a: u64, b: u64) {
     } else {
         follow.duration_s
     };
-    let chain = solve_chain_cc(hook.duration_s, lead, root, ARM);
     let at = if hook.duration_s > 0. {
         hook.duration_s - lead - ARM
     } else {
@@ -1230,11 +1259,7 @@ fn pick(f: &mut Fight<'_>, a: u64, b: u64) {
             step(at, b, key, note),
         ],
     );
-    if hook.duration_s > 0. {
-        c.chain(chain);
-    } else {
-        c.cc(root, 0.);
-    }
+    c.cc(&[Effect::at(0., hook.duration_s), Effect::at(at + lead, root)]);
 }
 
 fn warnings(f: &mut Fight<'_>, a: u64, b: u64) {

@@ -107,6 +107,24 @@ impl Config {
         atomic(&p, &serde_json::to_vec_pretty(self)?)
     }
 }
+/// Private write receipts are separate from frontend-editable preferences.
+/// A missing or unreadable receipt grants no permission to update a page.
+#[derive(Serialize, Deserialize)]
+pub struct RunePage {
+    pub id: u64,
+    pub name: String,
+}
+impl RunePage {
+    pub fn read(dir: &Path, sid: u64) -> Option<Self> {
+        serde_json::from_slice(&fs::read(dir.join(format!("rune-{sid}.json"))).ok()?).ok()
+    }
+    pub fn save(&self, dir: &Path, sid: u64) -> Result<()> {
+        atomic(
+            &dir.join(format!("rune-{sid}.json")),
+            &serde_json::to_vec(self)?,
+        )
+    }
+}
 pub struct Cache {
     dir: PathBuf,
     http: reqwest::Client,

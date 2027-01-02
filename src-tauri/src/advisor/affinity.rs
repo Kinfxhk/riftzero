@@ -253,7 +253,7 @@ impl Resolution<'_> {
         if let Some(id) = self.owned.filter(|id| {
             self.styles
                 .iter()
-                .all(|s| s.id != *id || s.health.sync_allowed)
+                .any(|s| s.id == *id && s.health.sync_allowed)
         }) {
             return choose(id, tr("依已買裝備延續"), true);
         }

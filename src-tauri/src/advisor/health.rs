@@ -105,33 +105,14 @@ impl StyleHealth {
     }
 }
 
-pub(super) fn legal(db: &V, id: u64) -> bool {
-    if id == 3041 {
-        return false;
-    }
-    if db["catalogLive"] != true {
-        return true;
-    }
-    let buy = |i: u64| {
-        let row = &db["item"][i.to_string()];
-        row.is_object() && row["ha"] != false && row["purchasable"] != false
-    };
-    if buy(id) {
-        return true;
-    }
+pub(super) fn legal(db: &V, id: u64, mayhem: bool) -> bool {
+    let id = buy_id(id);
     let row = &db["item"][id.to_string()];
-    match id {
-        3040 => buy(3003),
-        3121 => buy(3119),
-        3042 => buy(3004),
-        _ => {
-            (row["inStore"] == false || row["special"].is_u64())
-                && ids(&row["from"])
-                    .into_iter()
-                    .chain(row["special"].as_u64())
-                    .any(buy)
-        }
-    }
+    super::items::purchase(id, mayhem)
+        && row.is_object()
+        && row["ha"] != false
+        && row["purchasable"] != false
+        && row["inStore"] != false
 }
 
 #[derive(Clone, Copy)]
@@ -229,10 +210,10 @@ fn standard(aram: &V, style: &mut Playstyle) -> Option<Estimate> {
     let mut matched = (0., 0);
     for row in list(&aram["coreSets"]) {
         let play = n(&row["play"]);
-        let Some(wins) = row["win"].as_u64().filter(|w| *w <= play) else {
+        let Some(wins) = rate(row).map(|r| r * play as f64) else {
             continue;
         };
-        all.0 += wins as f64;
+        all.0 += wins;
         all.1 += play;
         if buy_ids(&row["ids"])
             .iter()
@@ -240,7 +221,7 @@ fn standard(aram: &V, style: &mut Playstyle) -> Option<Estimate> {
             .count()
             >= 2
         {
-            matched.0 += wins as f64;
+            matched.0 += wins;
             matched.1 += play;
         }
     }
@@ -311,9 +292,9 @@ fn standard(aram: &V, style: &mut Playstyle) -> Option<Estimate> {
 
 pub(super) fn evaluate(db: &V, det: &V, champ: &V, mayhem: bool, styles: &mut [Playstyle]) {
     for st in styles.iter_mut() {
-        st.late.retain(|id| legal(db, *id));
-        st.boots.retain(|id| legal(db, *id));
-        if st.core.iter().any(|id| !legal(db, *id)) {
+        st.late.retain(|id| legal(db, *id, mayhem));
+        st.boots.retain(|id| legal(db, *id, mayhem));
+        if st.core.iter().any(|id| !legal(db, *id, mayhem)) {
             st.health.set(Invalid)
         }
     }
@@ -378,14 +359,14 @@ mod tests {
     use serde_json::json;
     #[test]
     fn tear_evolutions_require_legal_precursors() {
-        for (id, base) in [(3040, 3003), (3121, 3119), (3042, 3004), (9999, 2000)] {
+        for (id, base) in [(3040, 3003), (3121, 3119), (3042, 3004), (2530, 2526)] {
             let mut db = json!({"catalogLive":true,"item":{}});
-            db["item"][id.to_string()] = json!({"purchasable":false,"inStore":false,"from":if id==9999{vec![base]}else{vec![]}});
-            assert!(!legal(&db, id));
+            db["item"][id.to_string()] = json!({"purchasable":false,"inStore":false,"from":[]});
+            assert!(!legal(&db, id, true));
             db["item"][base.to_string()] = json!({"purchasable":true,"ha":true});
-            assert!(legal(&db, id));
+            assert!(legal(&db, id, true));
             db["item"][base.to_string()]["ha"] = json!(false);
-            assert!(!legal(&db, id));
+            assert!(!legal(&db, id, true));
         }
     }
 }

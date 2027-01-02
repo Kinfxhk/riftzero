@@ -153,44 +153,63 @@ fn base_riot_name(raw: &str) -> &str {
 fn live(v: &V, db: &V) -> Option<V> {
     let me = &v["activePlayer"];
     let players = list(&v["allPlayers"]);
-    let me_riot = s(&me["riotId"]).trim();
-    let me_game = s(&me["riotIdGameName"]).trim();
-    let me_tag = s(&me["riotIdTagLine"]).trim();
-    let me_composed = if !me_game.is_empty() && !me_tag.is_empty() {
-        format!("{me_game}#{me_tag}")
-    } else {
-        String::new()
-    };
-    let me_sum = s(&me["summonerName"]).trim();
-    let p = players
-        .iter()
-        .find(|p| {
-            ["riotId", "riotIdGameName", "summonerName"]
-                .iter()
-                .any(|key| !s(&me[*key]).trim().is_empty() && me[*key] == p[*key])
-                || (!me_composed.is_empty()
-                    && (s(&p["riotId"]).eq_ignore_ascii_case(&me_composed)
-                        || s(&p["summonerName"]).eq_ignore_ascii_case(&me_composed)))
-                || (!me_riot.is_empty() && s(&p["summonerName"]).eq_ignore_ascii_case(me_riot))
-                || (!me_sum.is_empty() && s(&p["riotId"]).eq_ignore_ascii_case(me_sum))
-        })
-        .or_else(|| {
-            let needle = [me_game, base_riot_name(me_riot), base_riot_name(me_sum)]
+    fn full(player: &V) -> Vec<String> {
+        let mut names = Vec::new();
+        for field in ["riotId", "summonerName"] {
+            let value = s(&player[field]).trim();
+            if value
+                .split_once('#')
+                .is_some_and(|(name, tag)| !name.is_empty() && !tag.is_empty())
+            {
+                names.push(value.to_ascii_lowercase());
+            }
+        }
+        let name = s(&player["riotIdGameName"]).trim();
+        let tag = s(&player["riotIdTagLine"]).trim();
+        if !name.is_empty() && !tag.is_empty() {
+            names.push(format!("{name}#{tag}").to_ascii_lowercase());
+        }
+        names
+    }
+    let exact = full(me);
+    let summoner = s(&me["summonerName"]).trim();
+    let mut tagged = vec![];
+    let mut legacy = vec![];
+    for row in players {
+        let other = full(row);
+        if other.iter().any(|id| exact.contains(id)) {
+            tagged.push(row);
+        }
+        if (exact.is_empty() || other.is_empty())
+            && !summoner.is_empty()
+            && summoner.eq_ignore_ascii_case(s(&row["summonerName"]).trim())
+        {
+            legacy.push(row);
+        }
+    }
+    let p = match tagged.as_slice() {
+        [only] => *only,
+        [] if legacy.len() == 1 => legacy[0],
+        [] if legacy.is_empty() => {
+            let needle = ["riotIdGameName", "riotId", "summonerName"]
                 .into_iter()
-                .find(|x| !x.is_empty())?;
-            let matches: Vec<_> = players
+                .map(|field| base_riot_name(s(&me[field])))
+                .find(|v| !v.is_empty())?;
+            let matches = players
                 .iter()
-                .filter(|p| {
-                    let g = s(&p["riotIdGameName"]).trim();
-                    let r = base_riot_name(s(&p["riotId"]));
-                    let sm = base_riot_name(s(&p["summonerName"]));
-                    g.eq_ignore_ascii_case(needle)
-                        || r.eq_ignore_ascii_case(needle)
-                        || sm.eq_ignore_ascii_case(needle)
+                .filter(|row| {
+                    ["riotIdGameName", "riotId", "summonerName"]
+                        .iter()
+                        .any(|field| base_riot_name(s(&row[*field])).eq_ignore_ascii_case(needle))
                 })
-                .collect();
-            (matches.len() == 1).then(|| matches[0])
-        })?;
+                .collect::<Vec<_>>();
+            if matches.len() != 1 || !exact.is_empty() && !full(matches[0]).is_empty() {
+                return None;
+            }
+            matches[0]
+        }
+        _ => return None,
+    };
     let id = player_id(p, db);
     if id == 0 || !p["team"].is_string() {
         return None;
@@ -670,7 +689,20 @@ pub async fn perform(st: &Shared, cmd: &str, p: V) -> Result<V> {
         return Ok(out);
     }
     if cmd == "runes" || auto && cfg.auto_runes && writes.runes != p["generation"].as_u64() {
-        let result = lcu::runes(&api, effective_runes(&advice, b), name).await;
+        let result = async {
+            let user = api
+                .ok("GET", "/lol-summoner/v1/current-summoner", V::Null)
+                .await?;
+            lcu::runes(
+                &api,
+                effective_runes(&advice, b),
+                name,
+                &st.dir,
+                n(&user["summonerId"]),
+            )
+            .await
+        }
+        .await;
         if cmd == "runes" && result.is_ok() {
             writes.runes = p["generation"].as_u64();
         }
@@ -770,6 +802,30 @@ mod tests {
         );
     }
     #[test]
+    fn tagged_player_beats_earlier_namesake_and_ambiguity_fails_closed() {
+        let db = &crate::snapshot()["db"];
+        let mut v = json!({"activePlayer":{"riotId":"Ace#HK2","riotIdGameName":"Ace"},"allPlayers":[
+        {"team":"CHAOS","riotId":"Ace#HK1","riotIdGameName":"Ace","championName":"Lux","items":[{"itemID":3089}]},
+        {"team":"ORDER","riotId":"Ace#HK2","riotIdGameName":"Ace","championName":"Jinx","items":[{"itemID":3031}]}]});
+        let frame = live(&v, db).unwrap();
+        assert_eq!(frame["id"], 222);
+        assert_eq!(frame["owned"], json!([3031]));
+        assert_eq!(frame["enemies"][0]["id"], 99);
+        v["allPlayers"][1]["riotId"] = V::Null;
+        v["allPlayers"][1]["riotIdTagLine"] = json!("HK2");
+        v["activePlayer"] = json!({"riotIdGameName":"Ace","riotIdTagLine":"HK2"});
+        assert_eq!(live(&v, db).unwrap()["id"], 222);
+        v["activePlayer"] = json!({"riotIdGameName":"Ace"});
+        assert!(live(&v, db).is_none());
+        let mut wrong = v.clone();
+        wrong["allPlayers"].as_array_mut().unwrap().pop();
+        wrong["activePlayer"] = json!({"riotId":"Ace#HK2"});
+        assert!(live(&wrong, db).is_none());
+        v["allPlayers"][0]["riotId"] = json!("Ace#HK2");
+        v["activePlayer"] = json!({"riotId":"Ace#HK2"});
+        assert!(live(&v, db).is_none());
+    }
+    #[test]
     fn reject_spectator() {
         let db = &crate::snapshot()["db"];
         let mut v = json!({"activePlayer":{"error":"replay"},"allPlayers":[{"team":"ORDER","riotId":"fixture","riotIdGameName":"Player","rawChampionName":"Character_Jinx_Name","championName":"金克絲"}]});
@@ -850,6 +906,6 @@ mod tests {
             "ult_haste"
         );
         db["catalogLive"] = json!(false);
-        assert!(checked_advice(&db, d, p, &cfg).is_ok());
+        assert!(checked_advice(&db, d, p, &cfg).is_err());
     }
 }

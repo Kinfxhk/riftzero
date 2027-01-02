@@ -51,12 +51,6 @@ pub(super) fn item_crit(db: &V, id: u64) -> f64 {
 fn attack_speed(row: &V) -> bool {
     f(&row["as"]) > 0. || list(&row["tags"]).iter().any(|x| x == "AttackSpeed")
 }
-fn complete(db: &V, id: u64) -> bool {
-    let row = &db["item"][id.to_string()];
-    !matches!(id, 3070 | 3134)
-        && f(&row["price"]) >= 2000.
-        && !list(&row["tags"]).iter().any(|x| x == "Boots")
-}
 
 // Lower priorities win ties. A delayed target stays queued when another rule occupies its slot.
 #[derive(Default)]
@@ -80,6 +74,9 @@ impl Queue {
         let mana = uses_mana(c.champ);
         let owned = |id| c.owned.contains(&id);
         for a in &c.picks {
+            if items::quest_done(n(&a["id"]), &c.owned) {
+                continue;
+            }
             let (slot, items, note) = match key(a).as_str() {
                 "upgrade_ie" if !owned(3031) => {
                     if c.used >= 0.5
@@ -135,10 +132,10 @@ impl Queue {
                     (1, vec![3068, 6664], tr("伊卡西亞殞落 · 日炎與虛偽光彩"))
                 }
                 "upgrade_swordofblossom"
-                    if complete(c.db, 124011)
+                    if items::completed(124011)
                         && c.db["item"]["124011"]["ha"] != false
                         && c.db["item"]["124011"]["purchasable"] != false
-                        && health::legal(c.db, 124011) =>
+                        && health::legal(c.db, 124011, c.mayhem) =>
                 {
                     (1, vec![124011], tr("升級破曉綻放之劍"))
                 }
@@ -184,7 +181,7 @@ impl Queue {
                 Crit => 3036,
                 Onhit => 3153,
                 Bruiser => 3071,
-                ApBurn | ApBurst if e.mr_stackers > 0 => 3135,
+                ApBurn | ApBurst if e.high_mr() => 3135,
                 ApBurn | ApBurst => 6653,
                 Lethality => 6694,
                 _ => 0,
@@ -195,7 +192,11 @@ impl Queue {
                     "tank",
                     tr("切坦"),
                     &[id],
-                    tr("針對敵方多坦、疊血或雙防 · 第3件提前切坦"),
+                    if c.has_any(&[1084, 1028]) && id == 3135 && e.high_mr() {
+                        tr("敵方魔防高，即使已有穿透海克斯，仍建議第 3 件出虛空之杖")
+                    } else {
+                        tr("針對敵方多坦、疊血或雙防 · 第3件提前切坦")
+                    },
                 );
             }
         }
@@ -317,7 +318,7 @@ impl Queue {
             self.notes
                 .push(tr("搔癢怪獸 · 每點額外物攻轉 1.75% 攻速，改堆命中效果").into());
         }
-        if picked(3018) {
+        if picked(3018) && style.physical() {
             if !picked(3060) {
                 prefer(3006);
             }
@@ -342,7 +343,7 @@ impl Queue {
             self.schedule(2, 2, &[3115]);
             self.notes.push(tr("純粹法師 · 攻速全轉技能加速").into());
         }
-        if picked(3016) || picked(1058) {
+        if (picked(3016) || picked(1058)) && style.physical() {
             if style == Crit && matches!(cid, 157 | 777) && picked(1058) {
                 self.schedule(1, 2, &[3153, 123430, 3031, 3124]);
             } else {
@@ -439,7 +440,7 @@ impl Queue {
         if picked(1332) {
             self.schedule(1, 2, &[4633, 3003, 3065]);
         }
-        if c.has_any(&[1084, 1028]) {
+        if c.has_any(&[1084, 1028]) && !c.enemy.penetrate(style.ap()) && !c.enemy.fragile() {
             self.notes
                 .push(tr("海克斯已含百分比穿透／削防 · 可延後穿透裝").into());
         }
@@ -462,7 +463,7 @@ impl Queue {
             self.schedule(2, 2, melee);
             self.notes.insert(
                 0,
-                tr("拔劍吧（近戰化）· 啟用近戰 30% 死舞／9% 殞落，移除颶風箭").into(),
+                tr("拔劍吧 · 死舞延緩 30% 傷害，殞落近戰 12%／遠程 10%，移除颶風箭").into(),
             );
         }
         if mana && (has("overflow") || has("mindtomatter")) {
@@ -587,9 +588,10 @@ pub(super) fn build_plan(c: &Context) -> V {
         UltHaste => Lethality,
         id => id,
     };
+    let observed_items = if c.mayhem { list(&c.det["items"]) } else { &[] };
     let op = buy_ids(&c.det["aram"]["core"])
         .into_iter()
-        .filter(|i| complete(c.db, *i))
+        .filter(|i| items::completed(*i))
         .collect::<Vec<_>>();
     let mut base = vec![];
     if standard || recipe.is_none() && compatible(style, &op, c.db) {
@@ -615,12 +617,8 @@ pub(super) fn build_plan(c: &Context) -> V {
                 base.push(i)
             }
         }
-        let observed = |id| {
-            base.contains(&id)
-                || list(&c.det["items"])
-                    .iter()
-                    .any(|it| buy_id(n(&it["id"])) == id)
-        };
+        let observed =
+            |id| base.contains(&id) || observed_items.iter().any(|it| buy_id(n(&it["id"])) == id);
         // The ordered mage triple often has two interchangeable burst amplifiers.
         // Keep the opener and first amplifier, then take the observed capstone.
         let cid = n(&c.champ["id"]);
@@ -643,7 +641,7 @@ pub(super) fn build_plan(c: &Context) -> V {
     // A conversion or a bought hybrid piece may not have a separate style
     // cluster. Only recover items that the champion actually uses.
     if route.is_none() {
-        for row in list(&c.det["items"]) {
+        for row in observed_items {
             let id = buy_id(n(&row["id"]));
             let class = champion_item_style(
                 id,
@@ -674,8 +672,8 @@ pub(super) fn build_plan(c: &Context) -> V {
         if let Some(opener) = op
             .iter()
             .copied()
-            .chain(list(&c.det["items"]).iter().map(|r| buy_id(n(&r["id"]))))
-            .find(|id| timing(*id) == OpenerMana && health::legal(c.db, *id))
+            .chain(observed_items.iter().map(|r| buy_id(n(&r["id"]))))
+            .find(|id| timing(*id) == OpenerMana && health::legal(c.db, *id, c.mayhem))
         {
             base.insert(0, opener);
         }
@@ -685,7 +683,7 @@ pub(super) fn build_plan(c: &Context) -> V {
     if c.mayhem && style == Crit && matches!(n(&c.champ["id"]), 157 | 777) {
         let observed =
             |id| base.contains(&id) || list(&c.det["items"]).iter().any(|r| n(&r["id"]) == id);
-        if observed(123430) && health::legal(c.db, 123430) && complete(c.db, 123430) {
+        if observed(123430) && health::legal(c.db, 123430, c.mayhem) && items::completed(123430) {
             let prefix = [3153, 123430, 6333, 3031]
                 .into_iter()
                 .filter(|i| observed(*i))
@@ -693,7 +691,9 @@ pub(super) fn build_plan(c: &Context) -> V {
             base.splice(..0, prefix);
         }
     }
-    let completed = c.owned.iter().filter(|i| complete(c.db, **i)).count();
+    let picks = c.picks.iter().map(|a| n(&a["id"])).collect::<Vec<_>>();
+    let simulate = |stock: &[u64], id| items::simulate(stock, id, &picks, c.mayhem);
+    let completed = c.owned.iter().filter(|i| items::completed(**i)).count();
     // Pure on-hit conversion removes the AD value of upgrades and counters.
     // Suppress their callouts along with the incompatible purchases.
     let on_hit_only = c.has_any(&[3058]);
@@ -719,33 +719,41 @@ pub(super) fn build_plan(c: &Context) -> V {
     let legal = |id| {
         id != 3041
             && !(sword && id == 3085)
-            && health::legal(c.db, id)
+            && health::legal(c.db, id, c.mayhem)
             && !(no_ult && matches!(id, 3118 | 6696 | 3073))
             && !(no_hp && matches!(id, 3084 | 3083))
-            && (!on_hit_only || !complete(c.db, id) || ON_HIT_ONLY.contains(&id))
+            && (!on_hit_only || !items::completed(id) || ON_HIT_ONLY.contains(&id))
             && (mana
                 || mana_ap && matches!(id, 3003 | 6657 | 6655 | 2503 | 3118)
-                || !matches!(id, 3004 | 3003 | 3119 | 3110 | 6657 | 6655 | 2503 | 3118))
+                || !matches!(
+                    id,
+                    2526 | 3004 | 3003 | 3119 | 3110 | 6657 | 6655 | 2503 | 3118
+                ))
             && !(id == 3036 && c.enemy.healing())
     };
     let mut candidates = Vec::new();
     for id in base.iter().copied().chain(q.targets.iter().map(|t| t.2)) {
-        if !candidates.contains(&id) && complete(c.db, id) && legal(id) {
+        if !candidates.contains(&id) && items::completed(id) && legal(id) {
             candidates.push(id);
         }
     }
     if c.as_capped {
-        q.notes.push(if on_hit_only {
-            tr("攻速接近 2.5 上限 · 僅取裝備命中效果").into()
-        } else {
-            tr("攻速接近 2.5 上限").into()
-        });
+        q.notes.push(crate::i18n::render(
+            if on_hit_only {
+                "攻速接近 {0} 上限 · 僅取裝備命中效果"
+            } else {
+                "攻速接近 {0} 上限"
+            },
+            &[format_args!("{:.1}", c.as_cap)],
+        ));
         boots.retain(|i| !attack_speed(&c.db["item"][i.to_string()]));
     }
     if n(&c.champ["id"]) == 69 {
         boots.clear()
     }
-    boots.retain(|i| legal(*i));
+    boots
+        .retain(|i| items::boot(*i) && legal(*i) && simulate(&c.owned, *i).is_some_and(|p| p.fits));
+    boots.truncate(1);
     let mut budget = (c.limit - c.used).max(0.);
     if c.used > 0. || c.limit < 1. {
         q.notes.push(crate::i18n::render(
@@ -776,17 +784,33 @@ pub(super) fn build_plan(c: &Context) -> V {
         });
     }
     let mut path = Vec::new();
-    let mut taken = c.owned.clone();
+    // Reserve the recommended boot slot (including a possible 1001 upgrade)
+    // before simulating the completed-item path.
+    let mut taken = boots
+        .first()
+        .and_then(|id| simulate(&c.owned, *id))
+        .map_or_else(|| c.owned.clone(), |tx| tx.inventory);
     for id in &c.owned {
         if candidates.contains(id) && !path.contains(id) {
             path.push(*id)
         }
     }
+    let marginal = |id, tx: &items::Purchase| {
+        (item_crit(c.db, id) - tx.consumed.iter().map(|i| item_crit(c.db, *i)).sum::<f64>())
+            * c.mult
+    };
     let mut slot = completed + 1;
     let mut used = c.used;
     let mut crit_ready = c.owned.iter().any(|i| item_crit(c.db, *i) > 0.);
     while path.len() < 11 {
-        let possible = |id: u64| {
+        let possible = |id: u64, relax: bool| {
+            let Some(tx) = simulate(&taken, id) else {
+                return false;
+            };
+            if !tx.fits || path.contains(&id) {
+                return false;
+            }
+            let cost = marginal(id, &tx);
             let row = &c.db["item"][id.to_string()];
             // Reserve the last crit increment for requested penetration or anti-heal.
             let reserved = q.targets.iter().any(|(at, _, target)| {
@@ -797,7 +821,7 @@ pub(super) fn build_plan(c: &Context) -> V {
             });
             if reserved
                 && !matches!(id, 3031 | 3033 | 3036)
-                && item_crit(c.db, id) > 0.
+                && cost > 0.
                 && budget <= 0.25 * c.mult
                 && !q
                     .targets
@@ -810,16 +834,11 @@ pub(super) fn build_plan(c: &Context) -> V {
                 // Tickle Monster is buying these four items for their on-hit
                 // effects. The AS cap would otherwise remove its entire path.
                 || c.as_capped && !on_hit_only && attack_speed(row)
-                || item_crit(c.db, id) * c.mult > budget + 0.001
+                || cost > budget + 0.001
                 || !stack_mana
                     && chapter(id)
                     && !(one_hit_wonder && slot >= 4 && matches!(id, 2503 | 3118))
                     && taken.iter().any(|i| chapter(*i))
-                || matches!(id, 3036 | 3033 | 6694)
-                    && taken.iter().any(|i| matches!(i, 3036 | 3033 | 6694))
-                || matches!(id, 3135 | 3137) && taken.iter().any(|i| matches!(i, 3135 | 3137))
-                || matches!(id, 3003 | 3004 | 3119)
-                    && taken.iter().any(|i| matches!(i, 3003 | 3004 | 3119))
             {
                 return false;
             }
@@ -840,18 +859,20 @@ pub(super) fn build_plan(c: &Context) -> V {
                     }
                 }
                 SituationalDefense => {
-                    slot >= 2 || id == 3157 && !mana && has("quest_woogletswitchcap")
+                    relax || slot >= 2 || id == 3157 && !mana && has("quest_woogletswitchcap")
                 }
                 AmplifierMid if id == 4646 && !mana && has("upgrade_stormsurge") => true,
                 AmplifierMid if matches!(id, 6653 | 3116) && !mana => true,
-                AmplifierMid => slot >= 2,
+                AmplifierMid => relax || slot >= 2,
                 _ => true,
             }
         };
         let forced = q
             .targets
             .iter()
-            .filter(|(start, _, id)| *start <= slot && candidates.contains(id) && possible(*id))
+            .filter(|(start, _, id)| {
+                *start <= slot && candidates.contains(id) && possible(*id, false)
+            })
             .min_by_key(|(start, priority, _)| (*priority, *start))
             .copied();
         let preferred = |id: &u64| {
@@ -865,22 +886,35 @@ pub(super) fn build_plan(c: &Context) -> V {
         };
         let opener = if slot == 1 {
             base.iter()
-                .find(|i| preferred(i) && candidates.contains(i) && possible(**i))
+                .find(|i| preferred(i) && candidates.contains(i) && possible(**i, false))
                 .copied()
         } else {
             None
         };
-        let next = forced.map(|t| t.2).or(opener).or_else(|| {
-            base.iter()
-                .copied()
-                .find(|i| candidates.contains(i) && possible(*i))
-        });
+        let next = forced
+            .map(|t| t.2)
+            .or(opener)
+            .or_else(|| {
+                base.iter()
+                    .copied()
+                    .find(|i| candidates.contains(i) && possible(*i, false))
+            })
+            .or_else(|| {
+                // Only relax slot-two amplifiers/defenses in the selected route.
+                if slot != 1 {
+                    return None;
+                }
+                base.iter()
+                    .copied()
+                    .find(|i| candidates.contains(i) && possible(*i, true))
+            });
         let Some(id) = next else { break };
-        let cost = item_crit(c.db, id) * c.mult;
+        let tx = simulate(&taken, id).expect("admitted purchase");
+        let cost = marginal(id, &tx);
         budget -= cost;
         used += cost;
         crit_ready |= cost > 0.;
-        taken.push(id);
+        taken = tx.inventory;
         path.push(id);
         slot += 1;
     }
@@ -904,13 +938,46 @@ pub(super) fn build_plan(c: &Context) -> V {
         counter.retain(|i| *i != item);
         counter.insert(0, item);
     }
-    counter.retain(|i| legal(*i) && !c.owned.contains(i));
+    // Keep situational options separate from immediate buys. An option
+    // already scheduled can still explain a threat, but exclude its rivals.
+    let mut alternatives = taken.clone();
+    counter.retain(|i| {
+        if !legal(*i) || c.owned.contains(i) || items::boot(*i) {
+            return false;
+        }
+        if taken.contains(i) {
+            return true;
+        }
+        if let Some(tx) = simulate(&alternatives, *i) {
+            alternatives = tx.inventory;
+            true
+        } else {
+            false
+        }
+    });
+    q.recommendations.retain_mut(|r| {
+        let raw = ids(&r["items"]);
+        if raw.is_empty() {
+            return true;
+        }
+        let kept = raw
+            .into_iter()
+            .filter(|i| counter.contains(i) || boots.contains(i))
+            .collect::<Vec<_>>();
+        if kept.is_empty() {
+            q.notes.retain(|note| note != s(&r["reason"]));
+            return false;
+        }
+        r["items"] = json!(kept);
+        true
+    });
     let starter = recipe
         .map_or_else(|| buy_ids(&b["starter"]), |r| r.starter.clone())
         .into_iter()
         .filter(|i| legal(*i))
         .collect::<Vec<_>>();
-    json!({"starter":starter,"skills":recipe.map_or_else(||b["skills"].clone(),|r|json!(r.skills)),
+    let starter = items::opening(starter, &c.owned, &picks, c.mayhem);
+    json!({"owned":c.owned,"questPicks":picks,"starter":starter,"skills":recipe.map_or_else(||b["skills"].clone(),|r|json!(r.skills)),
         "runes":recipe.map_or(&b["runes"],|r|&r.runes),"core":core,"late":late,"path":path,"boots":boots,"counter":counter,
         "decisions":decisions(c,style,&path),"notes":q.notes,"recommendations":q.recommendations,"crit":c.used,"capped":c.as_capped})
 }
@@ -1008,7 +1075,9 @@ fn decisions(c: &Context, style: StyleId, path: &[u64]) -> Vec<Decision> {
         add(
             "breakpoint",
             tr("死帽 vs 虛空杖"),
-            tr("前置 100 AP：目標魔抗 >90 虛空杖反超死帽；對手多魔防時先穿後帽"),
+            tr(
+                "已有 100 AP 時，以 500 + 2 AP 的高基傷技能為例，魔抗約 90 以上虛空杖較強。高 AP 係數技能可優先死帽。",
+            ),
         );
     }
     if has(&[4645, 4646]) {

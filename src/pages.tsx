@@ -104,6 +104,7 @@ export function Lab({ u }: { u: Ready }) {
     .filter((c) => matchChampion(c, search))
     .sort((a, b) => a.alias.localeCompare(b.alias));
   const augs = Object.values(db.aug)
+    .filter((a) => a.name.trim() && !/_generic$/i.test(a.key))
     .filter((a) =>
       [a.name, a.key, a.tw, a.cn, a.en, a.ko, a.ja]
         .join(" ")
@@ -555,6 +556,7 @@ export function Tiers({ u }: { u: Ready }) {
         (b[mode]?.winRate ?? 0) - (a[mode]?.winRate ?? 0),
     );
   const augs = Object.values(db.aug)
+    .filter((a) => a.name.trim() && !/_generic$/i.test(a.key))
     .filter(
       (a) =>
         [a.name, a.key, a.tw, a.cn, a.en, a.ko, a.ja]

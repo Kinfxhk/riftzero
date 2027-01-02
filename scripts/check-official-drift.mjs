@@ -116,7 +116,15 @@ async function fetchJson(url, opts) {
 }
 
 function extractReferencedItemIds() {
-  const ids = new Set();
+  // Component IDs are now data-driven. Keep tracking them even when their
+  // old numeric exceptions disappear from the Rust source.
+  const catalog = JSON.parse(
+    readFileSync(resolve(ROOT, "src-tauri/src/advisor/item-groups.json"), "utf8"),
+  );
+  const ids = new Set([...catalog.purchases, ...catalog.legendary].map(String));
+  for (const id of Object.keys(catalog.special)) {
+    if (catalog.recipes[id]) ids.add(id);
+  }
   const offmeta = JSON.parse(
     readFileSync(resolve(ROOT, "src-tauri/src/advisor/offmeta.json"), "utf8"),
   );

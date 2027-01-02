@@ -114,6 +114,21 @@ pub fn compute_shop_layout(
     shop_with_map(v, dpi, scale, anchor, collapsed, 3.5)
 }
 
+fn bottom_gap(v: Viewport, dpi: f64, map_scale: f64) -> (f64, f64) {
+    let (vw, vh) = (v.w as f64, v.h as f64);
+    let left = (vw * 0.5 + vh * 0.352).ceil();
+    let map = compute_minimap_layout(v, dpi, map_scale, false);
+    let right = ((map.x - v.x) as f64 - (vh * 0.006).ceil()).min((vw - vh * 0.304).floor());
+    (left, right - left)
+}
+fn effective_anchor(v: Viewport, dpi: f64, map_scale: f64, anchor: &str) -> &str {
+    if anchor == "bottom_hud" && bottom_gap(v, dpi, map_scale).1 < 96. {
+        "top_left"
+    } else {
+        anchor
+    }
+}
+
 fn shop_with_map(
     v: Viewport,
     dpi: f64,
@@ -150,10 +165,7 @@ fn shop_with_map(
     }
     if anchor == "bottom_hud" {
         // Pocket between the bottom-center item/gold HUD and bottom-right minimap controls.
-        let gap_left = (vw * 0.5 + vh * 0.352).ceil();
-        let map = compute_minimap_layout(v, dpi, map_scale, false);
-        let gap_right = ((map.x - v.x) as f64 - (vh * 0.006).ceil()).min((vw - vh * 0.304).floor());
-        let gap_w = gap_right - gap_left;
+        let (gap_left, gap_w) = bottom_gap(v, dpi, map_scale);
         if gap_w < 96. {
             return compute_shop_layout(v, dpi, scale, "top_left", collapsed);
         }
@@ -383,11 +395,16 @@ pub async fn hud(app: App, label: String, payload: V, interactive: bool) -> Resu
     } else {
         cfg.overlay_anchor.as_str()
     };
+    let mut dpi = win.scale_factor().unwrap_or(1.);
+    let anchor = if is_cards || is_map {
+        anchor
+    } else {
+        effective_anchor(viewport, dpi, if flip { 1. } else { map_scale }, anchor)
+    };
     let scale = cfg.overlay_scale;
     let rect_key = format!("{label}_rect");
     let rect = json!([x, y, w, h, collapsed, anchor, scale, map_scale, flip]);
     let previous = &hud[&rect_key];
-    let mut dpi = win.scale_factor().unwrap_or(1.);
     let changed = was_hidden || previous["rect"] != rect || previous["dpi"] != dpi;
     let mut layout = if is_cards {
         compute_augment_layout(viewport, dpi, scale)
@@ -682,6 +699,22 @@ mod tests {
         }
     }
 
+    #[test]
+    fn narrow_bottom_fallback_keeps_scale_after_monitor_move() {
+        let v = Viewport {
+            x: 0,
+            y: 0,
+            w: 1024,
+            h: 768,
+        };
+        let anchor = effective_anchor(v, 1., 1., "bottom_hud");
+        assert_eq!(anchor, "top_left");
+        let layout = shop_with_map(v, 1., 1., "bottom_hud", false, 1.);
+        let moved = layout.at_dpi(1., Some((false, anchor == "bottom_hud")));
+        assert_eq!((moved.x, moved.y, moved.w, moved.h), (9, 81, 226, 178));
+        assert!(moved.compact && (moved.ui_scale - 0.715190).abs() < 0.00001);
+        assert_eq!(layout.ui_scale, moved.ui_scale);
+    }
     #[test]
     fn desktop_work_area() {
         for (width, height, expected) in [

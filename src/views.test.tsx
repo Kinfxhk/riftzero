@@ -393,6 +393,20 @@ describe("Offline demo views with the embedded catalogue", () => {
     expect(html.match(/card-route switched/g)).toHaveLength(4);
     expect(html).not.toContain("crown-detail");
   });
+  it("shows completion instead of an affordable seventh item in both shop views", () => {
+    const owned = [3032, 3085, 3031, 6676, 3072, 3006];
+    const game = { ...liveDemo, owned, gold: 3100 };
+    const route = plan(db, [...owned.slice(0, 5), 2517], owned, game.gold);
+    expect(route.every((step) => step.owned)).toBe(true);
+    for (const collapsed of [false, true]) {
+      const html = renderToStaticMarkup(
+        <ShopHUD data={shopData(db, game, route, analysis, collapsed)} />,
+      );
+      expect(html).toContain("已完成");
+      expect(html).not.toContain("可買");
+      expect(html).not.toContain(db.item[2517].name);
+    }
+  });
   it("shows the next unowned item, warnings, gold and active hotkey in a single pill", () => {
     const data = shopData(db, liveDemo, steps, analysis, true);
     const step = steps[0];
@@ -423,7 +437,7 @@ describe("Offline demo views with the embedded catalogue", () => {
   it("renders the drawer with six build slots, three counters and the correct phase", () => {
     const path = plan(
       db,
-      [3031, 6676, 3085, 3153, 3124, 3091],
+      [3031, 6676, 3085, 3153, 3036, 3091],
       liveDemo.owned,
       liveDemo.gold,
     );

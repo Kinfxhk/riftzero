@@ -17,6 +17,7 @@ import {
   type OffmetaRow,
   type TeamPlan,
   shopState,
+  shopFingerprint,
   teamRequest,
   styleParams,
   projectedBuild,
@@ -138,7 +139,10 @@ export function useRift() {
     lastAuto = useRef(""),
     misses = useRef(0),
     suppressed = useRef(false),
-    lastShop = useRef<ReturnType<typeof shopData> | null>(null);
+    lastShop = useRef<{
+      inventory: string;
+      payload: ReturnType<typeof shopData>;
+    } | null>(null);
   const game = demo ?? frame;
   const lab = page === "lab",
     browsing = page === "tiers" && inspect !== 0;
@@ -541,7 +545,10 @@ export function useRift() {
   );
   const decisionCallout = shopDecision(teamPlan);
   const shopPayload: ReturnType<typeof shopData> | null =
-    live && evaluated === signature && db && steps.length
+    live &&
+    evaluated === signature &&
+    db &&
+    (steps.length || (game.owned?.length ?? 0) >= 6)
       ? {
           ...shopData(
             db,
@@ -556,8 +563,9 @@ export function useRift() {
           hasOffer: offer.some(Boolean),
         }
       : null;
+  const inventory = JSON.stringify(game.owned ?? []);
   if (shopPayload) {
-    lastShop.current = shopPayload;
+    lastShop.current = { inventory, payload: shopPayload };
   } else if (game.phase !== "live" || (live && evaluated === signature)) {
     lastShop.current = null;
   }
@@ -571,7 +579,9 @@ export function useRift() {
     data.cards.every((x, i) => !x || x.stat.id === offer[i])
       ? { ...data, interactive }
       : null;
-  const cached = shopPayload ?? lastShop.current;
+  // An outstanding evaluation must not leave an old purchase in the HUD.
+  const cached =
+    lastShop.current?.inventory === inventory ? lastShop.current.payload : null;
   const hudShop =
     visible && shop && state !== "hidden" && cached
       ? {
@@ -608,8 +618,10 @@ export function useRift() {
     scope,
     selectedStyle,
     analysis.activeStyle?.id,
-    path.slice(0, 11),
-    b?.boots,
+    analysis.activeStyle?.label,
+    db?.locale,
+    activeMode === "mayhem" ? (detail?.patch ?? db?.patch) : db?.dd,
+    shopFingerprint(b),
   ]);
   const inMatch =
     game.id === current &&

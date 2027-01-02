@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   teamRequest,
   shopState,
+  shopFingerprint,
   comboMetric,
   signed,
   aligned,
@@ -91,11 +92,46 @@ describe("HUD", () => {
     );
     expect(x.available).toBe(true);
   });
+  it("credits Tear once toward Diadem and accounts for full component slots", () => {
+    expect(plan(db, [2530], [3070], 1850)[0]).toMatchObject({
+      id: 2526,
+      price: 1850,
+      available: true,
+    });
+    const owned = [3032, 3085, 6676, 3072, 3006, 1018];
+    const steps = plan(db, [2517, 3031, 3153], owned, 3100);
+    expect(steps.map((x) => x.id)).toEqual([3031]);
+    expect(steps[0]).toMatchObject({ price: 2900, available: true });
+  });
+  it("changes sync identity for each section, including skill-only and counter-only changes", () => {
+    const b = seed.details["222"].mayhem as unknown as Build;
+    for (const field of [
+      "starter",
+      "boots",
+      "core",
+      "late",
+      "counter",
+      "skills",
+    ] as const) {
+      expect(shopFingerprint({ ...b, [field]: [...b[field], 999] })).not.toBe(
+        shopFingerprint(b),
+      );
+    }
+    expect(shopFingerprint({ ...b })).toBe(shopFingerprint(b));
+  });
+  it("credits a spent Armguard as the same component in the shop", () => {
+    expect(plan(db, [3157], [2421], 1650)[0]).toMatchObject({
+      id: 3157,
+      price: 1650,
+      available: true,
+    });
+  });
   it("normalizes both sides of all Tear evolutions", () => {
     for (const [base, evolved] of [
       [3003, 3040],
       [3004, 3042],
       [3119, 3121],
+      [2526, 2530],
     ]) {
       for (const id of [base, evolved]) {
         const steps = plan(db, [evolved, base], [id], 5000);

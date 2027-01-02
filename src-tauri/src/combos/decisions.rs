@@ -1,7 +1,7 @@
 //! Advisory only. Live Client Data exposes items, not completed bindings,
 //! transformations, Masterwork recipients or evolution choices.
 use super::{Combo, Fight, TeamRequest, catalog, comp, spell};
-use crate::data::{V, f, list, n, s};
+use crate::data::{V, list, n, s};
 use crate::i18n::tr;
 use serde::{Deserialize, Serialize};
 
@@ -271,12 +271,6 @@ fn oath(db: &V, req: &TeamRequest, allies: &[u64], combos: &[Combo]) -> MatchDec
     d
 }
 
-fn eligible(item: &V) -> bool {
-    f(&item["price"]) >= 2000.
-        && !list(&item["tags"])
-            .iter()
-            .any(|v| matches!(s(v), "Boots" | "Starter" | "Lane" | "Jungle" | "Consumable"))
-}
 fn role(c: &V, role: &str) -> bool {
     list(&c["roles"]).iter().any(|v| v == role)
 }
@@ -307,8 +301,8 @@ fn ornn(db: &V, req: &TeamRequest, allies: &[u64]) -> MatchDecision {
                     let first = a
                         .owned
                         .iter()
-                        .map(|id| &db["item"][id.to_string()])
-                        .find(|it| eligible(it));
+                        .find(|id| crate::advisor::items::masterwork(**id))
+                        .map(|id| &db["item"][id.to_string()]);
                     if let Some(item) = first {
                         reason = format!("{} · {why}", s(&item["name"]));
                     } else {
@@ -722,11 +716,23 @@ mod tests {
         assert!(d.hud_callout.unwrap().contains("艾希"));
         r.allies[0].owned = vec![3031];
         assert_eq!(decide(&r).best().unwrap().champ_id, Some(222));
-        for tag in ["Boots", "Starter", "Lane", "Consumable"] {
-            assert!(!eligible(&json!({"price":3000,"tags":[tag]})));
+        for id in [3003, 3004, 3119, 2526, 3006, 3184, 1038, 2003, 226668] {
+            assert!(!crate::advisor::items::masterwork(id));
         }
-        assert!(eligible(&json!({"price":2000,"tags":["Damage"]})));
-        assert!(!eligible(&json!({"price":1999})));
+        for id in [3040, 3042, 3121, 2530, 3031] {
+            assert!(crate::advisor::items::masterwork(id));
+        }
+        r.team = vec![222, 99];
+        r.allies = from_value(json!([{"id":222,"owned":[3004]},{"id":99,"owned":[3089]}])).unwrap();
+        assert_eq!(decide(&r).best().unwrap().champ_id, Some(99));
+        r.allies[0].owned = vec![3004, 3031, 3089];
+        assert!(
+            decide(&r)
+                .best()
+                .unwrap()
+                .reason
+                .contains(s(&snapshot()["db"]["item"]["3031"]["name"]))
+        );
     }
     #[test]
     fn kayn_waits_for_five_and_accounts_for_missing_frontline() {

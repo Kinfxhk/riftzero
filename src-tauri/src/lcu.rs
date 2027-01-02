@@ -1,3 +1,4 @@
+use crate::advisor::items;
 use crate::i18n::tr;
 use crate::{data::*, lockfile::LcuCredentials, store};
 use anyhow::{Context, Result, bail, ensure};
@@ -199,7 +200,7 @@ fn block(label: String, items: Vec<u64>) -> V {
 }
 pub fn item_set(champ: &V, mode: &str, patch: &str, b: &V, advice: &V) -> Result<V> {
     ensure!(
-        advice["activeStyle"]["health"]["syncAllowed"] != false,
+        advice["syncAllowed"] != false && advice["activeStyle"]["health"]["syncAllowed"] != false,
         tr("核心裝備已失效")
     );
     let cid = n(&champ["id"]);
@@ -237,7 +238,56 @@ pub fn item_set(champ: &V, mode: &str, patch: &str, b: &V, advice: &V) -> Result
         core = path.iter().take(3).copied().collect();
         late = path.iter().skip(3).take(8).copied().collect();
     }
-    let boots = ids(projected("boots"));
+    // Also guard callers exporting an older cached build with no projection.
+    let mayhem = mode == "mayhem";
+    let owned = buy_ids(&advice["build"]["owned"]);
+    let picks = ids(&advice["build"]["questPicks"]);
+    let boots = buy_ids(projected("boots"))
+        .into_iter()
+        .filter(|i| {
+            items::boot(*i) && items::simulate(&owned, *i, &picks, mayhem).is_some_and(|p| p.fits)
+        })
+        .take(1)
+        .collect::<Vec<_>>();
+    let mut stock = boots
+        .first()
+        .and_then(|id| items::simulate(&owned, *id, &picks, mayhem))
+        .map_or_else(|| owned.clone(), |tx| tx.inventory);
+    let mut emitted = Vec::new();
+    for section in [&mut core, &mut late] {
+        section.iter_mut().for_each(|id| *id = buy_id(*id));
+        section.retain(|id| {
+            if !items::legendary(*id) || !items::purchase(*id, mayhem) || emitted.contains(id) {
+                return false;
+            }
+            if !owned.contains(id) {
+                let Some(tx) = items::simulate(&stock, *id, &picks, mayhem) else {
+                    return false;
+                };
+                if !tx.fits {
+                    return false;
+                }
+                stock = tx.inventory;
+            }
+            emitted.push(*id);
+            true
+        });
+    }
+    ensure!(!core.is_empty(), tr("暫無可靠出裝，未寫入商店"));
+    let mut counter = Vec::new();
+    for id in buy_ids(projected("counter")) {
+        if items::boot(id) || owned.contains(&id) || counter.contains(&id) {
+            continue;
+        }
+        if !stock.contains(&id) {
+            let Some(tx) = items::simulate(&stock, id, &picks, mayhem) else {
+                continue;
+            };
+            stock = tx.inventory;
+        }
+        counter.push(id);
+    }
+    let starter = items::opening(ids(projected("starter")), &owned, &picks, mayhem);
     let boot = b["bootWr"]
         .as_f64()
         .filter(|_| boots.first() == ids(&b["boots"]).first())
@@ -264,34 +314,40 @@ pub fn item_set(champ: &V, mode: &str, patch: &str, b: &V, advice: &V) -> Result
     } else {
         String::new()
     };
+    let mut core_label =
+        crate::i18n::render("③ 建議出裝順序 Core Build{0}", &[format_args!("{}", stat)]);
+    if starter.is_empty() && !skills.is_empty() {
+        core_label.push_str(&format!(" · {skills}"));
+    }
     let blocks = vec![
         block(
             crate::i18n::render(
                 "① 起手裝備 (1400G) · 技能主點 {0}",
                 &[format_args!("{}", skills)],
             ),
-            ids(projected("starter")),
+            starter,
         ),
         block(
             crate::i18n::render("② 推薦鞋子{0}", &[format_args!("{}", boot)]),
             boots,
         ),
-        block(
-            crate::i18n::render("③ 建議出裝順序 Core Build{0}", &[format_args!("{}", stat)]),
-            core,
-        ),
+        block(core_label, core),
         block(tr("④ 後期成型與延伸裝備").into(), late),
-        block(
-            tr("⑤ 局勢針對裝（重傷 / 穿透 / 保命）").into(),
-            ids(projected("counter")),
-        ),
+        block(tr("⑤ 局勢針對裝（重傷 / 穿透 / 保命）").into(), counter),
     ];
     Ok(
         json!({"uid":"riftzero-aram-current","title":format!("[RiftZero] {name} · {label} {patch}"),"associatedChampions":[cid],"associatedMaps":[12,11],"map":"any","mode":"any","sortrank":-1,"sortRank":-1,"startedFrom":"blank","type":"custom","preferredItemSlots":[],"blocks":blocks.into_iter().filter(|b|!list(&b["items"]).is_empty()).collect::<Vec<_>>() }),
     )
 }
 fn managed(set: &V) -> bool {
-    s(&set["uid"]).starts_with("riftzero-") || s(&set["title"]).starts_with("[RiftZero]")
+    let uid = s(&set["uid"]);
+    uid == "riftzero-aram-current"
+        || uid
+            .strip_prefix("riftzero-aram-fallback-")
+            .is_some_and(|raw| {
+                raw.parse::<u64>()
+                    .is_ok_and(|n| n > 0 && n.to_string() == raw)
+            })
 }
 fn merge(mut old: V, set: &V) -> Result<V> {
     let sets = old
@@ -322,13 +378,16 @@ fn block_shape(x: &V) -> Vec<Vec<(String, u64)>> {
 }
 fn matches_written(x: &V, set: &V) -> bool {
     let cid = n(&set["associatedChampions"][0]);
-    let same_id = x["uid"] == set["uid"]
-        || (s(&x["title"]).starts_with("[RiftZero]") && x["title"] == set["title"]);
+    let same_id = managed(x) && x["uid"] == set["uid"] && x["title"] == set["title"];
     let champs = ids(&x["associatedChampions"]);
     let maps = ids(&x["associatedMaps"]);
     same_id
         && champs.contains(&cid)
         && (maps.is_empty() || maps.contains(&12))
+        && list(&x["blocks"])
+            .iter()
+            .map(|b| &b["type"])
+            .eq(list(&set["blocks"]).iter().map(|b| &b["type"]))
         && block_shape(x) == block_shape(set)
 }
 pub async fn sync(api: &(impl Api + Sync), sid: u64, mut set: V) -> Result<&'static str> {
@@ -638,17 +697,31 @@ pub fn valid_runes(rune: &V) -> bool {
         && n(&rune["subStyleId"]) > 0
         && rune["primaryStyleId"] != rune["subStyleId"]
 }
-pub async fn runes(api: &(impl Api + Sync), rune: &V, name: &str) -> Result<()> {
+pub async fn runes(
+    api: &(impl Api + Sync),
+    rune: &V,
+    name: &str,
+    dir: &Path,
+    sid: u64,
+) -> Result<()> {
+    ensure!(sid > 0, tr("尚未登入"));
+    let receipt = store::RunePage::read(dir, sid);
     ensure!(valid_runes(rune), tr("符文資料不完整"));
     let url = "/lol-perks/v1/pages";
     let pages = api.ok("GET", url, V::Null).await?;
     let arr = pages.as_array().context(tr("無法讀取符文頁"))?;
     let mut page = rune.clone();
-    page["name"] = json!(format!("[RiftZero] {name}"));
+    let generated = format!("[RiftZero] {name}");
+    page["name"] = json!(generated);
     page["current"] = json!(true);
     let id = if let Some(id) = arr
         .iter()
-        .find(|p| s(&p["name"]).starts_with("[RiftZero]") && p["isEditable"] == true)
+        .find(|p| {
+            p["isEditable"] == true
+                && receipt
+                    .as_ref()
+                    .is_some_and(|r| r.id > 0 && p["id"] == r.id && p["name"] == r.name)
+        })
         .and_then(|p| p["id"].as_u64())
     {
         api.ok("PUT", &format!("{url}/{id}"), page).await?;
@@ -658,11 +731,17 @@ pub async fn runes(api: &(impl Api + Sync), rune: &V, name: &str) -> Result<()> 
         ensure!(
             n(&inv["ownedPageCount"])
                 > arr.iter().filter(|p| p["isEditable"] == true).count() as u64,
-            tr("符文頁已滿或容量未知，請預留一頁或命名為 [RiftZero]")
+            tr("符文頁已滿或容量未知，請預留一頁")
         );
         let new = api.ok("POST", url, page).await?;
         new["id"].as_u64().context(tr("未回傳新增符文頁編號"))?
     };
+    ensure!(id > 0, tr("未回傳新增符文頁編號"));
+    store::RunePage {
+        id,
+        name: generated,
+    }
+    .save(dir, sid)?;
     api.ok("PUT", "/lol-perks/v1/currentpage", json!(id))
         .await?;
     Ok(())
@@ -819,11 +898,94 @@ mod tests {
         let a = sample();
         let m=merge(json!({"itemSets":[{"uid":"riftzero-old"},{"title":"[RiftZero] X"},{"title":"My [RiftZero]"}],"accountId":123}),&a).unwrap();
         assert_eq!(m["accountId"], 123);
-        assert_eq!(list(&m["itemSets"]).len(), 2);
+        assert_eq!(list(&m["itemSets"]).len(), 4);
         assert_eq!(m["itemSets"][0], a);
         assert_eq!(a["associatedMaps"], json!([12, 11]));
         assert_eq!(list(&a["blocks"]).len(), 5);
         assert_eq!(a["blocks"][0]["items"][1]["count"], 2)
+    }
+    #[tokio::test]
+    async fn personal_titles_and_unknown_uids_survive_and_stale_labels_fail_413() {
+        let set = sample();
+        let personal = json!({"uid":"mine","title":"[RiftZero] my custom"});
+        let old = json!({"itemSets":[personal,{"uid":"riftzero-aram-fallback-mine"},{"uid":"riftzero-aram-fallback-22"},set]});
+        let merged = merge(old, &set).unwrap();
+        assert_eq!(list(&merged["itemSets"]).len(), 3);
+        assert_eq!(merged["itemSets"][1], personal);
+        assert_eq!(merged["itemSets"][2]["uid"], "riftzero-aram-fallback-mine");
+        let mut fallback = set.clone();
+        fallback["uid"] = json!("riftzero-aram-fallback-222");
+        for field in ["title", "skills"] {
+            let mut stale = fallback.clone();
+            if field == "title" {
+                stale["title"] = json!("[RiftZero] old")
+            } else {
+                stale["blocks"][0]["type"] = json!("old WQE")
+            }
+            assert!(!matches_written(&stale, &fallback));
+            let api = Mock::new(vec![
+                (200, json!({"itemSets":[stale,personal]})),
+                (413, V::Null),
+            ]);
+            assert!(sync(&api, 3, set.clone()).await.is_err());
+            assert_eq!(api.calls().len(), 2);
+        }
+    }
+    #[test]
+    fn export_filters_cached_exclusivity_queue_and_tear_ids() {
+        let seed = crate::snapshot();
+        let b = json!({"starter":[3184,2003],"boots":[3006,3020],"core":[2530,3003,3302],"late":[3033,3135,123430,3074,3748],"counter":[3156,3036,3137]});
+        let set = item_set(
+            &seed["db"]["champ"]["222"],
+            "aram",
+            "16.24",
+            &b,
+            &json!({"build":{"owned":[6673]}}),
+        )
+        .unwrap();
+        let flat = block_shape(&set)
+            .into_iter()
+            .flatten()
+            .map(|i| i.0.parse::<u64>().unwrap())
+            .collect::<Vec<_>>();
+        assert_eq!(flat, vec![3184, 2003, 3006, 2526, 3302, 3074]);
+        let minimal = json!({"core":[3031],"skills":["W","Q","E"]});
+        let no_starter = item_set(
+            &seed["db"]["champ"]["222"],
+            "aram",
+            "16.24",
+            &minimal,
+            &V::Null,
+        )
+        .unwrap();
+        assert!(s(&no_starter["blocks"][0]["type"]).contains("W > Q > E"));
+    }
+    #[tokio::test]
+    async fn renamed_or_untracked_pages_are_never_reused() {
+        let dir = tempfile::tempdir().unwrap();
+        let rune = &crate::snapshot()["details"]["222"]["mayhem"]["runes"];
+        let api = Mock::new(vec![
+            (
+                200,
+                json!([{"id":8,"isEditable":true,"name":"[RiftZero] mine"}]),
+            ),
+            (200, json!({"ownedPageCount":2})),
+            (200, json!({"id":9})),
+            (200, V::Null),
+        ]);
+        runes(&api, rune, "X", dir.path(), 1).await.unwrap();
+        assert_eq!(api.calls()[2].0, "POST");
+        assert_eq!(store::RunePage::read(dir.path(), 1).unwrap().id, 9);
+        assert!(store::RunePage::read(dir.path(), 2).is_none());
+        let api = Mock::new(vec![
+            (
+                200,
+                json!([{"id":9,"isEditable":true,"name":"[RiftZero] renamed"}]),
+            ),
+            (200, json!({"ownedPageCount":1})),
+        ]);
+        assert!(runes(&api, rune, "Y", dir.path(), 1).await.is_err());
+        assert!(api.calls().iter().all(|c| c.0 == "GET"));
     }
     #[tokio::test]
     async fn abort_without_get() {
@@ -992,6 +1154,7 @@ mod tests {
     }
     #[tokio::test]
     async fn full_pages_never_delete() {
+        let dir = tempfile::tempdir().unwrap();
         let api = Mock::new(vec![
             (200, json!([{"name":"mine","isEditable":true}])),
             (200, json!({"ownedPageCount":1})),
@@ -1000,7 +1163,9 @@ mod tests {
             runes(
                 &api,
                 &crate::snapshot()["details"]["222"]["mayhem"]["runes"],
-                "X"
+                "X",
+                dir.path(),
+                1
             )
             .await
             .is_err()
@@ -1009,6 +1174,13 @@ mod tests {
     }
     #[tokio::test]
     async fn reuse_page() {
+        let dir = tempfile::tempdir().unwrap();
+        store::RunePage {
+            id: 8,
+            name: "[RiftZero]".into(),
+        }
+        .save(dir.path(), 1)
+        .unwrap();
         let api = Mock::new(vec![
             (200, json!([{"name":"[RiftZero]","isEditable":true,"id":8}])),
             (200, V::Null),
@@ -1018,6 +1190,8 @@ mod tests {
             &api,
             &crate::snapshot()["details"]["222"]["mayhem"]["runes"],
             "X",
+            dir.path(),
+            1,
         )
         .await
         .unwrap();
@@ -1049,6 +1223,13 @@ mod tests {
     }
     #[tokio::test]
     async fn rune_update_failure_cannot_delete() {
+        let dir = tempfile::tempdir().unwrap();
+        store::RunePage {
+            id: 8,
+            name: "[RiftZero]".into(),
+        }
+        .save(dir.path(), 1)
+        .unwrap();
         let api = Mock::new(vec![
             (200, json!([{"name":"[RiftZero]","isEditable":true,"id":8}])),
             (503, V::Null),
@@ -1057,7 +1238,9 @@ mod tests {
             runes(
                 &api,
                 &crate::snapshot()["details"]["222"]["aram"]["runes"],
-                "X"
+                "X",
+                dir.path(),
+                1
             )
             .await
             .is_err()

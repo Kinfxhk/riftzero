@@ -872,7 +872,7 @@
       "partype": "Mana"
     }
   },
-  "trackedItemCount": 110,
+  "trackedItemCount": 202,
   "trackedItems": {
     "1001": {
       "cdDescHash": "2c946b092b0c",
@@ -889,6 +889,382 @@
         "FlatMovementSpeedMod": 25
       }
     },
+    "1004": {
+      "cdDescHash": "e5d1dcc91603",
+      "cdInStore": true,
+      "cdPrice": 200,
+      "descHash": "e5d1dcc91603",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Faerie Charm",
+      "price": 200,
+      "purchasable": true,
+      "stats": {}
+    },
+    "1006": {
+      "cdDescHash": "3984893bb8ec",
+      "cdInStore": true,
+      "cdPrice": 300,
+      "descHash": "3984893bb8ec",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Rejuvenation Bead",
+      "price": 300,
+      "purchasable": true,
+      "stats": {}
+    },
+    "1011": {
+      "cdDescHash": "15da044d1b24",
+      "cdInStore": true,
+      "cdPrice": 900,
+      "descHash": "15da044d1b24",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Giant's Belt",
+      "price": 900,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 350
+      }
+    },
+    "1018": {
+      "cdDescHash": "bcbe5f8be1d7",
+      "cdInStore": true,
+      "cdPrice": 600,
+      "descHash": "bcbe5f8be1d7",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Cloak of Agility",
+      "price": 600,
+      "purchasable": true,
+      "stats": {
+        "FlatCritChanceMod": 0.15
+      }
+    },
+    "1026": {
+      "cdDescHash": "54a4137df30a",
+      "cdInStore": true,
+      "cdPrice": 850,
+      "descHash": "54a4137df30a",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Blasting Wand",
+      "price": 850,
+      "purchasable": true,
+      "stats": {
+        "FlatMagicDamageMod": 45
+      }
+    },
+    "1027": {
+      "cdDescHash": "b6b126e945f2",
+      "cdInStore": true,
+      "cdPrice": 300,
+      "descHash": "b6b126e945f2",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Sapphire Crystal",
+      "price": 300,
+      "purchasable": true,
+      "stats": {
+        "FlatMPPoolMod": 300
+      }
+    },
+    "1028": {
+      "cdDescHash": "c62592db879f",
+      "cdInStore": true,
+      "cdPrice": 400,
+      "descHash": "c62592db879f",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Ruby Crystal",
+      "price": 400,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 150
+      }
+    },
+    "1029": {
+      "cdDescHash": "a3b43b43617a",
+      "cdInStore": true,
+      "cdPrice": 300,
+      "descHash": "a3b43b43617a",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Cloth Armor",
+      "price": 300,
+      "purchasable": true,
+      "stats": {
+        "FlatArmorMod": 15
+      }
+    },
+    "1031": {
+      "cdDescHash": "fea80cf7f8e7",
+      "cdInStore": true,
+      "cdPrice": 800,
+      "descHash": "fea80cf7f8e7",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Chain Vest",
+      "price": 800,
+      "purchasable": true,
+      "stats": {
+        "FlatArmorMod": 40
+      }
+    },
+    "1033": {
+      "cdDescHash": "067ff721df19",
+      "cdInStore": true,
+      "cdPrice": 400,
+      "descHash": "067ff721df19",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Null-Magic Mantle",
+      "price": 400,
+      "purchasable": true,
+      "stats": {
+        "FlatSpellBlockMod": 20
+      }
+    },
+    "1036": {
+      "cdDescHash": "8f9926fe6af0",
+      "cdInStore": true,
+      "cdPrice": 350,
+      "descHash": "8f9926fe6af0",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Long Sword",
+      "price": 350,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 10
+      }
+    },
+    "1037": {
+      "cdDescHash": "9ef8029afdfb",
+      "cdInStore": true,
+      "cdPrice": 875,
+      "descHash": "9ef8029afdfb",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Pickaxe",
+      "price": 875,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 25
+      }
+    },
+    "1038": {
+      "cdDescHash": "425a791354be",
+      "cdInStore": true,
+      "cdPrice": 1300,
+      "descHash": "425a791354be",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "B. F. Sword",
+      "price": 1300,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 40
+      }
+    },
+    "1042": {
+      "cdDescHash": "124411860499",
+      "cdInStore": true,
+      "cdPrice": 250,
+      "descHash": "124411860499",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Dagger",
+      "price": 250,
+      "purchasable": true,
+      "stats": {
+        "PercentAttackSpeedMod": 0.1
+      }
+    },
+    "1043": {
+      "cdDescHash": "6e1aefa07003",
+      "cdInStore": true,
+      "cdPrice": 700,
+      "descHash": "6e1aefa07003",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Recurve Bow",
+      "price": 700,
+      "purchasable": true,
+      "stats": {
+        "PercentAttackSpeedMod": 0.15
+      }
+    },
+    "1052": {
+      "cdDescHash": "4498cadf46a7",
+      "cdInStore": true,
+      "cdPrice": 400,
+      "descHash": "4498cadf46a7",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Amplifying Tome",
+      "price": 400,
+      "purchasable": true,
+      "stats": {
+        "FlatMagicDamageMod": 20
+      }
+    },
+    "1053": {
+      "cdDescHash": "442564e60e92",
+      "cdInStore": true,
+      "cdPrice": 900,
+      "descHash": "442564e60e92",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Vampiric Scepter",
+      "price": 900,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 15,
+        "PercentLifeStealMod": 0.07
+      }
+    },
+    "1054": {
+      "cdDescHash": "d596a5480eef",
+      "cdInStore": true,
+      "cdPrice": 450,
+      "descHash": "d596a5480eef",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Doran's Shield",
+      "price": 450,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 110,
+        "FlatHPRegenMod": 0.8
+      }
+    },
+    "1055": {
+      "cdDescHash": "8c21fd18b5d3",
+      "cdInStore": true,
+      "cdPrice": 450,
+      "descHash": "8c21fd18b5d3",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Doran's Blade",
+      "price": 450,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 80,
+        "FlatPhysicalDamageMod": 10
+      }
+    },
+    "1056": {
+      "cdDescHash": "37f448911926",
+      "cdInStore": true,
+      "cdPrice": 400,
+      "descHash": "37f448911926",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Doran's Ring",
+      "price": 400,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 90,
+        "FlatMagicDamageMod": 18
+      }
+    },
+    "1057": {
+      "cdDescHash": "0500947ce6be",
+      "cdInStore": true,
+      "cdPrice": 850,
+      "descHash": "0500947ce6be",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Negatron Cloak",
+      "price": 850,
+      "purchasable": true,
+      "stats": {
+        "FlatSpellBlockMod": 45
+      }
+    },
+    "1058": {
+      "cdDescHash": "3997b1d40b4b",
+      "cdInStore": true,
+      "cdPrice": 1200,
+      "descHash": "3997b1d40b4b",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Needlessly Large Rod",
+      "price": 1200,
+      "purchasable": true,
+      "stats": {
+        "FlatMagicDamageMod": 65
+      }
+    },
+    "1086": {
+      "cdDescHash": "f2049dc6f0cd",
+      "cdInStore": true,
+      "cdPrice": 400,
+      "descHash": "f2049dc6f0cd",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Doran's Bow",
+      "price": 400,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 7,
+        "PercentAttackSpeedMod": 0.15
+      }
+    },
+    "1092": {
+      "cdDescHash": "e3b0c44298fc",
+      "cdInStore": true,
+      "cdPrice": 0,
+      "descHash": "e3b0c44298fc",
+      "ha": false,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Quest: Bot",
+      "price": 0,
+      "purchasable": true,
+      "stats": {}
+    },
+    "1120": {
+      "cdDescHash": "b99acc15aa6b",
+      "cdInStore": true,
+      "cdPrice": 450,
+      "descHash": "b99acc15aa6b",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Doran's Helm",
+      "price": 450,
+      "purchasable": true,
+      "stats": {
+        "FlatArmorMod": 8,
+        "FlatHPPoolMod": 150,
+        "FlatSpellBlockMod": 8
+      }
+    },
     "2003": {
       "cdDescHash": "b126774393c6",
       "cdInStore": true,
@@ -899,6 +1275,92 @@
       "inStore": true,
       "name": "Health Potion",
       "price": 50,
+      "purchasable": true,
+      "stats": {}
+    },
+    "2010": {
+      "cdDescHash": "67be89b5fe35",
+      "cdInStore": false,
+      "cdPrice": 50,
+      "descHash": "67be89b5fe35",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": false,
+      "name": "Total Biscuit of Everlasting Will",
+      "price": 50,
+      "purchasable": false,
+      "stats": {}
+    },
+    "2019": {
+      "cdDescHash": "58e8deaed3fe",
+      "cdInStore": true,
+      "cdPrice": 1100,
+      "descHash": "58e8deaed3fe",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Steel Sigil",
+      "price": 1100,
+      "purchasable": true,
+      "stats": {
+        "FlatArmorMod": 30,
+        "FlatPhysicalDamageMod": 15
+      }
+    },
+    "2020": {
+      "cdDescHash": "75ce29862209",
+      "cdInStore": true,
+      "cdPrice": 1337,
+      "descHash": "75ce29862209",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "The Brutalizer",
+      "price": 1337,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 25
+      }
+    },
+    "2021": {
+      "cdDescHash": "ed86bf7fed61",
+      "cdInStore": true,
+      "cdPrice": 1150,
+      "descHash": "ed86bf7fed61",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Tunneler",
+      "price": 1150,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 250,
+        "FlatPhysicalDamageMod": 15
+      }
+    },
+    "2022": {
+      "cdDescHash": "6edb7e6cff09",
+      "cdInStore": true,
+      "cdPrice": 250,
+      "descHash": "6edb7e6cff09",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Glowing Mote",
+      "price": 250,
+      "purchasable": true,
+      "stats": {}
+    },
+    "2031": {
+      "cdDescHash": "f14ff056b0f0",
+      "cdInStore": true,
+      "cdPrice": 150,
+      "descHash": "f14ff056b0f0",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Refillable Potion",
+      "price": 150,
       "purchasable": true,
       "stats": {}
     },
@@ -916,6 +1378,122 @@
       "stats": {
         "FlatHPPoolMod": 150,
         "FlatHPRegenMod": 4
+      }
+    },
+    "2065": {
+      "cdDescHash": "8fd958c9f2db",
+      "cdInStore": true,
+      "cdPrice": 2200,
+      "descHash": "8fd958c9f2db",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Shurelya's Battlesong",
+      "price": 2200,
+      "purchasable": true,
+      "stats": {
+        "FlatMagicDamageMod": 50,
+        "PercentMovementSpeedMod": 0.04
+      }
+    },
+    "2138": {
+      "cdDescHash": "a028d43d4df5",
+      "cdInStore": true,
+      "cdPrice": 500,
+      "descHash": "a028d43d4df5",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Elixir of Iron",
+      "price": 500,
+      "purchasable": true,
+      "stats": {}
+    },
+    "2139": {
+      "cdDescHash": "dbfbe83c9d5c",
+      "cdInStore": true,
+      "cdPrice": 500,
+      "descHash": "dafd81297c41",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Elixir of Sorcery",
+      "price": 500,
+      "purchasable": true,
+      "stats": {}
+    },
+    "2140": {
+      "cdDescHash": "75711b7e6c0d",
+      "cdInStore": true,
+      "cdPrice": 500,
+      "descHash": "75711b7e6c0d",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Elixir of Wrath",
+      "price": 500,
+      "purchasable": true,
+      "stats": {}
+    },
+    "2141": {
+      "cdDescHash": "ed28424a1dc8",
+      "cdInStore": true,
+      "cdPrice": 300,
+      "descHash": "ed28424a1dc8",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Cappa Juice",
+      "price": 300,
+      "purchasable": true,
+      "stats": {}
+    },
+    "2420": {
+      "cdDescHash": "20b947af99ea",
+      "cdInStore": true,
+      "cdPrice": 1600,
+      "descHash": "20b947af99ea",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Seeker's Armguard",
+      "price": 1600,
+      "purchasable": true,
+      "stats": {
+        "FlatArmorMod": 25,
+        "FlatMagicDamageMod": 40
+      }
+    },
+    "2421": {
+      "cdDescHash": "e70a7615bc99",
+      "cdInStore": true,
+      "cdPrice": 1600,
+      "descHash": "e70a7615bc99",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Shattered Armguard",
+      "price": 1600,
+      "purchasable": true,
+      "stats": {
+        "FlatArmorMod": 25,
+        "FlatMagicDamageMod": 40
+      }
+    },
+    "2501": {
+      "cdDescHash": "487c9d20a088",
+      "cdInStore": true,
+      "cdPrice": 3300,
+      "descHash": "487c9d20a088",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Overlord's Bloodmail",
+      "price": 3300,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 550,
+        "FlatPhysicalDamageMod": 40
       }
     },
     "2502": {
@@ -966,6 +1544,21 @@
         "FlatSpellBlockMod": 80
       }
     },
+    "2508": {
+      "cdDescHash": "8b53fc94b8e7",
+      "cdInStore": true,
+      "cdPrice": 900,
+      "descHash": "8b53fc94b8e7",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Fated Ashes",
+      "price": 900,
+      "purchasable": true,
+      "stats": {
+        "FlatMagicDamageMod": 30
+      }
+    },
     "2510": {
       "cdDescHash": "453798a6e4ee",
       "cdInStore": true,
@@ -983,6 +1576,23 @@
         "PercentAttackSpeedMod": 0.2
       }
     },
+    "2512": {
+      "cdDescHash": "77073bdb7877",
+      "cdInStore": true,
+      "cdPrice": 2650,
+      "descHash": "77073bdb7877",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Fiendhunter Bolts",
+      "price": 2650,
+      "purchasable": true,
+      "stats": {
+        "FlatCritChanceMod": 0.25,
+        "PercentAttackSpeedMod": 0.45,
+        "PercentMovementSpeedMod": 0.04
+      }
+    },
     "2517": {
       "cdDescHash": "7b64e55107a0",
       "cdInStore": true,
@@ -996,6 +1606,86 @@
       "purchasable": true,
       "stats": {
         "FlatPhysicalDamageMod": 65
+      }
+    },
+    "2522": {
+      "cdDescHash": "790f16e79b92",
+      "cdInStore": true,
+      "cdPrice": 2800,
+      "descHash": "790f16e79b92",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Actualizer",
+      "price": 2800,
+      "purchasable": true,
+      "stats": {
+        "FlatMPPoolMod": 300,
+        "FlatMagicDamageMod": 90
+      }
+    },
+    "2523": {
+      "cdDescHash": "a09f0fd0d5b9",
+      "cdInStore": true,
+      "cdPrice": 2800,
+      "descHash": "a09f0fd0d5b9",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Hexoptics C44",
+      "price": 2800,
+      "purchasable": true,
+      "stats": {
+        "FlatCritChanceMod": 0.25,
+        "FlatPhysicalDamageMod": 55
+      }
+    },
+    "2524": {
+      "cdDescHash": "7a003ee69697",
+      "cdInStore": true,
+      "cdPrice": 2300,
+      "descHash": "7a003ee69697",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Bandlepipes",
+      "price": 2300,
+      "purchasable": true,
+      "stats": {
+        "FlatArmorMod": 20,
+        "FlatHPPoolMod": 200,
+        "FlatSpellBlockMod": 20
+      }
+    },
+    "2525": {
+      "cdDescHash": "d34060dd5158",
+      "cdInStore": true,
+      "cdPrice": 2600,
+      "descHash": "d34060dd5158",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Protoplasm Harness",
+      "price": 2600,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 600
+      }
+    },
+    "2526": {
+      "cdDescHash": "591bebe78c22",
+      "cdInStore": true,
+      "cdPrice": 2250,
+      "descHash": "591bebe78c22",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Whispering Circlet",
+      "price": 2250,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 200,
+        "FlatMPPoolMod": 300
       }
     },
     "2530": {
@@ -1107,6 +1797,22 @@
         "FlatMovementSpeedMod": 45
       }
     },
+    "3024": {
+      "cdDescHash": "1f7a630c33dc",
+      "cdInStore": true,
+      "cdPrice": 900,
+      "descHash": "1f7a630c33dc",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Glacial Buckler",
+      "price": 900,
+      "purchasable": true,
+      "stats": {
+        "FlatArmorMod": 25,
+        "FlatMPPoolMod": 300
+      }
+    },
     "3026": {
       "cdDescHash": "f1a3e700c46a",
       "cdInStore": true,
@@ -1171,6 +1877,21 @@
         "FlatPhysicalDamageMod": 35
       }
     },
+    "3035": {
+      "cdDescHash": "0695aec971be",
+      "cdInStore": true,
+      "cdPrice": 1450,
+      "descHash": "0695aec971be",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Last Whisper",
+      "price": 1450,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 20
+      }
+    },
     "3036": {
       "cdDescHash": "35dd4ec5912b",
       "cdInStore": true,
@@ -1185,6 +1906,22 @@
       "stats": {
         "FlatCritChanceMod": 0.25,
         "FlatPhysicalDamageMod": 35
+      }
+    },
+    "3039": {
+      "cdDescHash": "c30c1902e2c4",
+      "cdInStore": true,
+      "cdPrice": 2900,
+      "descHash": "c30c1902e2c4",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Atma's Reckoning",
+      "price": 2900,
+      "purchasable": true,
+      "stats": {
+        "FlatCritChanceMod": 0.2,
+        "FlatHPPoolMod": 700
       }
     },
     "3040": {
@@ -1235,6 +1972,39 @@
         "FlatPhysicalDamageMod": 35
       }
     },
+    "3044": {
+      "cdDescHash": "d8c49e28aa62",
+      "cdInStore": true,
+      "cdPrice": 1100,
+      "descHash": "d8c49e28aa62",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Phage",
+      "price": 1100,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 200,
+        "FlatPhysicalDamageMod": 15
+      }
+    },
+    "3046": {
+      "cdDescHash": "1dc75040e15f",
+      "cdInStore": true,
+      "cdPrice": 2650,
+      "descHash": "1dc75040e15f",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Phantom Dancer",
+      "price": 2650,
+      "purchasable": true,
+      "stats": {
+        "FlatCritChanceMod": 0.25,
+        "PercentAttackSpeedMod": 0.65,
+        "PercentMovementSpeedMod": 0.1
+      }
+    },
     "3047": {
       "cdDescHash": "e9dad5192451",
       "cdInStore": true,
@@ -1249,6 +2019,39 @@
       "stats": {
         "FlatArmorMod": 25,
         "FlatMovementSpeedMod": 45
+      }
+    },
+    "3050": {
+      "cdDescHash": "1fb86864c8bd",
+      "cdInStore": true,
+      "cdPrice": 2200,
+      "descHash": "1fb86864c8bd",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Zeke's Convergence",
+      "price": 2200,
+      "purchasable": true,
+      "stats": {
+        "FlatArmorMod": 25,
+        "FlatHPPoolMod": 300,
+        "FlatSpellBlockMod": 25
+      }
+    },
+    "3051": {
+      "cdDescHash": "be9c91b0080b",
+      "cdInStore": true,
+      "cdPrice": 1200,
+      "descHash": "be9c91b0080b",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Hearthbound Axe",
+      "price": 1200,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 20,
+        "PercentAttackSpeedMod": 0.2
       }
     },
     "3053": {
@@ -1266,6 +2069,19 @@
         "FlatHPPoolMod": 400
       }
     },
+    "3057": {
+      "cdDescHash": "3a2cca3f36f5",
+      "cdInStore": true,
+      "cdPrice": 900,
+      "descHash": "3a2cca3f36f5",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Sheen",
+      "price": 900,
+      "purchasable": true,
+      "stats": {}
+    },
     "3065": {
       "cdDescHash": "b3f043d96d67",
       "cdInStore": true,
@@ -1280,6 +2096,37 @@
       "stats": {
         "FlatHPPoolMod": 400,
         "FlatSpellBlockMod": 50
+      }
+    },
+    "3066": {
+      "cdDescHash": "4eae0e39403d",
+      "cdInStore": true,
+      "cdPrice": 800,
+      "descHash": "4eae0e39403d",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Winged Moonplate",
+      "price": 800,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 200,
+        "PercentMovementSpeedMod": 0.04
+      }
+    },
+    "3067": {
+      "cdDescHash": "36785e4974e4",
+      "cdInStore": true,
+      "cdPrice": 800,
+      "descHash": "36785e4974e4",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Kindlegem",
+      "price": 800,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 200
       }
     },
     "3068": {
@@ -1394,6 +2241,36 @@
         "FlatHPPoolMod": 150
       }
     },
+    "3076": {
+      "cdDescHash": "5574ac210985",
+      "cdInStore": true,
+      "cdPrice": 800,
+      "descHash": "5574ac210985",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Bramble Vest",
+      "price": 800,
+      "purchasable": true,
+      "stats": {
+        "FlatArmorMod": 30
+      }
+    },
+    "3077": {
+      "cdDescHash": "7a8e16d5acd7",
+      "cdInStore": true,
+      "cdPrice": 1200,
+      "descHash": "7a8e16d5acd7",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Tiamat",
+      "price": 1200,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 25
+      }
+    },
     "3078": {
       "cdDescHash": "965b9ea2378a",
       "cdInStore": true,
@@ -1409,6 +2286,21 @@
         "FlatHPPoolMod": 333,
         "FlatPhysicalDamageMod": 36,
         "PercentAttackSpeedMod": 0.3
+      }
+    },
+    "3082": {
+      "cdDescHash": "8f9ed3c472c5",
+      "cdInStore": true,
+      "cdPrice": 1000,
+      "descHash": "8f9ed3c472c5",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Warden's Mail",
+      "price": 1000,
+      "purchasable": true,
+      "stats": {
+        "FlatArmorMod": 40
       }
     },
     "3083": {
@@ -1456,6 +2348,23 @@
         "FlatCritChanceMod": 0.25,
         "PercentAttackSpeedMod": 0.4,
         "PercentMovementSpeedMod": 0.05
+      }
+    },
+    "3086": {
+      "cdDescHash": "a3407325179b",
+      "cdInStore": true,
+      "cdPrice": 1200,
+      "descHash": "a3407325179b",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Zeal",
+      "price": 1200,
+      "purchasable": true,
+      "stats": {
+        "FlatCritChanceMod": 0.15,
+        "PercentAttackSpeedMod": 0.15,
+        "PercentMovementSpeedMod": 0.04
       }
     },
     "3087": {
@@ -1524,6 +2433,23 @@
         "PercentMovementSpeedMod": 0.04
       }
     },
+    "3095": {
+      "cdDescHash": "c4f1d10eddfe",
+      "cdInStore": true,
+      "cdPrice": 3200,
+      "descHash": "c4f1d10eddfe",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Stormrazor",
+      "price": 3200,
+      "purchasable": true,
+      "stats": {
+        "FlatCritChanceMod": 0.25,
+        "FlatPhysicalDamageMod": 50,
+        "PercentAttackSpeedMod": 0.25
+      }
+    },
     "3100": {
       "cdDescHash": "d18891244859",
       "cdInStore": true,
@@ -1569,6 +2495,37 @@
       "purchasable": true,
       "stats": {
         "FlatMagicDamageMod": 30
+      }
+    },
+    "3108": {
+      "cdDescHash": "bccb467453a8",
+      "cdInStore": true,
+      "cdPrice": 850,
+      "descHash": "bccb467453a8",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Fiendish Codex",
+      "price": 850,
+      "purchasable": true,
+      "stats": {
+        "FlatMagicDamageMod": 25
+      }
+    },
+    "3109": {
+      "cdDescHash": "6a8ad72b8188",
+      "cdInStore": true,
+      "cdPrice": 2300,
+      "descHash": "6a8ad72b8188",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Knight's Vow",
+      "price": 2300,
+      "purchasable": true,
+      "stats": {
+        "FlatArmorMod": 40,
+        "FlatHPPoolMod": 200
       }
     },
     "3110": {
@@ -1618,6 +2575,35 @@
         "FlatHPPoolMod": 150,
         "FlatMagicDamageMod": 50
       }
+    },
+    "3113": {
+      "cdDescHash": "758483b02d7b",
+      "cdInStore": true,
+      "cdPrice": 900,
+      "descHash": "758483b02d7b",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Aether Wisp",
+      "price": 900,
+      "purchasable": true,
+      "stats": {
+        "FlatMagicDamageMod": 30,
+        "PercentMovementSpeedMod": 0.04
+      }
+    },
+    "3114": {
+      "cdDescHash": "dc0b4d53d556",
+      "cdInStore": true,
+      "cdPrice": 600,
+      "descHash": "dc0b4d53d556",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Forbidden Idol",
+      "price": 600,
+      "purchasable": true,
+      "stats": {}
     },
     "3115": {
       "cdDescHash": "7ea082c44da2",
@@ -1699,6 +2685,21 @@
         "FlatMPPoolMod": 1000
       }
     },
+    "3123": {
+      "cdDescHash": "7bb91652e646",
+      "cdInStore": true,
+      "cdPrice": 800,
+      "descHash": "7bb91652e646",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Executioner's Calling",
+      "price": 800,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 15
+      }
+    },
     "3124": {
       "cdDescHash": "a74440b8d418",
       "cdInStore": true,
@@ -1714,6 +2715,21 @@
         "FlatMagicDamageMod": 30,
         "FlatPhysicalDamageMod": 30,
         "PercentAttackSpeedMod": 0.25
+      }
+    },
+    "3133": {
+      "cdDescHash": "6e9cfbc0872f",
+      "cdInStore": true,
+      "cdPrice": 1050,
+      "descHash": "6e9cfbc0872f",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Caulfield's Warhammer",
+      "price": 1050,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 20
       }
     },
     "3134": {
@@ -1778,6 +2794,21 @@
         "PercentLifeStealMod": 0.1
       }
     },
+    "3140": {
+      "cdDescHash": "e450b6a642fa",
+      "cdInStore": true,
+      "cdPrice": 1300,
+      "descHash": "e450b6a642fa",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Quicksilver Sash",
+      "price": 1300,
+      "purchasable": true,
+      "stats": {
+        "FlatSpellBlockMod": 30
+      }
+    },
     "3142": {
       "cdDescHash": "343bf5624404",
       "cdInStore": true,
@@ -1810,6 +2841,36 @@
         "FlatHPPoolMod": 350
       }
     },
+    "3144": {
+      "cdDescHash": "291f73292ee1",
+      "cdInStore": true,
+      "cdPrice": 600,
+      "descHash": "291f73292ee1",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Scout's Slingshot",
+      "price": 600,
+      "purchasable": true,
+      "stats": {
+        "PercentAttackSpeedMod": 0.2
+      }
+    },
+    "3145": {
+      "cdDescHash": "4816514a89e3",
+      "cdInStore": true,
+      "cdPrice": 1100,
+      "descHash": "4816514a89e3",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Hextech Alternator",
+      "price": 1100,
+      "purchasable": true,
+      "stats": {
+        "FlatMagicDamageMod": 45
+      }
+    },
     "3146": {
       "cdDescHash": "4e53ac78dbf8",
       "cdInStore": true,
@@ -1824,6 +2885,22 @@
       "stats": {
         "FlatMagicDamageMod": 80,
         "FlatPhysicalDamageMod": 40
+      }
+    },
+    "3147": {
+      "cdDescHash": "86205dc8280d",
+      "cdInStore": true,
+      "cdPrice": 1300,
+      "descHash": "86205dc8280d",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Haunting Guise",
+      "price": 1300,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 200,
+        "FlatMagicDamageMod": 30
       }
     },
     "3152": {
@@ -1857,6 +2934,22 @@
         "FlatPhysicalDamageMod": 40,
         "PercentAttackSpeedMod": 0.25,
         "PercentLifeStealMod": 0.1
+      }
+    },
+    "3155": {
+      "cdDescHash": "37e72132df54",
+      "cdInStore": true,
+      "cdPrice": 1300,
+      "descHash": "37e72132df54",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Hexdrinker",
+      "price": 1300,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 25,
+        "FlatSpellBlockMod": 25
       }
     },
     "3156": {
@@ -1938,6 +3031,54 @@
         "FlatMagicDamageMod": 75
       }
     },
+    "3177": {
+      "cdDescHash": "c4c39846f63b",
+      "cdInStore": true,
+      "cdPrice": 950,
+      "descHash": "c4c39846f63b",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Guardian's Blade",
+      "price": 950,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 150,
+        "FlatPhysicalDamageMod": 30
+      }
+    },
+    "3179": {
+      "cdDescHash": "4ddf035c18ef",
+      "cdInStore": true,
+      "cdPrice": 2800,
+      "descHash": "4ddf035c18ef",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Umbral Glaive",
+      "price": 2800,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 60
+      }
+    },
+    "3181": {
+      "cdDescHash": "950e56e88e7f",
+      "cdInStore": true,
+      "cdPrice": 3000,
+      "descHash": "950e56e88e7f",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Hullbreaker",
+      "price": 3000,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 500,
+        "FlatPhysicalDamageMod": 40,
+        "PercentMovementSpeedMod": 0.04
+      }
+    },
     "3184": {
       "cdDescHash": "e2274dc5edd4",
       "cdInStore": true,
@@ -1970,6 +3111,22 @@
         "FlatArmorMod": 30,
         "FlatHPPoolMod": 200,
         "FlatSpellBlockMod": 30
+      }
+    },
+    "3211": {
+      "cdDescHash": "858c3f95c774",
+      "cdInStore": true,
+      "cdPrice": 1250,
+      "descHash": "858c3f95c774",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Spectre's Cowl",
+      "price": 1250,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 200,
+        "FlatSpellBlockMod": 35
       }
     },
     "3222": {
@@ -2035,6 +3192,23 @@
         "FlatPhysicalDamageMod": 50
       }
     },
+    "3742": {
+      "cdDescHash": "36af96d8160d",
+      "cdInStore": true,
+      "cdPrice": 2900,
+      "descHash": "36af96d8160d",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Dead Man's Plate",
+      "price": 2900,
+      "purchasable": true,
+      "stats": {
+        "FlatArmorMod": 55,
+        "FlatHPPoolMod": 350,
+        "PercentMovementSpeedMod": 0.04
+      }
+    },
     "3748": {
       "cdDescHash": "0f29f4c76a58",
       "cdInStore": true,
@@ -2049,6 +3223,21 @@
       "stats": {
         "FlatHPPoolMod": 600,
         "FlatPhysicalDamageMod": 40
+      }
+    },
+    "3801": {
+      "cdDescHash": "d8440c5a9f00",
+      "cdInStore": true,
+      "cdPrice": 800,
+      "descHash": "d8440c5a9f00",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Crystalline Bracer",
+      "price": 800,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 200
       }
     },
     "3802": {
@@ -2067,6 +3256,22 @@
         "FlatMagicDamageMod": 40
       }
     },
+    "3803": {
+      "cdDescHash": "e105c09667c4",
+      "cdInStore": true,
+      "cdPrice": 1300,
+      "descHash": "e105c09667c4",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Catalyst of Aeons",
+      "price": 1300,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 300,
+        "FlatMPPoolMod": 375
+      }
+    },
     "3814": {
       "cdDescHash": "6f2b31f4bf30",
       "cdInStore": true,
@@ -2081,6 +3286,53 @@
       "stats": {
         "FlatHPPoolMod": 250,
         "FlatPhysicalDamageMod": 50
+      }
+    },
+    "3916": {
+      "cdDescHash": "a213a2d6c483",
+      "cdInStore": true,
+      "cdPrice": 800,
+      "descHash": "a213a2d6c483",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Oblivion Orb",
+      "price": 800,
+      "purchasable": true,
+      "stats": {
+        "FlatMagicDamageMod": 25
+      }
+    },
+    "4003": {
+      "cdDescHash": "5fc548628a34",
+      "cdInStore": true,
+      "cdPrice": 1600,
+      "descHash": "5fc548628a34",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Lifeline",
+      "price": 1600,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 25,
+        "PercentMovementSpeedMod": 0.04
+      }
+    },
+    "4004": {
+      "cdDescHash": "d8408166a6c9",
+      "cdInStore": true,
+      "cdPrice": 2800,
+      "descHash": "d8408166a6c9",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Spectral Cutlass",
+      "price": 2800,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 50,
+        "PercentMovementSpeedMod": 0.04
       }
     },
     "4005": {
@@ -2130,6 +3382,54 @@
         "FlatMagicDamageMod": 75
       }
     },
+    "4629": {
+      "cdDescHash": "1574f05d82f4",
+      "cdInStore": true,
+      "cdPrice": 3000,
+      "descHash": "1574f05d82f4",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Cosmic Drive",
+      "price": 3000,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 350,
+        "FlatMagicDamageMod": 70,
+        "PercentMovementSpeedMod": 0.04
+      }
+    },
+    "4630": {
+      "cdDescHash": "34bb3349f922",
+      "cdInStore": true,
+      "cdPrice": 1100,
+      "descHash": "34bb3349f922",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Blighting Jewel",
+      "price": 1100,
+      "purchasable": true,
+      "stats": {
+        "FlatMagicDamageMod": 25
+      }
+    },
+    "4632": {
+      "cdDescHash": "e8860ca6c3e0",
+      "cdInStore": true,
+      "cdPrice": 1600,
+      "descHash": "e8860ca6c3e0",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Verdant Barrier",
+      "price": 1600,
+      "purchasable": true,
+      "stats": {
+        "FlatMagicDamageMod": 40,
+        "FlatSpellBlockMod": 25
+      }
+    },
     "4633": {
       "cdDescHash": "a5760a093527",
       "cdInStore": true,
@@ -2144,6 +3444,21 @@
       "stats": {
         "FlatHPPoolMod": 350,
         "FlatMagicDamageMod": 70
+      }
+    },
+    "4642": {
+      "cdDescHash": "31ab1ba5b333",
+      "cdInStore": true,
+      "cdPrice": 900,
+      "descHash": "31ab1ba5b333",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Bandleglass Mirror",
+      "price": 900,
+      "purchasable": true,
+      "stats": {
+        "FlatMagicDamageMod": 20
       }
     },
     "4645": {
@@ -2353,6 +3668,21 @@
         "FlatMagicDamageMod": 45
       }
     },
+    "6660": {
+      "cdDescHash": "2afa01325dac",
+      "cdInStore": true,
+      "cdPrice": 900,
+      "descHash": "2afa01325dac",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Bami's Cinder",
+      "price": 900,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 150
+      }
+    },
     "6662": {
       "cdDescHash": "f32e4020fe75",
       "cdInStore": true,
@@ -2400,6 +3730,22 @@
         "FlatArmorMod": 45,
         "FlatHPPoolMod": 350,
         "FlatSpellBlockMod": 45
+      }
+    },
+    "6670": {
+      "cdDescHash": "1eb51aa57c35",
+      "cdInStore": true,
+      "cdPrice": 1300,
+      "descHash": "1eb51aa57c35",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Noonquiver",
+      "price": 1300,
+      "purchasable": true,
+      "stats": {
+        "FlatCritChanceMod": 0.2,
+        "FlatPhysicalDamageMod": 15
       }
     },
     "6672": {
@@ -2466,6 +3812,22 @@
       "stats": {
         "FlatCritChanceMod": 0.25,
         "FlatPhysicalDamageMod": 50
+      }
+    },
+    "6690": {
+      "cdDescHash": "76a95278b293",
+      "cdInStore": true,
+      "cdPrice": 775,
+      "descHash": "76a95278b293",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Rectrix",
+      "price": 775,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 15,
+        "PercentMovementSpeedMod": 0.04
       }
     },
     "6692": {
@@ -2558,6 +3920,21 @@
         "FlatPhysicalDamageMod": 55
       }
     },
+    "6699": {
+      "cdDescHash": "237bcc20b853",
+      "cdInStore": true,
+      "cdPrice": 3000,
+      "descHash": "237bcc20b853",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Voltaic Cyclosword",
+      "price": 3000,
+      "purchasable": true,
+      "stats": {
+        "FlatPhysicalDamageMod": 55
+      }
+    },
     "6701": {
       "cdDescHash": "4c3480e4345d",
       "cdInStore": false,
@@ -2571,6 +3948,38 @@
       "purchasable": false,
       "stats": {
         "FlatPhysicalDamageMod": 55
+      }
+    },
+    "8010": {
+      "cdDescHash": "bdee4f5f2d00",
+      "cdInStore": true,
+      "cdPrice": 2900,
+      "descHash": "bdee4f5f2d00",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Bloodletter's Curse",
+      "price": 2900,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 400,
+        "FlatMagicDamageMod": 65
+      }
+    },
+    "8020": {
+      "cdDescHash": "3b6a2dee9d94",
+      "cdInStore": true,
+      "cdPrice": 2650,
+      "descHash": "3b6a2dee9d94",
+      "ha": true,
+      "inDDragon": true,
+      "inStore": true,
+      "name": "Abyssal Mask",
+      "price": 2650,
+      "purchasable": true,
+      "stats": {
+        "FlatHPPoolMod": 350,
+        "FlatSpellBlockMod": 45
       }
     },
     "123430": {

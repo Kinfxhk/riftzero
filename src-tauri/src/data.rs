@@ -15,15 +15,7 @@ pub fn n(x: &V) -> u64 {
 pub fn f(x: &V) -> f64 {
     x.as_f64().unwrap_or_default()
 }
-/// The shop sells only the base Tear upgrade, even after it evolves in inventory.
-pub fn buy_id(id: u64) -> u64 {
-    match id {
-        3040 => 3003,
-        3042 => 3004,
-        3121 => 3119,
-        _ => id,
-    }
-}
+pub(crate) use crate::advisor::items::buy_id;
 pub fn buy_ids(x: &V) -> Vec<u64> {
     ids(x).into_iter().map(buy_id).collect()
 }
@@ -515,7 +507,7 @@ fn catalog(
     let mech = mechanics(kiwi);
     for x in list(cherry) {
         let key = s(&x["augmentNameId"]);
-        if !mech[key].is_object() || s(&x["nameTRA"]).is_empty() {
+        if !mech[key].is_object() || x["enabled"] == false || !valid_name(key, s(&x["nameTRA"])) {
             continue;
         }
         let id = n(&x["id"]).to_string();
@@ -531,7 +523,10 @@ fn catalog(
         out["aug"][&id] = json!({"id":x["id"],"name":x["nameTRA"],"key":key,"rarity":rarity,"icon":icon,"mech":mech[key]});
     }
     for x in list(&b["data"]) {
-        if x["enabled"] == false {
+        if !valid_augment(x) {
+            if let Some(rows) = out["aug"].as_object_mut() {
+                rows.remove(&n(&x["id"]).to_string());
+            }
             continue;
         }
         let id = n(&x["id"]).to_string();
@@ -568,10 +563,18 @@ fn catalog(
     }
     out
 }
-fn rate(row: &V) -> Option<f64> {
+pub fn valid_augment(a: &V) -> bool {
+    a["enabled"] != false && valid_name(s(&a["key"]), s(&a["name"]))
+}
+fn valid_name(key: &str, name: &str) -> bool {
+    !name.trim().is_empty() && !key.to_ascii_lowercase().ends_with("_generic")
+}
+pub fn rate(row: &V) -> Option<f64> {
     row["winRate"]
         .as_f64()
-        .or_else(|| (f(&row["play"]) > 0.).then(|| f(&row["win"]) / f(&row["play"])))
+        .or_else(|| row["win_rate"].as_f64())
+        .or_else(|| Some(row["win"].as_f64()? / row["play"].as_f64()?))
+        .filter(|v| (0.0..=1.0).contains(v))
 }
 pub fn queue_spells(raw: Vec<u64>, mayhem: bool, champ: &V) -> Vec<u64> {
     if !mayhem || raw.len() == 2 && !raw.contains(&3) {
@@ -614,7 +617,7 @@ pub fn build(gg: &V, op: &V, mayhem: bool, champ: &V) -> V {
             } else if ap {
                 3112
             } else {
-                2054
+                3184
             },
             2003,
         ]
@@ -741,12 +744,14 @@ pub fn detail(gg: &V, op: &V, champ: &V) -> V {
     let mut stats = json!({});
     for a in list(&gg["augments"]) {
         let st = &a["stats"];
-        stats[n(&a["id"]).to_string()] = json!({"winRate":st["winRate"],"games":st["games"],"rank":st["rank"],"total":st["total"],"tier":st["tier"],"pickRate":st["pickRate"]})
+        stats[n(&a["id"]).to_string()] = json!({"winRate":rate(st),"games":st["games"],"rank":st["rank"],"total":st["total"],"tier":st["tier"],"pickRate":st["pickRate"]})
     }
     let trios=list(&gg["augmentTrios"]).iter().filter(|r|ids(&r["augmentIds"]).len()==3).map(|r|json!({"ids":r["augmentIds"],"games":r["stats"]["games"],"wr":r["stats"]["winRate"]})).collect::<Vec<_>>();
     let mut aram = build(gg, op, false, champ);
     aram["coreSets"]=V::Array(list(&op["data"]["core_items"]).iter().map(|x|{
-        json!({"ids":buy_ids(&x["ids"]),"play":x["play"],"win":x["win"],"pick_rate":x["pick_rate"]})
+        let mut row=json!({"ids":buy_ids(&x["ids"]),"play":x["play"],"win":x["win"],"pick_rate":x["pick_rate"]});
+        if x["win_rate"].is_number(){row["win_rate"]=x["win_rate"].clone()}
+        row
     }).collect());
     aram["roles"] = op["data"]["summary"]["roles"].clone();
     aram["opPatch"] = op["meta"]["version"].clone();
@@ -936,6 +941,28 @@ mod tests {
             &serde_json::to_vec(&json!({"db":db,"details":details})).unwrap(),
         )
         .unwrap();
+    }
+    #[test]
+    fn fallback_starter_and_rates_use_real_evidence() {
+        let champ = json!({"id":119,"roles":["marksman"]});
+        for mayhem in [false, true] {
+            assert_eq!(
+                build(&V::Null, &V::Null, mayhem, &champ)["starter"],
+                json!([3184, 2003])
+            );
+        }
+        let rows =
+            json!([{"ids":[4,6],"play":1000,"win_rate":0.60},{"ids":[4,21],"play":1000,"win":450}]);
+        let d = detail(
+            &V::Null,
+            &json!({"data":{"summoner_spells":rows,"core_items":rows}}),
+            &champ,
+        );
+        assert_eq!(d["aram"]["spells"], json!([4, 6]));
+        assert_eq!(d["aram"]["coreWr"], 0.6);
+        assert_eq!(rate(&d["aram"]["coreSets"][0]), Some(0.6));
+        assert_eq!(rate(&json!({"play":1000})), None);
+        assert_eq!(rate(&json!({"play":1000,"win":0})), Some(0.));
     }
     #[test]
     fn check_patch_fixtures() {

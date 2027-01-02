@@ -87,6 +87,19 @@ for (const b of catalog) {
       r.slice(0, 4).every((id, i) => slot(p, id) === i),
     tag + " primary",
   );
+  if ([102, 107].includes(b.champId) && b.style === "ap_burst") {
+    assert(!r.includes(8226), tag + " Manaflow Band on manaless champion");
+    if (b.champId === 102) {
+      assert.equal(r[1], 8224);
+      const sorcery = trees.find((tree) => tree.id === 8200);
+      const runeName = (id) => sorcery.slots[1].runes.find((r) => r.id === id)?.name;
+      assert.equal(runeName(8224), "Axiom Arcanist");
+      assert.equal(runeName(8226), "Manaflow Band");
+    }
+    for (const id of [...b.core, ...b.late]) {
+      assert(!items.data[id].stats.FlatMPPoolMod, tag + " mana item " + id);
+    }
+  }
   const subs = r.slice(4, 6).map((id) => slot(s, id));
   assert(subs[0] !== subs[1] && Math.min(...subs) > 0, tag + " secondary");
   assert(

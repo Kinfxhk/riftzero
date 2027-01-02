@@ -128,7 +128,7 @@ pub(super) fn item_style(id: u64, it: &V) -> Option<StyleId> {
         | 6662 | 6664 | 4401 => Tank,
         3153 | 3124 | 3091 | 3302 | 3115 | 6672 | 3087 | 2510 => Onhit,
         6697 | 126697 | 6701 | 3142 | 6696 | 6694 | 3004 | 3042 | 6695 | 3814 => Lethality,
-        6617 | 6616 | 3504 | 3107 | 6621 | 6620 | 2530 | 3222 | 4005 => Enchanter,
+        6617 | 6616 | 3504 | 3107 | 6621 | 6620 | 2526 | 2530 | 3222 | 4005 => Enchanter,
         3031 | 6676 | 3085 | 3036 | 3033 | 3032 | 3094 | 6675 => Crit,
         3118 | 4645 | 4646 | 3089 | 3135 | 3157 | 3102 | 6655 | 3137 | 123430 | 6657 | 3003
         | 3040 => ApBurst,
@@ -457,7 +457,6 @@ pub(super) fn displayed(
         };
         styles.remove(i);
     }
-    normalize(&mut styles);
     styles
 }
 fn normalize(styles: &mut [Playstyle]) {
@@ -477,7 +476,7 @@ pub(super) fn commitment(
     mayhem: bool,
 ) -> Option<StyleId> {
     // Two distinct signature items outweigh a generic class vote (e.g. Horizon Focus + Malignance).
-    for route in styles.iter().filter(|s| s.curated) {
+    for route in styles.iter().filter(|s| s.curated && s.health.sync_allowed) {
         let hits = route
             .core
             .iter()
@@ -500,7 +499,7 @@ pub(super) fn commitment(
     for id in owned {
         let it = &db["item"][id.to_string()];
         let cost = f(&it["price"]);
-        if cost < 1000. {
+        if !super::items::legendary(*id) {
             continue;
         }
         if let Some(mut style) = champion_item_style(*id, it, adc, cid, mayhem) {
@@ -517,7 +516,12 @@ pub(super) fn commitment(
             {
                 style = ApBurn;
             }
-            gold[style as usize] += cost;
+            if styles
+                .iter()
+                .any(|s| s.id == style && s.health.sync_allowed)
+            {
+                gold[style as usize] += cost;
+            }
         }
     }
     let mut ranked = ALL;
