@@ -12,6 +12,8 @@ pub const RELIC_COORDS: [(f64, f64); 4] = [
 const SLOTS: [&str; 4] = ["blue_inner", "blue_outer", "red_outer", "red_inner"];
 const SPAWN: [f64; 4] = [150., 105., 105., 150.];
 const RESPAWN: f64 = 92.5;
+// ARAM and ARAM: Mayhem inhibitors return after 250s, not the 300s of Summoner's Rift.
+const INHIB_RESPAWN: f64 = 250.;
 
 #[cfg_attr(not(any(windows, test)), allow(dead_code))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -87,6 +89,17 @@ impl Relic {
     }
 }
 
+// Riot has used three spellings: Barracks_T1_C1, Inhib_T100_L1_P1_<hash>
+// and Inhib_TOrder_L1_P1_<hash>_0.
+fn inhib_team(id: &str) -> Option<usize> {
+    id.split('_')
+        .find_map(|part| match part.to_ascii_lowercase().as_str() {
+            "t1" | "t100" | "torder" => Some(0),
+            "t2" | "t200" | "tchaos" => Some(1),
+            _ => None,
+        })
+}
+
 // Rebuild both deadlines from the complete Live Client event history. At equal
 // timestamps, a respawn closes the kill before the history is projected.
 fn inhibitors(events: &V, now: f64) -> [f64; 2] {
@@ -104,16 +117,7 @@ fn inhibitors(events: &V, now: f64) -> [f64; 2] {
         };
         let Some(team) = [name, "InhibKilled", "Inhibitor", "InhibRespawned"]
             .iter()
-            .find_map(|k| {
-                let id = s(&e[*k]);
-                if id.contains("T1") {
-                    Some(0)
-                } else if id.contains("T2") {
-                    Some(1)
-                } else {
-                    None
-                }
-            })
+            .find_map(|k| inhib_team(s(&e[*k])))
         else {
             continue;
         };
@@ -124,7 +128,7 @@ fn inhibitors(events: &V, now: f64) -> [f64; 2] {
     for (at, kind, team) in changes {
         let deadline = &mut until[team];
         match kind {
-            0 => *deadline = at + 300.,
+            0 => *deadline = at + INHIB_RESPAWN,
             1 if *deadline <= at || *deadline - at > 16. => *deadline = at + 15.,
             2 => *deadline = 0.,
             _ => {}
@@ -242,17 +246,29 @@ mod tests {
             {"EventName":"InhibRespawned","InhibRespawned":"Barracks_T1_C1","EventTime":99},
             {"EventName":"InhibKilled","InhibKilled":"Barracks_T1_C1","EventTime":100},
             {"EventName":"InhibKilled","InhibKilled":"unknown","EventTime":101},
-            {"EventName":"InhibRespawned","InhibRespawned":"Barracks_T2_C1","EventTime":400}
+            {"EventName":"InhibRespawned","InhibRespawned":"Barracks_T2_C1","EventTime":350}
         ]);
         let mut t = Timers::default();
         let first = t.tick(1, 110.5, &events, None, (0.85, true));
         assert_eq!(first["minimapScale"], 0.85);
         assert_eq!(first["flipLeft"], true);
-        assert_eq!(first["inhibs"][0]["remaining"], 289.5);
-        assert_eq!(first["inhibs"][1]["remaining"], 300.);
+        assert_eq!(first["inhibs"][0]["remaining"], 239.5);
+        assert_eq!(first["inhibs"][1]["remaining"], 250.);
         assert_eq!(t.tick(1, 110.5, &events, None, (0.85, true)), first);
-        let end = t.tick(1, 400., &events, None, (1., false));
+        let end = t.tick(1, 350., &events, None, (1., false));
         assert!(list(&end["inhibs"]).iter().all(|i| i["state"] == "alive"));
+    }
+    #[test]
+    fn current_inhibitor_ids_and_aram_respawn_time() {
+        let events = json!([
+            {"EventName":"InhibKilled","InhibKilled":"Inhib_TOrder_L1_P1_196971597_0","EventTime":553},
+            {"EventName":"InhibKilled","InhibKilled":"Inhib_TChaos_L1_P1_1931666598_0","EventTime":600}
+        ]);
+        assert_eq!(inhibitors(&events, 600.), [803., 850.]);
+        assert_eq!(inhib_team("Inhib_T100_L1_P1_1"), Some(0));
+        assert_eq!(inhib_team("Inhib_T200_L1_P1_1931666598"), Some(1));
+        assert_eq!(inhib_team("Barracks_T2_C1"), Some(1));
+        assert_eq!(inhib_team("Inhib_L1_P1"), None);
     }
     #[test]
     fn soon_repairs_missing_and_out_of_sync_deadlines_only() {
@@ -262,7 +278,7 @@ mod tests {
             {"EventName":"InhibKilled","InhibKilled":"Barracks_T1_C1","EventTime":200}
         ]);
         assert_eq!(inhibitors(&events, 307.), [320., 315.]);
-        events[2]["EventTime"] = json!(21);
+        events[2]["EventTime"] = json!(71);
         assert_eq!(inhibitors(&events, 307.), [321., 315.]);
     }
     #[test]
