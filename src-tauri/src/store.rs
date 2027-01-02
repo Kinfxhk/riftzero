@@ -37,6 +37,10 @@ pub struct Config {
     pub overlay_scale: f64,
     pub overlay_opacity: f64,
     pub tray: bool,
+    #[serde(default)]
+    pub auto_start: bool,
+    #[serde(default)]
+    pub start_minimized: bool,
     pub light: bool,
     pub scan_key: String,
     pub hud_key: String,
@@ -72,6 +76,8 @@ impl Default for Config {
             overlay_scale: 1.,
             overlay_opacity: 0.88,
             tray: true,
+            auto_start: false,
+            start_minimized: false,
             light: false,
             scan_key: "F8".into(),
             hud_key: "Alt+B".into(),
@@ -252,6 +258,8 @@ mod tests {
         assert!(c.custom_styles.is_empty());
         assert!(!c.shop_hud);
         assert!(c.loading_hud);
+        assert!(!c.auto_start);
+        assert!(!c.start_minimized);
         assert_eq!(c.hud_key, "Alt+M");
         assert_eq!(c.overlay_mode, "smart");
         assert_eq!(c.overlay_anchor, "top_left");

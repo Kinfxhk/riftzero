@@ -734,6 +734,8 @@ const switches = (): [keyof Config, string][] => [
   ["minimap_timers", translate(locale, "minimapTimersForInhibitorsAndRelics")],
   ["loading_hud", translate(locale, "loadingHud")],
   ["shop_hud", translate(locale, "openShopHudOnMatchStart")],
+  ["auto_start", translate(locale, "launchAtStartup")],
+  ["start_minimized", translate(locale, "startMinimizedToTray")],
   ["tray", translate(locale, "closeToSystemTray")],
   ["light", translate(locale, "lightTheme")],
 ];

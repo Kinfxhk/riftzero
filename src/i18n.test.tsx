@@ -210,7 +210,7 @@ for (const { tag } of LOCALES) {
         db,
         game: selectDemo,
         frame: selectDemo,
-        appVersion: "3.2.0",
+        appVersion: "3.3.0",
         current: 222,
         mode: "mayhem",
         activeMode: "mayhem",

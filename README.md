@@ -9,11 +9,15 @@
 [![Modes](https://img.shields.io/badge/Modes-ARAM%20450%20%7C%20Mayhem%202400-1e282d?style=flat-square)](#核心特色)
 [![Stack](https://img.shields.io/badge/Stack-Tauri%202%20%C2%B7%20Rust%20%C2%B7%20React%2019-785a28?style=flat-square)](#從原始碼建置)
 
-**RiftZero v3.2.0** 提供 Windows x64 安裝版與免安裝版。已公開版本請見 [GitHub Releases](https://github.com/Kinfxhk/riftzero/releases)。
+**RiftZero v3.3.0** 提供 Windows x64 安裝版與免安裝版。已公開版本請見 [GitHub Releases](https://github.com/Kinfxhk/riftzero/releases)。
 
 ---
 
 ## 核心特色
+
+### v3.3.0 開機自動啟動與系統匣靜默常駐
+- **開機自動啟動（免系統管理員）**：於「設定 → 個人偏好」開啟 **「開機自動啟動（常駐右下角系統匣）」**，即寫入目前使用者的 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`（帶 `--autostart` 參數），開機自動於右下角系統匣靜默待命，不彈出主視窗干擾桌面。
+- **啟動即縮到系統匣**：開啟 **「啟動時只顯示右下角系統匣圖示」**（或以 `--minimized` 啟動），手動開啟時亦會直接縮至右下角系統匣靜默運作；隨時點擊系統匣圖示、右鍵選「開啟 RiftZero」或再次點擊桌面捷徑即可立即呼出主視窗（`--show` 強制顯示）。
 
 ### v3.2.0 六格出裝、滿裝換鞋與載入陣容浮窗
 
@@ -126,10 +130,10 @@
 - **遊戲視窗設定**：請在《英雄聯盟》局內設定 → 影像 → 視窗模式選用 **「無邊框視窗 (Borderless)」**（獨佔全螢幕無法顯示置頂透明浮窗及擷取畫面）
 
 ### 方式 A：安裝版（推薦）
-1. 在 v3.2.0 交付檔案中找到 **`RiftZero_3.2.0_x64-setup.exe`**。
+1. 在 v3.3.0 交付檔案中找到 **`RiftZero_3.3.0_x64-setup.exe`**。
 2. （建議）使用隨附的 `SHA256SUMS.txt`，於 PowerShell 核對雜湊值：
    ```powershell
-   Get-FileHash .\RiftZero_3.2.0_x64-setup.exe -Algorithm SHA256
+   Get-FileHash .\RiftZero_3.3.0_x64-setup.exe -Algorithm SHA256
    ```
 3. 執行安裝程式即可自動建立桌面與開始功能表捷徑（安裝於目前使用者目錄 `%LOCALAPPDATA%\RiftZero`，無需系統管理員權限）。
 
@@ -137,7 +141,7 @@
 > 目前發佈檔尚未購買商業程式碼簽署憑證。若 Windows Defender SmartScreen 顯示「Windows 已保護您的電腦」，確認檔案來自本倉庫 Releases 且 SHA-256 吻合後，點選 **「其他資訊」 → 「仍要執行」** 即可繼續安裝。
 
 ### 方式 B：可攜免安裝版（Portable ZIP）
-1. 在 v3.2.0 交付檔案中找到 **`RiftZero-v3.2.0-Windows-x64.zip`**。
+1. 在 v3.3.0 交付檔案中找到 **`RiftZero-v3.3.0-Windows-x64.zip`**。
 2. 解壓縮至任意資料夾，直接執行 `riftzero.exe`。
 
 ### 前置設定（首次使用只需做一次）

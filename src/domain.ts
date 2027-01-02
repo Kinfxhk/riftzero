@@ -494,6 +494,8 @@ export type Config = {
   overlay_scale: 0.85 | 1 | 1.15;
   overlay_opacity: 0.75 | 0.88 | 1;
   tray: boolean;
+  auto_start: boolean;
+  start_minimized: boolean;
   light: boolean;
   scan_key: string;
   hud_key: string;

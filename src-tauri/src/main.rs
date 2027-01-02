@@ -352,6 +352,9 @@ async fn save(app: App, mut config: Config) -> Result<(), String> {
         *st.hotkey_warnings.write().await = Vec::new();
         offer_keys(&app, &config.interact_key, 0, count)
     }
+    if prev.auto_start != config.auto_start {
+        platform::sync_autostart(config.auto_start)?;
+    }
     config.save(&st.dir).map_err(|e| e.to_string())?;
     st.tray_enabled.store(config.tray, Ordering::Release);
     *prev = config;
@@ -400,6 +403,42 @@ fn tray_title(connected: bool) -> String {
             tr("待機")
         }
     )
+}
+fn should_start_minimized<I, S>(config: &Config, args: I) -> bool
+where
+    I: IntoIterator<Item = S>,
+    S: AsRef<str>,
+{
+    let mut force_show = false;
+    let mut force_hide = false;
+    for arg in args {
+        match arg.as_ref() {
+            "--show" => force_show = true,
+            "--autostart" | "--minimized" => force_hide = true,
+            _ => {}
+        }
+    }
+    if force_show {
+        false
+    } else {
+        force_hide || config.start_minimized
+    }
+}
+fn should_show_on_second_instance<I, S>(args: I) -> bool
+where
+    I: IntoIterator<Item = S>,
+    S: AsRef<str>,
+{
+    let mut force_show = false;
+    let mut background = false;
+    for arg in args {
+        match arg.as_ref() {
+            "--show" => force_show = true,
+            "--autostart" | "--minimized" => background = true,
+            _ => {}
+        }
+    }
+    force_show || !background
 }
 fn show(app: &App) {
     if let Some(w) = app.get_webview_window("main") {
@@ -470,7 +509,11 @@ fn main() {
 
     tauri::Builder::default()
         .manage(shared)
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| show(app)))
+        .plugin(tauri_plugin_single_instance::init(|app, args, _| {
+            if should_show_on_second_instance(args.iter().skip(1)) {
+                show(app);
+            }
+        }))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .setup(move |a| {
             let app = a.handle().clone();
@@ -531,7 +574,14 @@ fn main() {
                         area.position.y + (area.size.height.saturating_sub(size.height) / 2) as i32,
                     ))?;
                 }
-                win.show()?;
+                if !should_start_minimized(&config, std::env::args().skip(1)) {
+                    win.show()?;
+                }
+            }
+            if config.auto_start
+                && let Err(e) = platform::sync_autostart(true)
+            {
+                tracing::warn!(%e, "autostart");
             }
             let menu = tray_menu(&app)?;
             TrayIconBuilder::with_id("rz")
@@ -611,4 +661,44 @@ fn main() {
         ])
         .run(tauri::generate_context!())
         .expect("RiftZero startup");
+}
+
+#[cfg(test)]
+mod startup_tests {
+    use super::*;
+    use std::path::Path;
+
+    #[test]
+    fn startup_visibility_flags() {
+        let mut cfg = Config::default();
+        assert!(!should_start_minimized(&cfg, Vec::<&str>::new()));
+        assert!(should_start_minimized(&cfg, ["--autostart"]));
+        assert!(should_start_minimized(&cfg, ["--minimized"]));
+        assert!(!should_start_minimized(&cfg, ["--autostart", "--show"]));
+        cfg.start_minimized = true;
+        assert!(should_start_minimized(&cfg, Vec::<&str>::new()));
+        assert!(!should_start_minimized(&cfg, ["--show"]));
+    }
+
+    #[test]
+    fn second_instance_restores_for_normal_launch_only() {
+        assert!(should_show_on_second_instance(Vec::<&str>::new()));
+        assert!(!should_show_on_second_instance(["--autostart"]));
+        assert!(!should_show_on_second_instance(["--minimized"]));
+        assert!(should_show_on_second_instance(["--autostart", "--show"]));
+    }
+
+    #[test]
+    fn autostart_command_strips_extended_prefix() {
+        assert_eq!(
+            platform::autostart_command(Path::new(
+                r"\\?\C:\Users\demo\AppData\Local\RiftZero\riftzero.exe"
+            )),
+            r#""C:\Users\demo\AppData\Local\RiftZero\riftzero.exe" --autostart"#
+        );
+        assert_eq!(
+            platform::autostart_command(Path::new(r"C:\Program Files\RiftZero\riftzero.exe")),
+            r#""C:\Program Files\RiftZero\riftzero.exe" --autostart"#
+        );
+    }
 }

@@ -1,4 +1,4 @@
-RiftZero 3.2.0　｜　交付與驗證清單
+RiftZero 3.3.0　｜　交付與驗證清單
 riftzero-v2
 
 2027-01-02　macOS Apple Silicon → Windows x86_64-pc-windows-msvc
@@ -64,26 +64,26 @@ src/ 通過表情符號與圓角樣式檢查。交叉建置警告涉及 CRT 偵�
 LCU 測試使用模擬回應，OCR 單元測試使用字框。未取得 Riot 認證。
 
 SHA-256
-f59b938c195881b156d3fb507d67c312cfce49ccef2f361ef8c58c22cb4bafae  RiftZero_3.2.0_x64-setup.exe
-d5f77d9d1f8498a195be3d45e169893f35a26641fb4715c6ad49e945a3e920f1  RiftZero-v3.2.0-Windows-x64.zip
-a0cb40c2f4497d83b0b6a9ec5210aba0a21962be8e523b6937bb151de7220681  riftzero.exe
+040c9f9dbd385f9d2aef7651045c3162fd2c2be542e3e89de63b9fe557467ee3  RiftZero_3.3.0_x64-setup.exe
+ac689abd9d18b4c0a69ca3c8a4a8b7f730ce8a031c4ce25d06cb25c7e928618b  RiftZero-v3.3.0-Windows-x64.zip
+f51424a7b97404767723e6251ec68bef15910b8019a82f583078bdb57d5d8692  riftzero.exe
 
 原始建置輸出（位元組及相對路徑）
-  21,417,984  src-tauri/target/x86_64-pc-windows-msvc/release/riftzero.exe
-   8,212,930  src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/RiftZero_3.2.0_x64-setup.exe
+  21,387,264  src-tauri/target/x86_64-pc-windows-msvc/release/riftzero.exe
+   8,211,873  src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/RiftZero_3.3.0_x64-setup.exe
 
 本版交付檔案（含本清單共 422 個）
 不列出封存研究、其他版本、可重建的前端輸出、依賴、Rust 編譯快取及 Tauri 自動產生的結構描述。
       11,832  .github/workflows/patch-watchdog.yml
           92  .gitignore
               FILES.txt
-      24,360  README.md
-      11,683  README_WINDOWS.txt
+      25,100  README.md
+      11,979  README_WINDOWS.txt
      206,968  data/patch-baseline.json
-   9,830,357  dist-windows/RiftZero-v3.2.0-Windows-x64.zip
-   8,212,930  dist-windows/RiftZero_3.2.0_x64-setup.exe
+   9,825,750  dist-windows/RiftZero-v3.3.0-Windows-x64.zip
+   8,211,873  dist-windows/RiftZero_3.3.0_x64-setup.exe
          272  dist-windows/SHA256SUMS.txt
-  21,417,984  dist-windows/riftzero.exe
+  21,387,264  dist-windows/riftzero.exe
       17,983  docs/RIFTZERO_V2_10_FULL_AUGMENT_AND_HASTE_DPS_SPEC.md
       12,721  docs/RIFTZERO_V2_1_ENGINE_SPEC.md
       16,030  docs/RIFTZERO_V2_2_COMBO_ENGINE_SPEC.md
@@ -387,7 +387,7 @@ a0cb40c2f4497d83b0b6a9ec5210aba0a21962be8e523b6937bb151de7220681  riftzero.exe
        1,733  scripts/windows-loopback.mjs
           81  src-tauri/.cargo/config.toml
      144,399  src-tauri/Cargo.lock
-       1,374  src-tauri/Cargo.toml
+       1,399  src-tauri/Cargo.toml
          589  src-tauri/app.manifest
          217  src-tauri/build.rs
        4,670  src-tauri/icons/128x128.png
@@ -471,23 +471,23 @@ a0cb40c2f4497d83b0b6a9ec5210aba0a21962be8e523b6937bb151de7220681  riftzero.exe
        9,289  src-tauri/src/i18n.rs
       47,670  src-tauri/src/lcu.rs
        8,695  src-tauri/src/lockfile.rs
-      22,382  src-tauri/src/main.rs
-     123,801  src-tauri/src/messages.json
+      25,250  src-tauri/src/main.rs
+     124,431  src-tauri/src/messages.json
       10,476  src-tauri/src/platform/matcher.rs
-       1,871  src-tauri/src/platform/mod.rs
+       4,145  src-tauri/src/platform/mod.rs
       10,587  src-tauri/src/platform/ocr_win.rs
-       9,318  src-tauri/src/store.rs
+       9,555  src-tauri/src/store.rs
       12,661  src-tauri/src/timers.rs
        7,632  src-tauri/src/updates.rs
        3,382  src-tauri/tauri.conf.json
       21,060  src/demo-assets.json
       14,718  src/domain.test.ts
-      23,593  src/domain.ts
+      23,644  src/domain.ts
       25,509  src/health.test.tsx
       11,251  src/i18n.test.tsx
-      85,768  src/i18n.ts
+      86,446  src/i18n.ts
        5,797  src/main.tsx
-      39,403  src/pages.tsx
+      39,525  src/pages.tsx
       65,092  src/style.css
        2,967  src/updates.tsx
       25,691  src/useRift.ts
