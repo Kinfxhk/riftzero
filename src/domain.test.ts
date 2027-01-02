@@ -49,21 +49,21 @@ describe("format", () => {
   });
 });
 describe("selection", () => {
-  it("rewards the missing frontline and scores self", () => {
+  it("retains roster order pending native projection", () => {
     const out = rankBench(db, {
       ...selectDemo,
       team: [22, 81, 51, 21],
       bench: [223, 54, 16, 99, 157],
     });
-    expect(out[0].c.id).toBe(223);
-    expect(out[0].reasons).toContain("補前排");
+    expect(out[0].c.id).toBe(222);
+    expect(out[0].reasons).toEqual([]);
     expect(out.length).toBe(6);
     expect(out.some((x) => x.c.id === 222)).toBe(true);
   });
-  it("separates 450 and 2400", () =>
+  it("does not invent queue scores before native analysis", () =>
     expect(
       rankBench(db, { ...selectDemo, mode: "aram" }).map((x) => x.score),
-    ).not.toEqual(rankBench(db, selectDemo).map((x) => x.score)));
+    ).toEqual(rankBench(db, selectDemo).map((x) => x.score)));
   it("orders Flash and replaces invalid spells", () => {
     expect(spellOrder([11, 4], "D")).toEqual([4, 32]);
     expect(spellOrder([4, 6], "F")).toEqual([6, 4]);

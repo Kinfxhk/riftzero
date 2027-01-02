@@ -31,6 +31,8 @@ pub struct StyleHealth {
     pub queue: u32,
     pub estimated_wr: Option<f64>,
     pub effective_games: u64,
+    pub evidence: String,
+    pub role_share: Option<f64>,
     pub delta_baseline: Option<f64>,
     pub delta_best: Option<f64>,
     pub auto_eligible: bool,
@@ -79,6 +81,8 @@ impl StyleHealth {
             queue: if mayhem { 2400 } else { 450 },
             estimated_wr: None,
             effective_games: 0,
+            evidence: if mayhem { "item" } else { "none" }.into(),
+            role_share: None,
             delta_baseline: None,
             delta_best: None,
             auto_eligible: false,
@@ -174,7 +178,7 @@ fn mayhem_sample(det: &V, style: &Playstyle) -> Option<Sample> {
 }
 fn classify(h: &mut StyleHealth, s: Sample, b: f64, best: Option<Estimate>) -> Option<Estimate> {
     h.effective_games = s.games;
-    if s.games < 400 {
+    if s.games < 400 && h.evidence != "core" {
         return None;
     }
     let e = s.shrink(b);
@@ -253,7 +257,8 @@ fn standard(aram: &V, style: &mut Playstyle) -> Option<Estimate> {
         .collect::<Vec<_>>();
     let h = &mut style.health;
     let mut estimate = None;
-    if matched.1 >= 400 {
+    if matched.1 >= 12 {
+        h.evidence = "core".into();
         estimate = classify(
             h,
             Sample {
@@ -265,8 +270,10 @@ fn standard(aram: &V, style: &mut Playstyle) -> Option<Estimate> {
             None,
         );
     }
-    if roles.len() >= 2
-        && let Some((_, sample)) = roles.iter().find(|(k, _)| k.eq_ignore_ascii_case(role))
+    if let Some((name, sample)) = roles
+        .iter()
+        .filter(|(k, _)| role_keys(k).iter().any(|name| name == role))
+        .max_by_key(|(_, s)| s.games)
     {
         let b = roles
             .iter()
@@ -277,14 +284,39 @@ fn standard(aram: &V, style: &mut Playstyle) -> Option<Estimate> {
             .iter()
             .map(|(_, s)| s.shrink(b))
             .max_by(|x, y| x.mu.total_cmp(&y.mu));
+        let rows = list(&aram["roles"]);
+        let total_games = rows
+            .iter()
+            .map(|row| n(&row.get("stats").unwrap_or(row)["play"]))
+            .sum::<u64>();
+        h.role_share = rows
+            .iter()
+            .find(|row| s(&row["name"]) == *name)
+            .and_then(|row| row["stats"]["role_rate"].as_f64())
+            .or(Some(sample.games as f64 / total_games as f64));
         let mut signal = h.clone();
+        signal.evidence = "role".into();
         let role_est = classify(&mut signal, *sample, b, best);
-        let clear = role_est
-            .is_some_and(|e| (e.mu - b).abs() >= 0.015 && (e.mu - b).abs() > 1.64 * e.sigma);
-        if signal.status == Weak || estimate.is_none() && clear {
+        if signal.status == Weak || estimate.is_none() || matched.1 < 100 {
             signal.summary.push_str(tr(" · 450 定位參考"));
             *h = signal;
             estimate = role_est;
+        }
+    }
+    // Last-item rows overlap. Use conservative support only and never infer a build WR.
+    if estimate.is_none() {
+        let mut hits = list(&aram["lastItems"])
+            .iter()
+            .filter(|r| style.core.contains(&n(&r["id"])) && rate(r).is_some())
+            .map(|r| n(&r["play"]))
+            .collect::<Vec<_>>();
+        hits.sort_unstable_by(|a, b| b.cmp(a));
+        if let Some(&count) = hits.get(1).filter(|g| **g >= 100) {
+            h.set(Viable);
+            h.evidence = "item".into();
+            h.effective_games = count;
+            h.summary = tr("單件裝備樣本 · 無整套勝率").into();
+            h.auto_eligible = false;
         }
     }
     estimate
@@ -335,7 +367,7 @@ pub(super) fn evaluate(db: &V, det: &V, champ: &V, mayhem: bool, styles: &mut [P
             .map(|(s, _)| s.shrink(b))
             .max_by(|a, b| a.mu.total_cmp(&b.mu))
     });
-    let max = styles.iter().map(|s| s.share).fold(f64::EPSILON, f64::max);
+
     for (st, sample) in styles.iter_mut().zip(samples) {
         if !st.health.sync_allowed {
             continue;
@@ -348,8 +380,7 @@ pub(super) fn evaluate(db: &V, det: &V, champ: &V, mayhem: bool, styles: &mut [P
             None
         };
         st.health.auto_eligible &= st.share >= 0.08;
-        st.recommendation_score =
-            estimate.map(|e| 100. * (e.mu - e.sigma) + 0.75 * (st.share / max).sqrt());
+        st.recommendation_score = estimate.map(|e| 100. * (e.mu - e.sigma));
     }
 }
 

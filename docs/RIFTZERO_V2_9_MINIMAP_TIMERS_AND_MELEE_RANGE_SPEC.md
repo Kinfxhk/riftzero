@@ -124,5 +124,5 @@ All 3 Map 12 skins (`Howling Abyss`, `Butcher's Bridge`, `Koeshin's Crossing / B
    - `pnpm test`
    - `pnpm build`
    - `(cd src-tauri && cargo fmt --check && cargo test && cargo clippy --all-targets -- -D warnings)`
-4. Cross-compile Windows x64 NSIS installer + Portable ZIP (`dist-windows/RiftZero_2.9.0_x64-setup.exe`, `dist-windows/RiftZero-v2.9.0-Windows-x64.zip`, `dist-windows/riftzero.exe`, `dist-windows/SHA256SUMS.txt`) using `cargo-xwin`, verify PE32+ x64, ZIP integrity, NSIS payload extraction, SHA-256 sums, 0 emojis in `src/`, 0 `rounded-2xl`, 0 local paths/secrets.
+4. Cross-compile Windows x64 NSIS installer + Portable ZIP (`dist-windows/RiftZero_2.9.0_x64-setup.exe`, `dist-windows/RiftZero-v2.9.0-Windows-x64.zip`, `dist-windows/riftzero.exe`, `dist-windows/SHA256SUMS.txt`) using `cargo-xwin`, verify PE32+ x64, ZIP integrity, NSIS payload extraction, SHA-256 sums, 0 emojis in `src/`, 0 oversized corner radii, 0 local paths/secrets.
 5. Do NOT commit, push, or publish to GitHub yet — leave clean local changes in the shared workspace.

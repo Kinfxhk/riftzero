@@ -125,7 +125,13 @@ fn identify(line: &str, names: &[(u64, String)]) -> (u64, f32) {
     let line = norm(line);
     let mut best = (0, 0., 0);
     for (id, name) in names {
-        let q = quality(&line, name);
+        // The official Korean Pentakill R label is a single syllable. Require an
+        // exact line and corroboration by a second upgrade in this layout.
+        let q = if *id == 3173 && line == "둠" && name == &line {
+            1.
+        } else {
+            quality(&line, name)
+        };
         let len = name.chars().count();
         if q > best.1 || (q > 0. && q == best.1 && len > best.2) {
             best = (*id, q, len)
@@ -202,6 +208,20 @@ pub fn cluster(words: &[Word], db: &V) -> V {
                     }
                 }
                 merit += column_best;
+            }
+            let upgrades = offer
+                .iter()
+                .filter(|&&id| matches!(id, 3170..=3173))
+                .count();
+            if upgrades > 0 {
+                for id in &mut offer {
+                    if matches!(*id, 3170..=3173) != (upgrades >= 2) {
+                        *id = 0;
+                    }
+                }
+                if !offer.iter().any(|&id| id != 0) {
+                    continue;
+                }
             }
             if merit > best {
                 best = merit;
@@ -293,20 +313,18 @@ fn five_official_ocr_languages() {
     let mut db = crate::snapshot()["db"].clone();
     localize(&mut db, Locale::JaJp);
     for locale in Locale::ALL {
-        let words = [1205, 1041, 1095]
-            .into_iter()
-            .enumerate()
-            .map(|(i, id)| Word {
-                x: 0.22 + i as f32 * 0.28,
-                y: 0.25,
-                h: 0.06,
-                text: s(&db["aug"][id.to_string()][locale.alias()]).into(),
-            })
-            .collect::<Vec<_>>();
-        assert_eq!(
-            ids(&cluster(&words, &db)["offer"]),
-            [1205, 1041, 1095],
-            "{locale:?}"
-        );
+        for offer in [[1205, 1041, 1095], [3170, 3171, 3172], [3170, 3172, 3173]] {
+            let words = offer
+                .into_iter()
+                .enumerate()
+                .map(|(i, id)| Word {
+                    x: 0.22 + i as f32 * 0.28,
+                    y: 0.25,
+                    h: 0.06,
+                    text: s(&db["aug"][id.to_string()][locale.alias()]).into(),
+                })
+                .collect::<Vec<_>>();
+            assert_eq!(ids(&cluster(&words, &db)["offer"]), offer, "{locale:?}");
+        }
     }
 }

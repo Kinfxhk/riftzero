@@ -24,6 +24,10 @@ export type Champ = IconData & {
   title: string;
   tags: string;
   damage: string;
+  adaptiveType?: string;
+  damageProfile?: string;
+  mayhemBalance?: Record<string, number>;
+  mayhemNotes?: string[];
   balance?: Record<string, number>;
   mayhem?: Stats;
   aram?: Stats;
@@ -40,7 +44,15 @@ export type Aug = IconData & {
   tw?: string;
   ko?: string;
   ja?: string;
-  mech?: { dv: Record<string, number> };
+  availability?: "observed" | "unobserved" | "upgrade";
+  mech?: {
+    dv: Record<string, number>;
+    curves?: Record<string, number[]>;
+    resolved?: Record<string, { values: number[]; percent: boolean }>;
+    parameters?: { cooldownTime?: number[]; castRange?: number[] };
+    levelData?: unknown;
+    enabled?: boolean;
+  };
 };
 export type Item = IconData & {
   id: number;
@@ -173,6 +185,10 @@ export type Route = {
   nextTargets: number[];
 };
 export type Card = {
+  upgrade?: boolean;
+  gold?: number;
+  sticker?: string;
+  canReroll?: boolean;
   route?: Route;
   id: number;
   score: number;
@@ -213,6 +229,11 @@ export type Endgame = {
   anvilId: number | null;
 };
 export type Analysis = {
+  headliner?: string;
+  capacity?: number;
+  pentakill?: number[];
+  hackedReroll?: boolean;
+  fury?: { minCrit: number; maxCrit: number; adaptiveAtFull: number };
   pickedCount?: number;
   enemyAnalysis?: {
     apPct: number | null;
@@ -279,7 +300,13 @@ export type MapTimers = {
   flipLeft: boolean;
   inhibs: (Objective & { state: "alive" | "respawning" })[];
   relics: (Objective & {
-    slot: "blue_inner" | "blue_outer" | "red_outer" | "red_inner";
+    slot:
+      | "blue_base"
+      | "red_base"
+      | "blue_inner"
+      | "blue_outer"
+      | "red_outer"
+      | "red_inner";
     state: "initial" | "ready" | "respawning";
   })[];
 };
@@ -313,6 +340,9 @@ export type Frame = {
 };
 export type ComboStep = {
   at: string;
+  ccTypes?: string[];
+  transientAirborneS?: number;
+  timestampKind?: "cast" | "impact" | "setup" | "cue";
   champId: number;
   skill: string;
   note: string;
@@ -322,6 +352,7 @@ export type Combo = {
   headline: string;
   steps: ComboStep[];
   timing: string;
+  breakerAt?: number;
   totalCcS: number;
   gainS: number;
   coveragePct: number | null;
@@ -342,6 +373,7 @@ export type CompFactor = {
 };
 export type TeamComp = {
   estimatedWr: number;
+  baseWr?: number;
   naiveAvgWr: number;
   compDeltaPp: number;
   grade: Grade;
@@ -364,6 +396,7 @@ export type TeamComp = {
   factors: CompFactor[];
 };
 export type Matchup = {
+  interactionPp?: number;
   allyWinPct: number;
   enemyWinPct: number;
   allyComp: TeamComp;
@@ -486,6 +519,7 @@ export type Config = {
   shop_hud: boolean;
   loading_hud: boolean;
   minimap_timers: boolean;
+  map_profile?: "abyss" | "bridge" | "koeshin";
   minimap_flip: "auto" | "left" | "right";
   minimap_scale_override: number;
   overlay_mode: "smart" | "dead_only" | "pill" | "expanded";
@@ -553,11 +587,63 @@ export const pct = (v?: number) =>
 export const num = (v?: number) => (v == null ? "—" : numberLabel(v));
 export const tier = (v?: number) =>
   ["—", "S+", "S", "A", "B", "C"][v ?? 0] ?? "—";
+// CommunityDragon retains some calculation identifiers as lowercase FNV-1a keys.
+function calculationKey(name: string) {
+  let h = 0x811c9dc5;
+  for (const c of name) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193);
+  return "{" + (h >>> 0).toString(16).padStart(8, "0") + "}";
+}
+function variable(a: Aug, name: string) {
+  const [raw, multiplier = "1"] = name.split("*");
+  const key = raw.toLowerCase(),
+    scale = Number(multiplier);
+  const mech = a.mech;
+  const field = Object.keys(mech?.dv ?? {}).find(
+    (k) => k.toLowerCase() === key,
+  );
+  const calc =
+    mech?.resolved?.[calculationKey(key)] ??
+    Object.entries(mech?.resolved ?? {}).find(
+      ([k]) => k.toLowerCase() === key,
+    )?.[1];
+  const values =
+    calc?.values ??
+    (field
+      ? (mech?.curves?.[field] ?? [mech!.dv[field]])
+      : key === "cooldown"
+        ? mech?.parameters?.cooldownTime
+        : key === "castrange"
+          ? mech?.parameters?.castRange
+          : undefined);
+  if (
+    !values?.length ||
+    !values.every(Number.isFinite) ||
+    !Number.isFinite(scale)
+  )
+    return translate(locale, "variesInGame");
+  const numbers = values.map((v) => Number((v * scale).toFixed(3)));
+  return (
+    [...new Set([Math.min(...numbers), Math.max(...numbers)])].join("–") +
+    (calc?.percent ? "%" : "")
+  );
+}
 export const text = (a: Aug) =>
   (a.text || "")
     .replace(/<br\s*\/?>/gi, " ")
     .replace(/<[^>]+>/g, "")
-    .replace(/@[^@]*@/g, translate(locale, "variesInGame"))
+    .replace(/@([^@]*)@/g, (_, v) => variable(a, v))
+    .replaceAll("@", "")
+    .replace(/%i:[a-z0-9_]+[%％]/gi, "")
+    .replace(/%[%％]/g, "%")
+    .replace(/\{\{\s*Item_Keyword_OnHit\s*\}\}/gi, translate(locale, "onHit"))
+    .replace(
+      /\{\{SpellName\}\}/gi,
+      ({ 1103: "Q", 1150: "W", 1151: "E" } as Record<number, string>)[a.id] ??
+        a.key.match(/PentakillAug_([QWER])$/)?.[1] ??
+        translate(locale, "variesInGame"),
+    )
+    .replace(/\{\{Kiwi_GoH_PentakillAug_Generic_Tooltip\}\}/gi, "+20 AH · +10%")
+    .replace(/\{\{.*?\}\}/g, translate(locale, "variesInGame"))
     .trim();
 export const queue = (m: Mode) => (m === "mayhem" ? 2400 : 450);
 const keys: Record<string, string> = {
@@ -592,8 +678,8 @@ const keys: Record<string, string> = {
     return translate(locale, "as");
   },
 };
-export function modifiers(c: Champ) {
-  return Object.entries(c.balance ?? {})
+export function modifiers(c: Champ, mode: Mode = "aram") {
+  return Object.entries((mode === "mayhem" ? c.mayhemBalance : c.balance) ?? {})
     .map(([key, value]) => {
       const flat = key === "ability_haste";
       const val = flat ? value : Math.round((value - 1) * 1000) / 10;
@@ -614,10 +700,12 @@ export const axes = () => [
 ];
 export function traits(c: Champ) {
   const tags = c.tags || "";
-  const ap = c.damage === "Magic" || (!c.damage && c.roles[0] === "mage");
+  const ap =
+    (c.damageProfile ?? c.damage) === "Magic" ||
+    (!c.damage && c.roles[0] === "mage");
   return [
     ap,
-    !ap,
+    !ap && (c.damageProfile ?? c.damage) !== "Mixed",
     c.roles.includes("tank") || /Juggernaut|Warden|Vanguard/.test(tags),
     /Initiator|Vanguard|Diver/.test(tags),
     /Long Range|Artillery|Poke/.test(tags) ||
@@ -637,30 +725,11 @@ export function rankBench(db: DB, game: Frame, plan?: TeamPlan) {
         ? [{ c, score: ranking.totalScore, reasons: ranking.reasons, ranking }]
         : [];
     });
-  // Retain the previous offline ranking while the native request is pending.
-
-  const team = composition(
-    (game.team ?? []).map((i) => db.champ[i]).filter(Boolean),
-  );
+  // Keep roster order while waiting for the single native projection.
   return [...new Set([game.id, ...(game.bench ?? [])])]
     .map((id) => db.champ[id])
     .filter(Boolean)
-    .map((c) => {
-      const st = c[game.mode],
-        reasons: string[] = [];
-      let score =
-        50 + ((st?.winRate ?? 0.5) - 0.5) * 150 + (3 - (st?.tier ?? 3)) * 3;
-      if (st?.tier === 1) reasons.push(translate(locale, "tier"));
-      for (const { change } of modifiers(c)) score += change * 0.15;
-      traits(c).forEach((has, i) => {
-        if (has && !team[i]) {
-          score += [9, 9, 12, 6, 4, 5][i];
-          reasons.push(translate(locale, "adds", [axes()[i]]));
-        }
-      });
-      return { c, score: Math.round(score), reasons, ranking: undefined };
-    })
-    .sort((a, b) => b.score - a.score);
+    .map((c) => ({ c, score: 0, reasons: [] as string[], ranking: undefined }));
 }
 export function visibleGuards(enemies: Enemy[]) {
   return [
@@ -671,8 +740,8 @@ export function visibleGuards(enemies: Enemy[]) {
     ),
   ];
 }
-export function choose(picked: number[], id: number) {
-  return id > 0 && picked.length < 4 && !picked.includes(id)
+export function choose(picked: number[], id: number, limit = 4) {
+  return id > 0 && picked.length < Math.min(5, limit) && !picked.includes(id)
     ? [...picked, id]
     : picked;
 }

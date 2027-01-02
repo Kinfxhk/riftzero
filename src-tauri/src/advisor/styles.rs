@@ -95,7 +95,8 @@ pub(super) fn role(champ: &V, name: &str) -> bool {
     list(&champ["roles"]).iter().any(|r| r == name)
 }
 pub(super) fn magic(champ: &V) -> bool {
-    champ["damage"] == "Magic" || (s(&champ["damage"]).is_empty() && champ["roles"][0] == "mage")
+    damage_profile(champ) == "Magic"
+        || (damage_profile(champ).is_empty() && champ["roles"][0] == "mage")
 }
 pub(super) fn pure_marksman(champ: &V) -> bool {
     role(champ, "marksman") && !role(champ, "fighter") && !role(champ, "tank")
@@ -107,7 +108,12 @@ pub(super) fn champion_item_style(
     cid: u64,
     mayhem: bool,
 ) -> Option<StyleId> {
-    if (marksman && matches!(id, 3072 | 2517))
+    if matches!(id, 2510 | 3115)
+        && (marksman || matches!(cid, 11 | 24 | 39 | 200 | 234 | 203 | 23 | 102 | 19))
+        && !matches!(cid, 245 | 268 | 887 | 131 | 105 | 517 | 55 | 84)
+    {
+        Some(Onhit)
+    } else if (marksman && matches!(id, 3072 | 2517))
         || (id == 123430 && mayhem && matches!(cid, 157 | 777))
     {
         Some(Crit)
@@ -126,12 +132,12 @@ pub(super) fn item_style(id: u64, it: &V) -> Option<StyleId> {
         2503 | 6653 | 3116 => ApBurn,
         3084 | 2502 | 3083 | 6665 | 3075 | 3110 | 3065 | 2504 | 3068 | 3143 | 3119 | 3121
         | 6662 | 6664 | 4401 => Tank,
-        3153 | 3124 | 3091 | 3302 | 3115 | 6672 | 3087 | 2510 => Onhit,
+        3153 | 3124 | 3091 | 3302 | 6672 | 3087 => Onhit,
         6697 | 126697 | 6701 | 3142 | 6696 | 6694 | 3004 | 3042 | 6695 | 3814 => Lethality,
         6617 | 6616 | 3504 | 3107 | 6621 | 6620 | 2526 | 2530 | 3222 | 4005 => Enchanter,
         3031 | 6676 | 3085 | 3036 | 3033 | 3032 | 3094 | 6675 => Crit,
-        3118 | 4645 | 4646 | 3089 | 3135 | 3157 | 3102 | 6655 | 3137 | 123430 | 6657 | 3003
-        | 3040 => ApBurst,
+        2510 | 3115 | 3118 | 4645 | 4646 | 3089 | 3135 | 3157 | 3102 | 6655 | 3137 | 123430
+        | 6657 | 3003 | 3040 => ApBurst,
         3053 | 6610 | 3073 | 3078 | 3161 | 6333 | 3071 | 3156 | 3072 | 2517 => Bruiser,
         _ if f(&it["crit"]) > 0. || tag(it, "CriticalStrike") => Crit,
         _ if tag(it, "HealAndShieldPower") || tag(it, "ManaRegen") && tag(it, "SpellDamage") => {
@@ -191,6 +197,14 @@ pub(super) fn derive_playstyles(db: &V, det: &V, champ: &V, mayhem: bool) -> Vec
             let weight = f(&row["pickRate"]);
             if weight > 0. {
                 items.push((id, weight, row));
+            }
+        }
+    }
+    if !mayhem {
+        for row in list(&b["lastItems"]) {
+            let w = f(&row["pick_rate"]);
+            if w > 0. {
+                items.push((buy_id(n(&row["id"])), w, row));
             }
         }
     }
@@ -411,20 +425,6 @@ pub(super) fn derive_playstyles(db: &V, det: &V, champ: &V, mayhem: bool) -> Vec
             styles.push(route)
         }
     }
-    if !mayhem {
-        // A late alternative must not change the identity of OP.GG's first core.
-        let opener = buy_ids(&b["core"]);
-        let overlap = |st: &Playstyle| st.core.iter().filter(|id| opener.contains(id)).count();
-        if let Some((index, _)) = styles
-            .iter()
-            .enumerate()
-            .max_by_key(|(_, st)| (overlap(st), st.mainstream))
-        {
-            for (i, st) in styles.iter_mut().enumerate() {
-                st.mainstream = i == index;
-            }
-        }
-    }
     normalize(&mut styles);
     health::evaluate(db, det, champ, mayhem, &mut styles);
     for st in &mut styles {
@@ -439,6 +439,13 @@ pub(super) fn displayed(
     active: StyleId,
     pin: Option<StyleId>,
 ) -> Vec<Playstyle> {
+    styles.retain(|s| {
+        s.id == active
+            || Some(s.id) == pin
+            || s.health.queue != 450
+            || !matches!(s.id, Lethality | Enchanter)
+            || s.health.status != health::HealthStatus::Unobserved
+    });
     let best = styles
         .iter()
         .filter(|s| s.health.auto_eligible)

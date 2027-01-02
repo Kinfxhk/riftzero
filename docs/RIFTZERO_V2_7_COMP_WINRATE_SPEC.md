@@ -2,7 +2,7 @@
 
 **Target Version**: `2.7.0` (`package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, `README.md`, `README_WINDOWS.txt`)
 **Aesthetic & Policy Guardrails**:
-- Authentic League of Legends Client (Hextech dark `#091428` / brass `#C8AA6E` / light parchment) UI — **ZERO emojis in `src/`**, **ZERO `rounded-2xl` AI-slop**, crisp beveled Hextech borders & tabular numerals.
+- Authentic League of Legends Client (Hextech dark `#091428` / brass `#C8AA6E` / light parchment) UI — **ZERO emojis in `src/`**, **ZERO oversized corner radii**, crisp beveled Hextech borders & tabular numerals.
 - **Riot Developer Policy**: Never display raw Augment win rates anywhere in UI (augment win rates stay strictly internal to Rust scoring; UI shows Tier / Fit / Rank / Games). Champion & Team Comp model win rates ARE permitted and transparent (`陣容預估勝率 · 模型推算`).
 - **Public Repo Hygiene**: Never embed local paths, usernames, Tailscale IPs, Riot IDs, or tokens anywhere in source or docs.
 

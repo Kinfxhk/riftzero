@@ -1,5 +1,704 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
+  "rules": {
+    "bands": [
+      "Bit Rush",
+      "Cafe Cuties",
+      "Command Line",
+      "Debonair Zed",
+      "HEARTSTEEL",
+      "K/DA",
+      "La Ilusión",
+      "Maestro Jhin",
+      "Pentakill",
+      "Space Groove",
+      "The Bee Band",
+      "True Damage",
+      "Superfans"
+    ],
+    "changes": {
+      "1": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_taken": 1,
+          "shielding": 1
+        },
+        "name": "Annie"
+      },
+      "5": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_dealt": 1
+        },
+        "name": "Xin Zhao"
+      },
+      "6": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_taken": 1
+        },
+        "name": "Urgot"
+      },
+      "8": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_dealt": 1,
+          "dmg_taken": 1,
+          "healing": 1
+        },
+        "name": "Vladimir"
+      },
+      "9": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_dealt": 1,
+          "dmg_taken": 1
+        },
+        "name": "Fiddlesticks"
+      },
+      "12": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_dealt": 1,
+          "healing": 1
+        },
+        "name": "Alistar"
+      },
+      "13": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_dealt": 1,
+          "dmg_taken": 1
+        },
+        "name": "Ryze"
+      },
+      "14": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_taken": 1
+        },
+        "name": "Sion"
+      },
+      "15": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_dealt": 0.95,
+          "dmg_taken": 1
+        },
+        "name": "Sivir"
+      },
+      "16": {
+        "abilities": [],
+        "modifiers": {
+          "healing": 1
+        },
+        "name": "Soraka"
+      },
+      "17": {
+        "abilities": [
+          "[Noxious Trap]",
+          "Damage dealt to minions increased to 100% from 66%."
+        ],
+        "modifiers": {
+          "ability_haste": 0
+        },
+        "name": "Teemo"
+      },
+      "18": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_dealt": 1,
+          "dmg_taken": 1
+        },
+        "name": "Tristana"
+      },
+      "21": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_taken": 1
+        },
+        "name": "Miss Fortune"
+      },
+      "22": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_dealt": 1
+        },
+        "name": "Ashe"
+      },
+      "24": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_dealt": 1,
+          "dmg_taken": 1
+        },
+        "name": "Jax"
+      },
+      "25": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_taken": 1
+        },
+        "name": "Morgana"
+      },
+      "26": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_dealt": 1,
+          "dmg_taken": 1
+        },
+        "name": "Zilean"
+      },
+      "27": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_taken": 1
+        },
+        "name": "Singed"
+      },
+      "29": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_taken": 1
+        },
+        "name": "Twitch"
+      },
+      "31": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_taken": 0.95
+        },
+        "name": "Cho'Gath"
+      },
+      "37": {
+        "abilities": [
+          "[Hymn of Valor]",
+          "Cooldown reduced to 8 seconds from 10.",
+          "[Aria of Perseverance]",
+          "Heal AP ratio increased to 30% AP from 20% AP.",
+          "Shield AP ratio increased to 25% AP from 20% AP."
+        ],
+        "modifiers": {},
+        "name": "Sona"
+      },
+      "40": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_dealt": 1,
+          "dmg_taken": 1,
+          "healing": 1,
+          "shielding": 1
+        },
+        "name": "Janna"
+      },
+      "42": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_taken": 0.95
+        },
+        "name": "Corki"
+      },
+      "43": {
+        "abilities": [
+          "[Soulflare]",
+          "Bonus primary damage increased to 40 to 220 4 from 40 to 190 4."
+        ],
+        "modifiers": {},
+        "name": "Karma"
+      },
+      "48": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_taken": 1
+        },
+        "name": "Trundle"
+      },
+      "50": {
+        "abilities": [
+          "[I]",
+          "Heal health ratio changed to 3 to 6%."
+        ],
+        "modifiers": {
+          "dmg_dealt": 1,
+          "dmg_taken": 1,
+          "healing": 1
+        },
+        "name": "Swain"
+      },
+      "57": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_dealt": 0.95,
+          "dmg_taken": 1
+        },
+        "name": "Maokai"
+      },
+      "63": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_taken": 1.05
+        },
+        "name": "Brand"
+      },
+      "64": {
+        "abilities": [
+          "[I]",
+          "Bonus attack speed changed to 50%.",
+          "Energy restored on first attack changed to 30 to 50.",
+          "Energy restored on second attack changed to 30/2 to 50/2.",
+          "[Resonating Strike]",
+          "Minimum base damage changed to 80 to 240.",
+          "Maximum base damage changed to 80*2 to 240*2.",
+          "[W]",
+          "Base shield strength changed to 80 to 320."
+        ],
+        "modifiers": {},
+        "name": "Lee Sin"
+      },
+      "67": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_dealt": 1,
+          "dmg_taken": 1
+        },
+        "name": "Vayne"
+      },
+      "72": {
+        "abilities": [
+          "[Ixtal's Impact]",
+          "Cooldown changed to 18 to 14 seconds (from default)."
+        ],
+        "modifiers": {
+          "dmg_dealt": 1.05,
+          "dmg_taken": 0.95
+        },
+        "name": "Skarner"
+      },
+      "75": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_dealt": 1,
+          "dmg_taken": 1
+        },
+        "name": "Nasus"
+      },
+      "82": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_taken": 1
+        },
+        "name": "Mordekaiser"
+      },
+      "86": {
+        "abilities": [
+          "[I]",
+          "Bonus health regeneration changed to key=% of his maximum health.",
+          "[W]",
+          "Shield strength health ratio changed to 20% bonus health.",
+          "Bonus resistances on-kill increased to 0.75 from 0.4.",
+          "Cooldown changed to 18 to 12 seconds."
+        ],
+        "modifiers": {},
+        "name": "Garen"
+      },
+      "90": {
+        "abilities": [
+          "General",
+          "Abilities' damage to minions increased to 100% from 60%."
+        ],
+        "modifiers": {},
+        "name": "Malzahar"
+      },
+      "96": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_dealt": 0.9
+        },
+        "name": "Kog'Maw"
+      },
+      "99": {
+        "abilities": [],
+        "modifiers": {
+          "shielding": 1
+        },
+        "name": "Lux"
+      },
+      "102": {
+        "abilities": [
+          "[Dragon's Descent]",
+          "Dragon Fury generation per damaging attack or ability changed to 2.5."
+        ],
+        "modifiers": {
+          "dmg_taken": 1
+        },
+        "name": "Shyvana"
+      },
+      "103": {
+        "abilities": [],
+        "modifiers": {
+          "healing": 1
+        },
+        "name": "Ahri"
+      },
+      "105": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_dealt": 1,
+          "dmg_taken": 1,
+          "tenacity": 1
+        },
+        "name": "Fizz"
+      },
+      "106": {
+        "abilities": [
+          "[Sky Splitter]",
+          "Shield health ratio increased to 14% of his maximum health from 11%."
+        ],
+        "modifiers": {},
+        "name": "Volibear"
+      },
+      "110": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_taken": 1
+        },
+        "name": "Varus"
+      },
+      "111": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_dealt": 1,
+          "dmg_taken": 1
+        },
+        "name": "Nautilus"
+      },
+      "115": {
+        "abilities": [
+          "General",
+          "Abilities' damage to minions increased to 100% from 60%."
+        ],
+        "modifiers": {
+          "dmg_dealt": 0.9,
+          "dmg_taken": 1.1
+        },
+        "name": "Ziggs"
+      },
+      "120": {
+        "abilities": [],
+        "modifiers": {
+          "ability_haste": 0
+        },
+        "name": "Hecarim"
+      },
+      "145": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_taken": 1
+        },
+        "name": "Kai'Sa"
+      },
+      "147": {
+        "abilities": [],
+        "modifiers": {
+          "ability_haste": 0
+        },
+        "name": "Seraphine"
+      },
+      "157": {
+        "abilities": [],
+        "modifiers": {
+          "total_as": 1
+        },
+        "name": "Yasuo"
+      },
+      "166": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_dealt": 1,
+          "dmg_taken": 1
+        },
+        "name": "Akshan"
+      },
+      "202": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_taken": 1
+        },
+        "name": "Jhin"
+      },
+      "203": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_dealt": 1
+        },
+        "name": "Kindred"
+      },
+      "223": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_taken": 1
+        },
+        "name": "Tahm Kench"
+      },
+      "235": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_dealt": 1
+        },
+        "name": "Senna"
+      },
+      "236": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_dealt": 1
+        },
+        "name": "Lucian"
+      },
+      "240": {
+        "abilities": [
+          "[Skaarl the Cowardly Lizard]",
+          "While at the allied [[Spawn|fountain]], Kled generates 25 Courage every 0.25 seconds.2"
+        ],
+        "modifiers": {},
+        "name": "Kled"
+      },
+      "245": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_dealt": 1.05,
+          "tenacity": 1.1
+        },
+        "name": "Ekko"
+      },
+      "246": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_dealt": 1.1
+        },
+        "name": "Qiyana"
+      },
+      "267": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_dealt": 1,
+          "dmg_taken": 1
+        },
+        "name": "Nami"
+      },
+      "360": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_taken": 1
+        },
+        "name": "Samira"
+      },
+      "412": {
+        "abilities": [
+          "[I]",
+          "Stacks per soul increased to 3 from 2.",
+          "[W]",
+          "Cooldown changed to 19 to 15 seconds."
+        ],
+        "modifiers": {
+          "dmg_taken": 1
+        },
+        "name": "Thresh"
+      },
+      "420": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_taken": 1,
+          "healing": 0.9
+        },
+        "name": "Illaoi"
+      },
+      "427": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_dealt": 1,
+          "shielding": 1
+        },
+        "name": "Ivern"
+      },
+      "429": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_dealt": 1.05,
+          "dmg_taken": 0.95
+        },
+        "name": "Kalista"
+      },
+      "432": {
+        "abilities": [
+          "[I]",
+          "Meep attack AP ratio changed to 67% AP.",
+          "Base Meep recharge time changed to 5 seconds.",
+          "Meep attack bonus damage per 3 Chimes changed to 10.",
+          "[W]",
+          "Base bonus movement speed changed to 25 to 35%.",
+          "Bonus movement speed AP ratio changed to as|7.5% per 100 AP.",
+          "Recharge changed to 8 seconds."
+        ],
+        "modifiers": {},
+        "name": "Bard"
+      },
+      "498": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_dealt": 1,
+          "total_as": 1
+        },
+        "name": "Xayah"
+      },
+      "516": {
+        "abilities": [
+          "[I]",
+          "Forge cooldown changed to 90 to 10 seconds."
+        ],
+        "modifiers": {},
+        "name": "Ornn"
+      },
+      "777": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_dealt": 1,
+          "dmg_taken": 1
+        },
+        "name": "Yone"
+      },
+      "799": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_taken": 1
+        },
+        "name": "Ambessa"
+      },
+      "805": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_dealt": 1.05,
+          "dmg_taken": 0.95,
+          "tenacity": 1.2
+        },
+        "name": "Locke"
+      },
+      "875": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_taken": 1
+        },
+        "name": "Sett"
+      },
+      "887": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_dealt": 1,
+          "dmg_taken": 1.05
+        },
+        "name": "Gwen"
+      },
+      "888": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_dealt": 1,
+          "shielding": 1
+        },
+        "name": "Renata Glasc"
+      },
+      "897": {
+        "abilities": [
+          "[W]",
+          "Cooldown changed to 10 seconds at all ranks.",
+          "Damage reduction changed to 45%.",
+          "[E]",
+          "Shield strength health ratio changed to 15% bonus health."
+        ],
+        "modifiers": {},
+        "name": "K'Sante"
+      },
+      "901": {
+        "abilities": [],
+        "modifiers": {
+          "ability_haste": 0,
+          "dmg_taken": 1
+        },
+        "name": "Smolder"
+      },
+      "902": {
+        "abilities": [],
+        "modifiers": {
+          "ability_haste": 0,
+          "healing": 1,
+          "shielding": 1
+        },
+        "name": "Milio"
+      },
+      "904": {
+        "abilities": [],
+        "modifiers": {
+          "dmg_dealt": 1,
+          "dmg_taken": 1.05
+        },
+        "name": "Zaahen"
+      },
+      "910": {
+        "abilities": [
+          "General",
+          "Abilities' damage to minions increased to 100% from 60%."
+        ],
+        "modifiers": {},
+        "name": "Hwei"
+      }
+    },
+    "disabled": [
+      [
+        1343,
+        "Quest_Sneakerhead"
+      ],
+      [
+        2109,
+        "SnapBack"
+      ]
+    ],
+    "serpentineGrace": [
+      0.05,
+      0.018
+    ],
+    "values": {
+      "3142": {
+        "ARAM": {
+          "BaseOOCMS": 30,
+          "MeleeItemCalcValueB": 45,
+          "RangedItemCalcValueB": 30
+        },
+        "Kiwi": {
+          "BaseOOCMS": 30,
+          "MeleeItemCalcValueB": 45,
+          "RangedItemCalcValueB": 30
+        }
+      },
+      "3153": {
+        "ARAM": {
+          "MeleeValue": 0.12,
+          "RangedValue": 0.1
+        },
+        "Kiwi": {
+          "MeleeValue": 0.09,
+          "RangedValue": 0.06
+        }
+      },
+      "6631": {
+        "ARAM": {
+          "ADRatio": 1,
+          "ActiveMS": 0.45
+        },
+        "Kiwi": {
+          "ADRatio": 1,
+          "ActiveMS": 0.45
+        }
+      }
+    }
+  },
   "ddVersion": "16.24.1",
   "cdBuild": "16.24.8469498+branch.releases-16-24.content.release",
   "aramggGamePatch": "16.24",
@@ -8065,696 +8764,696 @@
   "telemetry": {
     "opgg450": {
       "1": {
-        "play": 92156,
-        "wr": 0.5035
+        "play": 96800,
+        "wr": 0.5038
       },
       "2": {
-        "play": 51237,
-        "wr": 0.5246
+        "play": 53745,
+        "wr": 0.524
       },
       "3": {
-        "play": 104063,
+        "play": 109368,
         "wr": 0.5411
       },
       "4": {
-        "play": 122457,
-        "wr": 0.5209
+        "play": 128515,
+        "wr": 0.5207
       },
       "5": {
-        "play": 60005,
-        "wr": 0.5236
+        "play": 62968,
+        "wr": 0.5231
       },
       "6": {
-        "play": 50211,
-        "wr": 0.5036
+        "play": 53244,
+        "wr": 0.5037
       },
       "7": {
-        "play": 105344,
-        "wr": 0.4517
+        "play": 110492,
+        "wr": 0.4514
       },
       "8": {
-        "play": 59425,
-        "wr": 0.4464
+        "play": 62268,
+        "wr": 0.4463
       },
       "9": {
-        "play": 104898,
-        "wr": 0.5134
+        "play": 110498,
+        "wr": 0.5128
       },
       "10": {
-        "play": 107521,
-        "wr": 0.5201
+        "play": 112073,
+        "wr": 0.5197
       },
       "11": {
-        "play": 103167,
-        "wr": 0.5302
+        "play": 108292,
+        "wr": 0.5301
       },
       "12": {
-        "play": 77114,
-        "wr": 0.5097
+        "play": 81099,
+        "wr": 0.5096
       },
       "13": {
-        "play": 70116,
-        "wr": 0.5013
+        "play": 73510,
+        "wr": 0.5014
       },
       "14": {
-        "play": 62951,
-        "wr": 0.5496
+        "play": 65602,
+        "wr": 0.5502
       },
       "15": {
-        "play": 125249,
-        "wr": 0.497
+        "play": 131681,
+        "wr": 0.4964
       },
       "16": {
-        "play": 81520,
-        "wr": 0.5113
+        "play": 85678,
+        "wr": 0.5108
       },
       "17": {
-        "play": 156854,
+        "play": 164644,
         "wr": 0.4848
       },
       "18": {
-        "play": 169841,
-        "wr": 0.5263
+        "play": 178765,
+        "wr": 0.5264
       },
       "19": {
-        "play": 47825,
-        "wr": 0.5043
+        "play": 50253,
+        "wr": 0.5035
       },
       "20": {
-        "play": 64848,
-        "wr": 0.4793
+        "play": 68067,
+        "wr": 0.4783
       },
       "21": {
-        "play": 220060,
-        "wr": 0.5242
+        "play": 230879,
+        "wr": 0.5245
       },
       "22": {
-        "play": 201090,
-        "wr": 0.5198
+        "play": 211313,
+        "wr": 0.5201
       },
       "23": {
-        "play": 65336,
+        "play": 68568,
         "wr": 0.5471
       },
       "24": {
-        "play": 93533,
-        "wr": 0.5251
+        "play": 98339,
+        "wr": 0.5252
       },
       "25": {
-        "play": 207097,
-        "wr": 0.5079
+        "play": 217502,
+        "wr": 0.5081
       },
       "26": {
-        "play": 117030,
-        "wr": 0.4836
+        "play": 122970,
+        "wr": 0.4835
       },
       "27": {
-        "play": 66379,
-        "wr": 0.5013
+        "play": 69886,
+        "wr": 0.5015
       },
       "28": {
-        "play": 27943,
-        "wr": 0.4626
+        "play": 29740,
+        "wr": 0.463
       },
       "29": {
-        "play": 147204,
-        "wr": 0.5129
+        "play": 153841,
+        "wr": 0.5133
       },
       "30": {
-        "play": 96271,
-        "wr": 0.4852
+        "play": 101150,
+        "wr": 0.4854
       },
       "31": {
-        "play": 141295,
-        "wr": 0.5159
+        "play": 148419,
+        "wr": 0.5158
       },
       "32": {
-        "play": 80030,
-        "wr": 0.5219
+        "play": 84137,
+        "wr": 0.5221
       },
       "33": {
-        "play": 38597,
-        "wr": 0.4631
+        "play": 40566,
+        "wr": 0.4635
       },
       "34": {
-        "play": 111586,
-        "wr": 0.4869
+        "play": 116364,
+        "wr": 0.4862
       },
       "35": {
-        "play": 137717,
-        "wr": 0.4766
+        "play": 144428,
+        "wr": 0.477
       },
       "36": {
-        "play": 70139,
-        "wr": 0.5108
+        "play": 73625,
+        "wr": 0.511
       },
       "37": {
-        "play": 83724,
-        "wr": 0.523
+        "play": 88004,
+        "wr": 0.5235
       },
       "38": {
-        "play": 37158,
-        "wr": 0.4549
+        "play": 39671,
+        "wr": 0.4542
       },
       "39": {
-        "play": 45900,
-        "wr": 0.5279
+        "play": 47939,
+        "wr": 0.5284
       },
       "40": {
-        "play": 73682,
-        "wr": 0.5009
+        "play": 78338,
+        "wr": 0.5006
       },
       "41": {
-        "play": 94013,
-        "wr": 0.5008
+        "play": 98760,
+        "wr": 0.5004
       },
       "42": {
-        "play": 118604,
-        "wr": 0.4987
+        "play": 124589,
+        "wr": 0.4981
       },
       "43": {
-        "play": 139365,
-        "wr": 0.4746
+        "play": 146329,
+        "wr": 0.4751
       },
       "44": {
-        "play": 35988,
-        "wr": 0.5131
+        "play": 37798,
+        "wr": 0.5139
       },
       "45": {
-        "play": 171472,
-        "wr": 0.4915
+        "play": 179953,
+        "wr": 0.4912
       },
       "48": {
-        "play": 47890,
-        "wr": 0.5223
+        "play": 51207,
+        "wr": 0.5211
       },
       "50": {
-        "play": 134749,
-        "wr": 0.502
+        "play": 141310,
+        "wr": 0.5022
       },
       "51": {
-        "play": 208022,
-        "wr": 0.5134
+        "play": 218252,
+        "wr": 0.5136
       },
       "53": {
-        "play": 173349,
+        "play": 182592,
         "wr": 0.5017
       },
       "54": {
-        "play": 145434,
-        "wr": 0.4938
+        "play": 152802,
+        "wr": 0.4941
       },
       "55": {
-        "play": 63760,
-        "wr": 0.45
+        "play": 66751,
+        "wr": 0.4499
       },
       "56": {
-        "play": 43759,
-        "wr": 0.4799
+        "play": 46773,
+        "wr": 0.4792
       },
       "57": {
-        "play": 103772,
-        "wr": 0.5013
+        "play": 109213,
+        "wr": 0.5012
       },
       "58": {
-        "play": 47905,
-        "wr": 0.5081
+        "play": 50107,
+        "wr": 0.5082
       },
       "59": {
-        "play": 77089,
-        "wr": 0.477
+        "play": 80682,
+        "wr": 0.4768
       },
       "60": {
-        "play": 31501,
-        "wr": 0.476
+        "play": 32993,
+        "wr": 0.4764
       },
       "61": {
-        "play": 114929,
+        "play": 121287,
         "wr": 0.4872
       },
       "62": {
-        "play": 84487,
-        "wr": 0.5223
+        "play": 88638,
+        "wr": 0.5226
       },
       "63": {
-        "play": 176011,
-        "wr": 0.494
+        "play": 184710,
+        "wr": 0.4946
       },
       "64": {
-        "play": 116403,
-        "wr": 0.4367
+        "play": 122121,
+        "wr": 0.4368
       },
       "67": {
-        "play": 130582,
-        "wr": 0.487
+        "play": 138258,
+        "wr": 0.4869
       },
       "68": {
-        "play": 97209,
-        "wr": 0.5143
+        "play": 102103,
+        "wr": 0.514
       },
       "69": {
-        "play": 68212,
+        "play": 72347,
         "wr": 0.4369
       },
       "72": {
-        "play": 27388,
-        "wr": 0.4802
+        "play": 28810,
+        "wr": 0.4796
       },
       "74": {
-        "play": 132634,
-        "wr": 0.5271
+        "play": 139344,
+        "wr": 0.5272
       },
       "75": {
-        "play": 51811,
-        "wr": 0.4694
+        "play": 55094,
+        "wr": 0.4689
       },
       "76": {
-        "play": 146450,
+        "play": 153805,
         "wr": 0.5126
       },
       "77": {
-        "play": 23379,
-        "wr": 0.4747
+        "play": 24779,
+        "wr": 0.4737
       },
       "78": {
-        "play": 49350,
-        "wr": 0.5331
+        "play": 51842,
+        "wr": 0.5324
       },
       "79": {
-        "play": 94517,
-        "wr": 0.5004
+        "play": 99261,
+        "wr": 0.5009
       },
       "80": {
-        "play": 99955,
-        "wr": 0.4942
+        "play": 104488,
+        "wr": 0.4943
       },
       "81": {
-        "play": 212770,
-        "wr": 0.509
+        "play": 223250,
+        "wr": 0.5088
       },
       "82": {
-        "play": 116434,
-        "wr": 0.5361
+        "play": 122143,
+        "wr": 0.536
       },
       "83": {
-        "play": 22864,
-        "wr": 0.5349
+        "play": 24025,
+        "wr": 0.5345
       },
       "84": {
-        "play": 77706,
-        "wr": 0.4193
+        "play": 81899,
+        "wr": 0.42
       },
       "85": {
-        "play": 77047,
-        "wr": 0.4774
+        "play": 81724,
+        "wr": 0.4781
       },
       "86": {
-        "play": 100322,
-        "wr": 0.5115
+        "play": 105323,
+        "wr": 0.5114
       },
       "89": {
-        "play": 78279,
-        "wr": 0.5171
+        "play": 82379,
+        "wr": 0.517
       },
       "90": {
-        "play": 133086,
-        "wr": 0.4931
+        "play": 140070,
+        "wr": 0.4933
       },
       "91": {
-        "play": 63866,
+        "play": 66940,
         "wr": 0.4716
       },
       "92": {
-        "play": 37627,
-        "wr": 0.4592
+        "play": 39972,
+        "wr": 0.4596
       },
       "96": {
-        "play": 137602,
-        "wr": 0.5088
-      },
-      "98": {
-        "play": 62946,
-        "wr": 0.5134
-      },
-      "99": {
-        "play": 205224,
-        "wr": 0.5277
-      },
-      "101": {
-        "play": 161852,
-        "wr": 0.5101
-      },
-      "102": {
-        "play": 37364,
-        "wr": 0.4796
-      },
-      "103": {
-        "play": 172224,
-        "wr": 0.5149
-      },
-      "104": {
-        "play": 95806,
-        "wr": 0.475
-      },
-      "105": {
-        "play": 108397,
-        "wr": 0.4931
-      },
-      "106": {
-        "play": 78473,
+        "play": 144585,
         "wr": 0.5089
       },
-      "107": {
-        "play": 46949,
-        "wr": 0.4517
+      "98": {
+        "play": 65986,
+        "wr": 0.5135
       },
-      "110": {
-        "play": 198478,
+      "99": {
+        "play": 215584,
         "wr": 0.5279
       },
-      "111": {
-        "play": 133039,
-        "wr": 0.5079
-      },
-      "112": {
-        "play": 107644,
-        "wr": 0.5368
-      },
-      "113": {
-        "play": 42618,
-        "wr": 0.514
-      },
-      "114": {
-        "play": 28455,
-        "wr": 0.4894
-      },
-      "115": {
-        "play": 176539,
-        "wr": 0.5151
-      },
-      "117": {
-        "play": 98762,
-        "wr": 0.461
-      },
-      "119": {
-        "play": 84981,
-        "wr": 0.4888
-      },
-      "120": {
-        "play": 37554,
-        "wr": 0.4821
-      },
-      "121": {
-        "play": 70747,
-        "wr": 0.4218
-      },
-      "122": {
-        "play": 92483,
-        "wr": 0.5094
-      },
-      "126": {
-        "play": 131387,
-        "wr": 0.456
-      },
-      "127": {
-        "play": 107165,
-        "wr": 0.5031
-      },
-      "131": {
-        "play": 60719,
-        "wr": 0.4839
-      },
-      "133": {
-        "play": 84023,
-        "wr": 0.4821
-      },
-      "134": {
-        "play": 121623,
-        "wr": 0.4806
-      },
-      "136": {
-        "play": 98905,
-        "wr": 0.519
-      },
-      "141": {
-        "play": 36657,
-        "wr": 0.4738
-      },
-      "142": {
-        "play": 106412,
-        "wr": 0.502
-      },
-      "143": {
-        "play": 131757,
-        "wr": 0.5103
-      },
-      "145": {
-        "play": 189729,
-        "wr": 0.4805
-      },
-      "147": {
-        "play": 162535,
-        "wr": 0.5058
-      },
-      "150": {
-        "play": 66196,
-        "wr": 0.519
-      },
-      "154": {
-        "play": 50453,
-        "wr": 0.4752
-      },
-      "157": {
-        "play": 97777,
-        "wr": 0.5386
-      },
-      "161": {
-        "play": 169342,
-        "wr": 0.5353
-      },
-      "163": {
-        "play": 69698,
-        "wr": 0.4796
-      },
-      "164": {
-        "play": 29695,
-        "wr": 0.4706
-      },
-      "166": {
-        "play": 69311,
-        "wr": 0.4927
-      },
-      "200": {
-        "play": 26096,
-        "wr": 0.5331
-      },
-      "201": {
-        "play": 63875,
-        "wr": 0.4961
-      },
-      "202": {
-        "play": 200710,
+      "101": {
+        "play": 170871,
         "wr": 0.5098
       },
+      "102": {
+        "play": 38903,
+        "wr": 0.4799
+      },
+      "103": {
+        "play": 181507,
+        "wr": 0.5153
+      },
+      "104": {
+        "play": 100769,
+        "wr": 0.4752
+      },
+      "105": {
+        "play": 113786,
+        "wr": 0.4933
+      },
+      "106": {
+        "play": 82464,
+        "wr": 0.509
+      },
+      "107": {
+        "play": 49682,
+        "wr": 0.4512
+      },
+      "110": {
+        "play": 208620,
+        "wr": 0.5278
+      },
+      "111": {
+        "play": 139885,
+        "wr": 0.5078
+      },
+      "112": {
+        "play": 112096,
+        "wr": 0.5367
+      },
+      "113": {
+        "play": 44865,
+        "wr": 0.5144
+      },
+      "114": {
+        "play": 30007,
+        "wr": 0.4902
+      },
+      "115": {
+        "play": 185456,
+        "wr": 0.5153
+      },
+      "117": {
+        "play": 103900,
+        "wr": 0.4614
+      },
+      "119": {
+        "play": 88854,
+        "wr": 0.4889
+      },
+      "120": {
+        "play": 39569,
+        "wr": 0.4825
+      },
+      "121": {
+        "play": 73452,
+        "wr": 0.4221
+      },
+      "122": {
+        "play": 97119,
+        "wr": 0.5097
+      },
+      "126": {
+        "play": 138028,
+        "wr": 0.4557
+      },
+      "127": {
+        "play": 112601,
+        "wr": 0.5036
+      },
+      "131": {
+        "play": 63797,
+        "wr": 0.4841
+      },
+      "133": {
+        "play": 89268,
+        "wr": 0.4818
+      },
+      "134": {
+        "play": 126514,
+        "wr": 0.4811
+      },
+      "136": {
+        "play": 103089,
+        "wr": 0.5192
+      },
+      "141": {
+        "play": 38439,
+        "wr": 0.4736
+      },
+      "142": {
+        "play": 110483,
+        "wr": 0.5018
+      },
+      "143": {
+        "play": 138757,
+        "wr": 0.5101
+      },
+      "145": {
+        "play": 199506,
+        "wr": 0.4804
+      },
+      "147": {
+        "play": 170945,
+        "wr": 0.5057
+      },
+      "150": {
+        "play": 68623,
+        "wr": 0.5192
+      },
+      "154": {
+        "play": 52192,
+        "wr": 0.4753
+      },
+      "157": {
+        "play": 102576,
+        "wr": 0.539
+      },
+      "161": {
+        "play": 178191,
+        "wr": 0.5352
+      },
+      "163": {
+        "play": 73152,
+        "wr": 0.4795
+      },
+      "164": {
+        "play": 30874,
+        "wr": 0.4708
+      },
+      "166": {
+        "play": 72943,
+        "wr": 0.4928
+      },
+      "200": {
+        "play": 27310,
+        "wr": 0.5338
+      },
+      "201": {
+        "play": 66438,
+        "wr": 0.4965
+      },
+      "202": {
+        "play": 211421,
+        "wr": 0.5097
+      },
       "203": {
-        "play": 94073,
+        "play": 98257,
         "wr": 0.5279
       },
       "221": {
-        "play": 75866,
-        "wr": 0.4708
+        "play": 79591,
+        "wr": 0.4715
       },
       "222": {
-        "play": 205544,
+        "play": 215656,
         "wr": 0.5159
       },
       "223": {
-        "play": 86127,
-        "wr": 0.5054
+        "play": 90433,
+        "wr": 0.5052
       },
       "233": {
-        "play": 26909,
-        "wr": 0.4987
+        "play": 28500,
+        "wr": 0.4969
       },
       "234": {
-        "play": 50589,
-        "wr": 0.4975
+        "play": 53105,
+        "wr": 0.497
       },
       "235": {
-        "play": 145728,
-        "wr": 0.4893
+        "play": 154086,
+        "wr": 0.489
       },
       "236": {
-        "play": 175617,
-        "wr": 0.4822
+        "play": 183302,
+        "wr": 0.4824
       },
       "238": {
-        "play": 94980,
+        "play": 99767,
         "wr": 0.4555
       },
       "240": {
-        "play": 20461,
-        "wr": 0.5121
+        "play": 21498,
+        "wr": 0.5117
       },
       "245": {
-        "play": 101737,
-        "wr": 0.5071
+        "play": 106567,
+        "wr": 0.5074
       },
       "246": {
-        "play": 42373,
-        "wr": 0.4559
+        "play": 45020,
+        "wr": 0.4562
       },
       "254": {
-        "play": 74608,
-        "wr": 0.4975
+        "play": 78649,
+        "wr": 0.4973
       },
       "266": {
-        "play": 46549,
-        "wr": 0.483
+        "play": 48820,
+        "wr": 0.4828
       },
       "267": {
-        "play": 97696,
-        "wr": 0.5014
+        "play": 101649,
+        "wr": 0.5019
       },
       "268": {
-        "play": 59371,
-        "wr": 0.4777
+        "play": 62937,
+        "wr": 0.477
       },
       "350": {
-        "play": 52672,
-        "wr": 0.4739
+        "play": 55349,
+        "wr": 0.4737
       },
       "360": {
-        "play": 94489,
-        "wr": 0.5003
+        "play": 99033,
+        "wr": 0.4995
       },
       "412": {
-        "play": 143594,
-        "wr": 0.4953
+        "play": 150020,
+        "wr": 0.4952
       },
       "420": {
-        "play": 62267,
-        "wr": 0.5085
+        "play": 64943,
+        "wr": 0.509
       },
       "421": {
-        "play": 16613,
-        "wr": 0.5129
+        "play": 17182,
+        "wr": 0.5137
       },
       "427": {
-        "play": 38042,
-        "wr": 0.4939
+        "play": 39976,
+        "wr": 0.4937
       },
       "429": {
-        "play": 75509,
-        "wr": 0.4949
+        "play": 78571,
+        "wr": 0.4955
       },
       "432": {
-        "play": 65246,
-        "wr": 0.4735
+        "play": 68017,
+        "wr": 0.4734
       },
       "497": {
-        "play": 43815,
-        "wr": 0.499
+        "play": 46520,
+        "wr": 0.4987
       },
       "498": {
-        "play": 147378,
-        "wr": 0.5245
+        "play": 153266,
+        "wr": 0.5243
       },
       "516": {
-        "play": 60160,
-        "wr": 0.5001
+        "play": 63419,
+        "wr": 0.5003
       },
       "517": {
-        "play": 100150,
-        "wr": 0.4847
+        "play": 104478,
+        "wr": 0.4848
       },
       "518": {
-        "play": 135847,
+        "play": 142780,
         "wr": 0.5094
       },
       "523": {
-        "play": 83771,
-        "wr": 0.5171
+        "play": 88047,
+        "wr": 0.5169
       },
       "526": {
-        "play": 35714,
-        "wr": 0.5354
+        "play": 37178,
+        "wr": 0.5359
       },
       "555": {
-        "play": 100286,
-        "wr": 0.4534
+        "play": 105030,
+        "wr": 0.4536
       },
       "711": {
-        "play": 76494,
-        "wr": 0.5073
+        "play": 80345,
+        "wr": 0.5078
       },
       "777": {
-        "play": 111709,
-        "wr": 0.5268
+        "play": 117213,
+        "wr": 0.5266
       },
       "799": {
-        "play": 25710,
-        "wr": 0.4727
+        "play": 27046,
+        "wr": 0.4731
       },
       "800": {
-        "play": 155568,
-        "wr": 0.4951
+        "play": 163230,
+        "wr": 0.4955
       },
       "804": {
-        "play": 123838,
-        "wr": 0.4916
+        "play": 129961,
+        "wr": 0.4914
       },
       "805": {
-        "play": 56419,
-        "wr": 0.4453
+        "play": 59146,
+        "wr": 0.4445
       },
       "875": {
-        "play": 83225,
-        "wr": 0.5217
-      },
-      "876": {
-        "play": 60482,
-        "wr": 0.4719
-      },
-      "887": {
-        "play": 35281,
+        "play": 87918,
         "wr": 0.5213
       },
+      "876": {
+        "play": 63205,
+        "wr": 0.4713
+      },
+      "887": {
+        "play": 37062,
+        "wr": 0.5218
+      },
       "888": {
-        "play": 56184,
-        "wr": 0.4997
+        "play": 59744,
+        "wr": 0.5001
       },
       "893": {
-        "play": 84236,
-        "wr": 0.5048
+        "play": 88458,
+        "wr": 0.505
       },
       "895": {
-        "play": 33196,
-        "wr": 0.4692
+        "play": 35027,
+        "wr": 0.4693
       },
       "897": {
-        "play": 24023,
-        "wr": 0.4351
+        "play": 25563,
+        "wr": 0.4355
       },
       "901": {
-        "play": 139543,
-        "wr": 0.4594
+        "play": 146311,
+        "wr": 0.4593
       },
       "902": {
-        "play": 64855,
-        "wr": 0.5099
+        "play": 68812,
+        "wr": 0.5093
       },
       "904": {
-        "play": 48441,
-        "wr": 0.5325
+        "play": 50808,
+        "wr": 0.5321
       },
       "910": {
-        "play": 97240,
-        "wr": 0.5219
+        "play": 101357,
+        "wr": 0.5217
       },
       "950": {
-        "play": 42960,
-        "wr": 0.4278
+        "play": 45227,
+        "wr": 0.4277
       }
     },
     "aramgg2400": {

@@ -2,7 +2,7 @@
 
 Upgrade the Hextech Augment & Build calculation engine in `riftzero-v2` to solve all 6 strategic blind spots identified in v2.0.0.
 
-> **Important**: Preserve ALL v2.0.0 + Grok 4.7 P0/P1/P2 fixes already in the repository (`.manage(shared)` before `.setup()`, clean Tauri click-through without manual `WS_EX_LAYERED`, `ItemShop.CurrentTab` int/string support + `{}` save, `Alt+Esc`, tray left-click, `GetClientRect` capture, etc.) and keep the authentic LoL Hextech UI (ZERO emojis, ZERO rounded-2xl AI-slop).
+> **Important**: Preserve ALL v2.0.0 + Grok 4.7 P0/P1/P2 fixes already in the repository (`.manage(shared)` before `.setup()`, clean Tauri click-through without manual `WS_EX_LAYERED`, `ItemShop.CurrentTab` int/string support + `{}` save, `Alt+Esc`, tray left-click, `GetClientRect` capture, etc.) and keep the authentic LoL Hextech UI (ZERO emojis, ZERO oversized corner radii).
 
 ---
 

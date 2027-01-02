@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { dictionaries, LOCALES, setLocale, t, ocrCommand } from "./i18n";
+import { emptyMatch } from "./mayhem";
 import { DesktopView } from "./main";
 import {
   ShopHUD,
@@ -17,6 +18,7 @@ import {
   type TeamPlan,
   type Build,
   buildSteps,
+  text,
   selectDemo,
   liveDemo,
   loadingDemo,
@@ -55,6 +57,17 @@ for (const { tag } of LOCALES) {
         for (const [id, value] of Object.entries(translations[tag][kind]))
           if (db[kind][+id]) Object.assign(db[kind][+id], value);
       }
+      let dynamic = 0,
+        numeric = 0;
+      for (const a of Object.values(db.aug)) {
+        expect(text(a)).not.toMatch(/@|\{\{/);
+        for (const [token] of (a.text ?? "").matchAll(/@[^@]+@/g)) {
+          dynamic++;
+          if (/\d/.test(text({ ...a, text: token }))) numeric++;
+        }
+      }
+      expect(numeric / dynamic).toBeGreaterThan(0.65);
+      console.info(tag, "tooltip values", numeric, "of", dynamic);
       const label = t(tag, "critAdc");
       const longest = Object.values(db.champ).sort(
         (a, b) => b.name.length - a.name.length,
@@ -210,7 +223,7 @@ for (const { tag } of LOCALES) {
         db,
         game: selectDemo,
         frame: selectDemo,
-        appVersion: "3.3.0",
+        appVersion: "3.5.0",
         current: 222,
         mode: "mayhem",
         activeMode: "mayhem",
@@ -249,6 +262,70 @@ for (const { tag } of LOCALES) {
           );
         }
       }
+      const conflicts = {
+        ...analysis,
+        best: undefined,
+        tie: false,
+        reroll: true,
+        cards: cards.map((c) => ({ ...c, conflict: t(tag, "avoid") })),
+      };
+      for (const [name, headliner] of [
+        ["bonus", "Superfans"],
+        ["pentakill", "Pentakill"],
+        ["photos", "K/DA"],
+        ["stickers", "HEARTSTEEL"],
+        ["attachedGold", "Debonair Zed"],
+      ]) {
+        const pentakill = headliner === "Pentakill" ? [3170, 3173] : [];
+        const bonus = ["Superfans", "K/DA"].includes(headliner);
+        const picks = [1030, 3055, 1068, ...(bonus ? [1018] : [])];
+        const rules = {
+          ...emptyMatch(),
+          headliner,
+          pentakill,
+          level: 21,
+          photocards: 4,
+        };
+        const data = offerData(db, {
+          ...conflicts,
+          capacity: bonus ? 5 : 4,
+          pickedCount: picks.length,
+          pentakill,
+        });
+        views[name] = renderToStaticMarkup(
+          <DesktopView
+            u={{
+              ...state,
+              picks,
+              level: 21,
+              page: "lab",
+              rules,
+              pickLimit: bonus ? 5 : 4,
+              data,
+              options: cards.map((c) => c.id),
+            }}
+          />,
+        );
+        expect(views[name]).toContain(t(tag, "rerollAdvice"));
+        expect(views[name]).toContain(t(tag, "headliner"));
+      }
+      const bonusShop = { ...shop, capacity: 5, pickedCount: 5 };
+      views.drawerBonus = renderToStaticMarkup(
+        <ShopHUD data={{ ...bonusShop, collapsed: false }} />,
+      );
+      expect(views.drawerBonus).toContain("5/5");
+      views.drawerUpgrade = renderToStaticMarkup(
+        <ShopHUD
+          data={{
+            ...shop,
+            pentakill: [3171, 3173],
+            pickedCount: 4,
+            capacity: 4,
+            collapsed: false,
+          }}
+        />,
+      );
+      expect(views.drawerUpgrade).toContain("W+R");
       views.detail = renderToStaticMarkup(
         <DesktopView u={{ ...state, page: "tiers", inspect: 222 }} />,
       );
@@ -315,6 +392,30 @@ for (const { tag } of LOCALES) {
           expect(data.locale).toBe(tag);
           views["cards" + count + (compact ? "compact" : "")] =
             renderToStaticMarkup(<Cards data={data} hud confirm={() => {}} />);
+          const conflictData = {
+            ...offerData(db, {
+              ...conflicts,
+              cards: conflicts.cards.slice(0, count),
+              capacity: 5,
+              pickedCount: 4,
+            }),
+            hudMeta: data.hudMeta,
+            interactive: true,
+          };
+          const html = renderToStaticMarkup(
+            <Cards data={conflictData} hud confirm={() => {}} />,
+          );
+          expect(html).toContain(t(tag, "rerollAdvice"));
+          expect(html).toContain("4/5");
+          views["cardsConflict" + count + (compact ? "compact" : "")] = html;
+          views["cardsUpgrade" + count + (compact ? "compact" : "")] =
+            renderToStaticMarkup(
+              <Cards
+                data={{ ...data, pentakill: [3170, 3173] }}
+                hud
+                confirm={() => {}}
+              />,
+            );
         }
       views.map = renderToStaticMarkup(
         <MinimapHUD

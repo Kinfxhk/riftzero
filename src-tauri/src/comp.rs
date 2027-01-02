@@ -1,5 +1,5 @@
 //! Queue-specific draft model. All rates are fractions except fields marked Pct or Pp.
-//! Factors show isolated effects at even odds. Log-odds add, percentage points don't.
+//! Attribute the actual probability change along the straight path from L0.
 use crate::data::{V, f, list, s};
 use crate::i18n::tr;
 use serde::Serialize;
@@ -102,7 +102,7 @@ impl Capabilities {
         self.pure_tank_support += usize::from(support);
         // Prefer kit damage to adaptive-stat type (e.g. Akali and armor tanks).
         let magic = match id {
-            145 | 10 | 96 | 55 | 102 | 77 | 84 | 17 => 0.55,
+            145 | 96 | 55 | 102 | 77 | 17 => 0.55,
             42 | 24 | 106 | 81 | 110 | 777 | 19 | 35 | 901 | 29 => 0.45,
             _ if tags.contains("Mixed") => 0.5,
             _ if tags.contains("Magic")
@@ -129,13 +129,16 @@ struct Factor {
     kind: &'static str,
     label: &'static str,
     delta_pp: f64,
+    #[serde(skip)]
+    weight: f64,
 }
 impl Factor {
     fn new(label: &'static str, weight: f64) -> Self {
         Self {
             kind: if weight > 0. { "bonus" } else { "penalty" },
             label,
-            delta_pp: (sigmoid(weight) - 0.5) * 100.,
+            delta_pp: 0.,
+            weight,
         }
     }
 }
@@ -144,7 +147,11 @@ impl Factor {
 pub(crate) struct Team {
     pub estimated_wr: f64,
     naive_avg_wr: f64,
-    comp_delta_pp: f64,
+    pub comp_delta_pp: f64,
+    pub base_wr: f64,
+    pub synergy_pp: f64,
+    pub risk_pp: f64,
+    reliability: &'static str,
     pub grade: &'static str,
     damage_split: DamageSplit,
     capabilities: Capabilities,
@@ -178,6 +185,19 @@ fn shrunk(champ: &V, mode: &str) -> f64 {
     }
 }
 
+fn attribute(rows: &mut [Factor], start: f64, end: f64, min: f64) {
+    let p = |l: f64| sigmoid(l).clamp(min, 1. - min);
+    let slope = if (end - start).abs() > 1e-10 {
+        (p(end) - p(start)) / (end - start)
+    } else if p(start) == sigmoid(start) {
+        p(start) * (1. - p(start))
+    } else {
+        0.
+    };
+    for r in rows {
+        r.delta_pp = 100. * r.weight * slope;
+    }
+}
 pub(crate) fn evaluate_team(db: &V, mode: &str, ids: &[u64], combo_score: f64, anti: f64) -> Team {
     let mut caps = Capabilities::default();
     let (mut total, mut magic, mut sum, mut log_odds) = (0., 0., 0., 0.);
@@ -187,7 +207,7 @@ pub(crate) fn evaluate_team(db: &V, mode: &str, ids: &[u64], combo_score: f64, a
         total += w;
         magic += w * ap;
         let p = shrunk(c, mode);
-        sum += p;
+        sum += individual_wr(c, mode);
         log_odds += 0.72 * (p / (1. - p)).ln();
     }
     let n = ids.len();
@@ -198,6 +218,8 @@ pub(crate) fn evaluate_team(db: &V, mode: &str, ids: &[u64], combo_score: f64, a
         50.
     };
     let ad_pct = 100. - ap_pct;
+    let l0 = log_odds;
+    let base_wr = sigmoid(l0).clamp(0.25, 0.75);
     let mut factors = Vec::new();
     let mut apply = |label, weight: f64| {
         if weight != 0. {
@@ -257,6 +279,14 @@ pub(crate) fn evaluate_team(db: &V, mode: &str, ids: &[u64], combo_score: f64, a
     apply(tr("技能連招協同"), (0.008 * combo_score).min(0.14));
     apply(tr("技能排斥風險"), -(0.015 * anti).min(0.12));
     let estimated_wr = sigmoid(log_odds).clamp(0.25, 0.75);
+    let comp_delta_pp = 100. * (estimated_wr - base_wr);
+    attribute(&mut factors, l0, log_odds, 0.25);
+    let contribution = |label: &str| {
+        factors
+            .iter()
+            .find(|v| v.label == label)
+            .map_or(0., |v| v.delta_pp)
+    };
     let grade = if estimated_wr >= 0.55 {
         "S"
     } else if estimated_wr >= 0.515 {
@@ -271,7 +301,11 @@ pub(crate) fn evaluate_team(db: &V, mode: &str, ids: &[u64], combo_score: f64, a
     Team {
         estimated_wr,
         naive_avg_wr,
-        comp_delta_pp: (estimated_wr - naive_avg_wr) * 100.,
+        comp_delta_pp,
+        base_wr,
+        synergy_pp: contribution(tr("技能連招協同")),
+        risk_pp: -contribution(tr("技能排斥風險")),
+        reliability: "uncalibrated",
         grade,
         damage_split: DamageSplit { ad_pct, ap_pct },
         capabilities: caps,
@@ -284,6 +318,7 @@ pub(crate) fn evaluate_team(db: &V, mode: &str, ids: &[u64], combo_score: f64, a
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Matchup {
     ally_win_pct: f64,
+    interaction_pp: f64,
     enemy_win_pct: f64,
     ally_comp: Team,
     enemy_comp: Team,
@@ -392,15 +427,19 @@ pub(crate) fn evaluate_matchup(ally_comp: Team, enemy_comp: Team) -> Matchup {
     let gameplan = notes
         .first()
         .map_or(tr("先清兵搶草叢視野，等隊友到齊再交關鍵控制。"), |n| n.2);
+    let start = ally_comp.log_odds - enemy_comp.log_odds;
+    let mut matchup_factors = notes
+        .into_iter()
+        .map(|(weight, label, _)| Factor::new(label, weight))
+        .collect::<Vec<_>>();
+    attribute(&mut matchup_factors, start, l, 0.2);
     Matchup {
+        interaction_pp: matchup_factors.iter().map(|v| v.delta_pp).sum(),
         ally_win_pct: tenths / 10.,
         enemy_win_pct: (1000. - tenths) / 10.,
         ally_comp,
         enemy_comp,
-        matchup_factors: notes
-            .into_iter()
-            .map(|(weight, label, _)| Factor::new(label, weight))
-            .collect(),
+        matchup_factors,
         gameplan,
     }
 }
@@ -571,6 +610,17 @@ mod tests {
         assert!(has(&sustain, &adc, "高續航"));
     }
     #[test]
+    fn equal_strength_without_factors() {
+        let mut db = snapshot()["db"].clone();
+        for id in [38, 800, 22, 7, 53] {
+            db["champ"][id.to_string()]["mayhem"]["winRate"] = json!(0.53);
+        }
+        let t = evaluate_team(&db, "mayhem", &[38, 800, 22, 7, 53], 0., 0.);
+        assert!(t.factors.is_empty());
+        assert_eq!(t.comp_delta_pp, 0.);
+        assert!(t.base_wr > t.naive_avg_wr);
+    }
+    #[test]
     fn partial_teams_and_combo_caps() {
         let db = &snapshot()["db"];
         let t = evaluate_team(db, "mayhem", &[51, 22, 21], 100., 100.);
@@ -587,7 +637,10 @@ mod tests {
             ("技能排斥", -0.12),
         ] {
             let v = t.factors.iter().find(|x| x.label.contains(label)).unwrap();
-            assert!((v.delta_pp - (sigmoid(weight) - 0.5) * 100.).abs() < 1e-8);
+            assert!((v.weight - weight).abs() < 1e-8);
+            assert!(
+                (t.factors.iter().map(|r| r.delta_pp).sum::<f64>() - t.comp_delta_pp).abs() < 1e-8
+            );
         }
     }
 }

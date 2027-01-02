@@ -108,5 +108,5 @@ Pass `locale: Locale` cleanly into:
 3. Pass ALL release gates:
    - `pnpm verify:drift`, `pnpm verify:offmeta`, `pnpm verify:combos`, `pnpm typecheck`, `pnpm test`, `pnpm build`
    - `(cd src-tauri && cargo fmt --check && cargo test && cargo clippy --all-targets -- -D warnings)`
-4. Cross-compile Windows x64 NSIS installer & Portable ZIP (`dist-windows/RiftZero_3.0.0_x64-setup.exe`, `dist-windows/RiftZero-v3.0.0-Windows-x64.zip`, `dist-windows/riftzero.exe`, `dist-windows/SHA256SUMS.txt`) using `cargo-xwin`, verify PE32+ x64, ZIP integrity, NSIS extraction, SHA-256 sums, 0 emojis in `src/`, 0 `rounded-2xl`, 0 local paths/secrets, update `FILES.txt`.
+4. Cross-compile Windows x64 NSIS installer & Portable ZIP (`dist-windows/RiftZero_3.0.0_x64-setup.exe`, `dist-windows/RiftZero-v3.0.0-Windows-x64.zip`, `dist-windows/riftzero.exe`, `dist-windows/SHA256SUMS.txt`) using `cargo-xwin`, verify PE32+ x64, ZIP integrity, NSIS extraction, SHA-256 sums, 0 emojis in `src/`, 0 oversized corner radii, 0 local paths/secrets, update `FILES.txt`.
 5. Do NOT commit, push, or publish to GitHub yet, and do NOT touch `research/`.

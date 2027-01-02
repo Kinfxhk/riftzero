@@ -51,6 +51,11 @@ for (const tag of ["zh-TW", "zh-CN", "en-US", "ko-KR", "ja-JP"]) {
   let views = JSON.parse(fs.readFileSync(dir + tag + ".json"));
   for (const [view, html] of Object.entries(views)) {
     const desktop = [
+      "bonus",
+      "pentakill",
+      "photos",
+      "stickers",
+      "attachedGold",
       "idle",
       "select",
       "live",
@@ -75,7 +80,13 @@ for (const tag of ["zh-TW", "zh-CN", "en-US", "ko-KR", "ja-JP"]) {
           [3840, 2160],
           [3440, 1440],
         ]) {
-      for (const anchor of ["pill", "drawer", "drawerFull"].includes(view)
+      for (const anchor of [
+        "pill",
+        "drawer",
+        "drawerFull",
+        "drawerUpgrade",
+        "drawerBonus",
+      ].includes(view)
         ? ["top_left", "bottom_hud"]
         : ["top_left"]) {
         let w = vw,
@@ -167,7 +178,7 @@ for (const tag of ["zh-TW", "zh-CN", "en-US", "ko-KR", "ja-JP"]) {
             }
             for (const e of document.querySelectorAll(
               desktop
-                ? "header,header .content,nav,nav button,.desktop,main,.demo,.path,.step,.endgame-strip,.endgame-strip *,.matchup,.match-teams,.candidate,.table,.bench-row,.combo-strip,.decision-option,.playstyle-options,.settings,.idle,.setting,.policy-choices,.hud-settings"
+                ? "header,header .content,nav,nav button,.desktop,main,.demo,.path,.step,.endgame-strip,.endgame-strip *,.matchup,.match-teams,.candidate,.table,.bench-row,.combo-strip,.decision-option,.playstyle-options,.settings,.idle,.setting,.policy-choices,.hud-settings,.headliner,.headliner label,.headliner button,.pills,.ability-notes,.offer-reroll,.picked"
                 : ".overlay,.overlay *,#root,.minimap-hud",
             )) {
               if (
@@ -187,6 +198,22 @@ for (const tag of ["zh-TW", "zh-CN", "en-US", "ko-KR", "ja-JP"]) {
                   e.textContent.slice(0, 28),
                 ]);
             }
+            const banner = document
+              .querySelector(".offer-reroll")
+              ?.getBoundingClientRect();
+            if (banner)
+              for (const button of document.querySelectorAll(
+                ".candidate .confirm",
+              )) {
+                const r = button.getBoundingClientRect();
+                if (
+                  r.right > banner.left &&
+                  r.left < banner.right &&
+                  r.bottom > banner.top &&
+                  r.top < banner.bottom
+                )
+                  result.push(["Banner covers confirm", 0, 0, view]);
+              }
             return result;
           },
           { content, tag, desktop, view },

@@ -30,6 +30,7 @@ pub struct Config {
     #[serde(default = "yes")]
     pub loading_hud: bool,
     pub minimap_timers: bool,
+    pub map_profile: String,
     pub minimap_flip: String,
     pub minimap_scale_override: f64,
     pub overlay_mode: String,
@@ -69,6 +70,7 @@ impl Default for Config {
             shop_hud: true,
             loading_hud: true,
             minimap_timers: true,
+            map_profile: "abyss".into(),
             minimap_flip: "auto".into(),
             minimap_scale_override: 0.,
             overlay_mode: "smart".into(),
@@ -214,6 +216,7 @@ impl Cache {
                         .filter(|(k, _)| {
                             k.starts_with("kiwi_")
                                 || k.starts_with("cherry_")
+                                || k.as_str() == "item_keyword_onhit"
                                 || k.starts_with("augment_")
                                 || k.starts_with("aram_")
                                 || k.ends_with("_desc")

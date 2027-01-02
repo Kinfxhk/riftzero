@@ -285,7 +285,7 @@ describe("Offline demo views with the embedded catalogue", () => {
       <Cards hud data={data} confirm={() => {}} />,
     );
     expect(html.match(/crown-plate/g)).toHaveLength(4);
-    for (const label of ["最優推薦", "可重骰", "Alt+4", "攻速特效"])
+    for (const label of ["綜合評分最高", "可重骰", "Alt+4", "攻速特效"])
       expect(html).toContain(label);
     expect(html).not.toContain("<button");
     expect(html).not.toContain("勝率");
@@ -309,7 +309,7 @@ describe("Offline demo views with the embedded catalogue", () => {
         ...analysis.cards[i]!,
         id,
         notes: [notes[i]],
-        tier: i ? "A" : "EXODIA",
+        tier: i ? "A" : "高聯動三件組",
         winRate: 0.9234,
       })),
     });
@@ -318,7 +318,7 @@ describe("Offline demo views with the embedded catalogue", () => {
         <Cards hud={hud} data={data} confirm={() => {}} />,
       );
       for (const hint of notes) expect(html).toContain(hint);
-      expect(html).toContain("EXODIA");
+      expect(html).toContain("高聯動三件組");
       expect(html).not.toMatch(/92\.34|92\.3%|0\.9234|勝率/);
       if (!hud) expect(html.match(/class="bad"/g)).toHaveLength(2);
     }
@@ -369,9 +369,9 @@ describe("Offline demo views with the embedded catalogue", () => {
       expect(html).toContain(rule);
     }
   });
-  it("keeps one EXODIA marker, reroll and the route on compact crowns", () => {
+  it("keeps one 高聯動三件組 marker, reroll and the route on compact crowns", () => {
     const data = offerData(db, { ...analysis, reroll: true });
-    data.cards[3]!.stat = { ...data.cards[3]!.stat, tier: "EXODIA" };
+    data.cards[3]!.stat = { ...data.cards[3]!.stat, tier: "高聯動三件組" };
     const html = renderToStaticMarkup(
       <Cards
         hud
@@ -388,7 +388,7 @@ describe("Offline demo views with the embedded catalogue", () => {
         }}
       />,
     );
-    expect(html.match(/EXODIA/g)).toHaveLength(1);
+    expect(html.match(/高聯動三件組/g)).toHaveLength(1);
     expect(html).toContain("可重骰");
     expect(html.match(/card-route switched/g)).toHaveLength(4);
     expect(html).not.toContain("crown-detail");
@@ -917,7 +917,7 @@ describe("team timeline and bench advisor", () => {
       "+12.45",
       "墨菲特 R → 犽宿 R · T+1.35s",
       "陣容 +7.00",
-      "防雷 -4.00",
+      "風險 -4.00",
     ])
       expect(html).toContain(label);
     const keep = renderToStaticMarkup(

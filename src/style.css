@@ -3487,3 +3487,87 @@ header nav button:hover:not(:disabled) {
   font: inherit;
   font-weight: 700;
 }
+.headliner {
+  gap: 8px;
+  padding: 6px 0;
+  color: var(--sec);
+  font-size: 12px;
+}
+.headliner select,
+.headliner button {
+  padding: 4px 8px;
+  min-height: 26px;
+  font-size: 12px;
+}
+.headliner [aria-pressed="true"] {
+  color: var(--acc);
+  border-color: var(--acc);
+}
+.ability-notes {
+  max-width: 100%;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.ability-notes small {
+  display: block;
+  white-space: normal;
+}
+.offer-reroll {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  grid-column: 1/-1;
+  color: var(--acc);
+  border: 1px solid #997342;
+  background: var(--s1);
+  padding: 5px;
+}
+.native-offer .offer-reroll {
+  z-index: 3;
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #081521;
+  color: #f4d08c;
+  font-size: calc(11 * var(--u));
+  line-height: 1;
+  padding: 1px 6px;
+  white-space: nowrap;
+}
+.map-timers:has(> :nth-child(9)) {
+  grid-template-columns: 1.4fr repeat(8, minmax(0, 1fr));
+}
+.live-title .picked {
+  flex: 1 1 310px;
+}
+.native-offer .offer-state {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  top: 40%;
+  left: 1%;
+  width: 6%;
+  font-size: calc(15 * var(--u));
+  color: var(--acc);
+}
+.native-offer:has(.offer-reroll) .candidate {
+  bottom: calc(20 * var(--u));
+}
+.native-offer .offer-reroll svg {
+  width: calc(12 * var(--u));
+  height: calc(12 * var(--u));
+}
+.desktop .candidate .row {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.desktop .candidate .score {
+  flex-shrink: 0;
+}
+.desktop .candidate .description {
+  display: block;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}

@@ -1,13 +1,14 @@
 // Automated official-patch & stealth-hotfix drift detector for RiftZero.
 // Compares live Riot DDragon, CommunityDragon raw client binaries (kiwi.bin.json,
 // v1/items.json, content-metadata.json), League Wiki ARAM modules, and live
-// OP.GG / ARAMGG win-rate telemetry against data/patch-baseline.json.
+// OP.GG / ARAMGG win-rate telemetry against data/official-drift-baseline.json.
 //
 // Exit codes:
 //   0 = No actionable drift detected
 //   1 = Fatal error (missing baseline or core official endpoints unreachable)
 //   2 = Actionable official patch / stealth hotfix / anomaly drift detected
 
+import { parseMayhem, gameOverrides } from "./mayhem.mjs";
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -15,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import { setTimeout as wait } from "node:timers/promises";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const DEFAULT_BASELINE = resolve(ROOT, "data/patch-baseline.json");
+const DEFAULT_BASELINE = resolve(ROOT, "data/official-drift-baseline.json");
 const UA = "RiftZero-PatchWatchdog/2.7 (+https://github.com/Kinfxhk/riftzero)";
 
 const URLS = {
@@ -119,7 +120,10 @@ function extractReferencedItemIds() {
   // Component IDs are now data-driven. Keep tracking them even when their
   // old numeric exceptions disappear from the Rust source.
   const catalog = JSON.parse(
-    readFileSync(resolve(ROOT, "src-tauri/src/advisor/item-groups.json"), "utf8"),
+    readFileSync(
+      resolve(ROOT, "src-tauri/src/advisor/item-groups.json"),
+      "utf8",
+    ),
   );
   const ids = new Set([...catalog.purchases, ...catalog.legendary].map(String));
   for (const id of Object.keys(catalog.special)) {
@@ -165,8 +169,14 @@ function parseWikiAuras(raw) {
     }
     const eq = row.indexOf("=");
     if (eq > 0) {
-      const key = row.slice(0, eq).trim().replace(/^[\["]+|[\]"]+$/g, "");
-      const val = row.slice(eq + 1).trim().replace(/,$/, "");
+      const key = row
+        .slice(0, eq)
+        .trim()
+        .replace(/^[\["]+|[\]"]+$/g, "");
+      const val = row
+        .slice(eq + 1)
+        .trim()
+        .replace(/,$/, "");
       if (key === "id" && /^\d+$/.test(val)) {
         currentId = val;
         if (!out[currentId]) out[currentId] = { name: currentName, auras: {} };
@@ -259,7 +269,9 @@ async function collectLiveSnapshot() {
       fetchJson(URLS.ddItem(ddVersion)),
       fetchJson(URLS.ddChamps(ddVersion)),
       fetchJson(URLS.cdMeta).catch((e) => {
-        warnings.push(`CommunityDragon content-metadata 抓取失敗: ${e.message}`);
+        warnings.push(
+          `CommunityDragon content-metadata 抓取失敗: ${e.message}`,
+        );
         return null;
       }),
       fetchJson(URLS.cdKiwi, { timeoutMs: 35000 }).catch((e) => {
@@ -343,6 +355,20 @@ async function collectLiveSnapshot() {
   }
 
   // CommunityDragon Mayhem augments (raw client .bin DataValues!)
+  const [wiki, game, cass] = await Promise.all([
+    fetchText("https://wiki.leagueoflegends.com/en-us/ARAM:_Mayhem?action=raw"),
+    fetchJson(
+      "https://raw.communitydragon.org/latest/game/items.cdtb.bin.json",
+    ),
+    fetchJson(
+      "https://raw.communitydragon.org/latest/game/data/characters/cassiopeia/cassiopeia.bin.json",
+    ),
+  ]);
+  if (!cdKiwiRes) throw Error("KIWI availability could not be verified");
+  const rules = sortObject({
+    ...parseMayhem(wiki, champions),
+    ...gameOverrides(game, cass, cdKiwiRes),
+  });
   const kiwiAugments = cdKiwiRes ? parseKiwiAugments(cdKiwiRes) : null;
 
   // Wiki ARAM auras & map overrides
@@ -378,7 +404,8 @@ async function collectLiveSnapshot() {
 
   return {
     snapshot: {
-      schemaVersion: 1,
+      schemaVersion: 2,
+      rules,
       ddVersion,
       cdBuild: cdMetaRes?.version ?? null,
       aramggGamePatch: aramggData?.cfg?.gamePatch ?? null,
@@ -413,6 +440,33 @@ function diffSnapshots(base, live, warnings) {
     infoOnly: [],
   };
   const affectedFiles = new Set();
+  const bundle = sortObject(
+    JSON.parse(readFileSync(resolve(ROOT, "data/mayhem.json"), "utf8")),
+  );
+  if (
+    bundle.patch !== live.ddVersion.split(".").slice(0, 2).join(".") ||
+    ["bands", "changes"].some(
+      (k) => JSON.stringify(bundle[k]) !== JSON.stringify(live.rules[k]),
+    )
+  ) {
+    sections.kiwiStealth.push(
+      "Bundled Mayhem catalog differs from the current patch",
+    );
+    affectedFiles.add("data/mayhem.json");
+  }
+  for (const key of [
+    "bands",
+    "changes",
+    "values",
+    "disabled",
+    "serpentineGrace",
+  ]) {
+    if (JSON.stringify(base.rules?.[key]) !== JSON.stringify(live.rules[key])) {
+      sections.kiwiStealth.push("Mayhem / ARAM · " + key + " changed");
+      affectedFiles.add("data/mayhem.json");
+      affectedFiles.add("src-tauri/src/advisor.rs");
+    }
+  }
 
   // 1. Official Patch / Client Build
   if (base.ddVersion !== live.ddVersion) {
@@ -421,7 +475,7 @@ function diffSnapshots(base, live, warnings) {
     );
     affectedFiles.add("scripts/verify-offmeta.mjs");
     affectedFiles.add("src-tauri/snapshot.json");
-    affectedFiles.add("data/patch-baseline.json");
+    affectedFiles.add("data/official-drift-baseline.json");
   }
   if (
     base.aramggGamePatch &&
@@ -528,18 +582,23 @@ function diffSnapshots(base, live, warnings) {
       if (statDiffs.length) changes.push(`屬性（${statDiffs.join(", ")}）`);
     }
     if (b.descHash !== l.descHash) {
-      changes.push(`被動／說明文案數值變更（\`${b.descHash}\` → \`${l.descHash}\`）`);
-    } else if (
-      b.cdDescHash &&
-      l.cdDescHash &&
-      b.cdDescHash !== l.cdDescHash
-    ) {
+      changes.push(
+        `被動／說明文案數值變更（\`${b.descHash}\` → \`${l.descHash}\`）`,
+      );
+    } else if (b.cdDescHash && l.cdDescHash && b.cdDescHash !== l.cdDescHash) {
       changes.push(
         `CommunityDragon 客戶端裝備文案暗改（\`${b.cdDescHash}\` → \`${l.cdDescHash}\`）`,
       );
     }
-    if (b.cdPrice != null && l.cdPrice != null && b.cdPrice !== l.cdPrice && b.price === l.price) {
-      changes.push(`CDragon 價格與 DDragon 出現落差（\`${b.cdPrice}g\` → \`${l.cdPrice}g\`）`);
+    if (
+      b.cdPrice != null &&
+      l.cdPrice != null &&
+      b.cdPrice !== l.cdPrice &&
+      b.price === l.price
+    ) {
+      changes.push(
+        `CDragon 價格與 DDragon 出現落差（\`${b.cdPrice}g\` → \`${l.cdPrice}g\`）`,
+      );
     }
     if (changes.length) {
       const line = `\`${id}\` **${l.name}**：${changes.join("；")}`;
@@ -586,7 +645,9 @@ function diffSnapshots(base, live, warnings) {
       ]);
       for (const dk of [...dvKeys].sort()) {
         if (b.dv?.[dk] !== l.dv?.[dk]) {
-          diffs.push(`${dk}: \`${b.dv?.[dk] ?? "無"}\` → \`${l.dv?.[dk] ?? "無"}\``);
+          diffs.push(
+            `${dk}: \`${b.dv?.[dk] ?? "無"}\` → \`${l.dv?.[dk] ?? "無"}\``,
+          );
         }
       }
       if (diffs.length) {
@@ -636,7 +697,9 @@ function diffSnapshots(base, live, warnings) {
       const b = base.aramMapOverrides[k];
       const l = live.aramMapOverrides[k];
       if (!b && l) {
-        sections.aramMapOverrides.push(`新增 ARAM 專屬改動 **${k}**：${l.preview}`);
+        sections.aramMapOverrides.push(
+          `新增 ARAM 專屬改動 **${k}**：${l.preview}`,
+        );
       } else if (b && !l) {
         sections.aramMapOverrides.push(`移除 ARAM 專屬改動 **${k}**`);
       } else if (b.hash !== l.hash) {
@@ -655,7 +718,11 @@ function diffSnapshots(base, live, warnings) {
   if (base.telemetry?.opgg450 && live.telemetry?.opgg450) {
     for (const [id, l] of Object.entries(live.telemetry.opgg450)) {
       const b = base.telemetry.opgg450[id];
-      if (!b || l.play < WR_SHOCK_OPGG_MIN_GAMES || b.play < WR_SHOCK_OPGG_MIN_GAMES)
+      if (
+        !b ||
+        l.play < WR_SHOCK_OPGG_MIN_GAMES ||
+        b.play < WR_SHOCK_OPGG_MIN_GAMES
+      )
         continue;
       const diffPp = (l.wr - b.wr) * 100;
       if (Math.abs(diffPp) >= WR_SHOCK_OPGG_PP) {
@@ -755,19 +822,34 @@ function renderMarkdown(report) {
   md += `| ARAMGG 2400 快照 | \`${meta.baseAramgg ?? "N/A"}\` | \`${meta.liveAramgg ?? "N/A"}\` |\n\n`;
 
   md += renderList("1. 官方版本更新", sections.patch);
-  md += renderList("2. 關鍵裝備失效／移出咆嘯深淵（必須修正）", sections.itemsCritical);
+  md += renderList(
+    "2. 關鍵裝備失效／移出咆嘯深淵（必須修正）",
+    sections.itemsCritical,
+  );
   md += renderList("3. 追蹤裝備數值／價格／被動改動", sections.itemsModified);
-  md += renderList("4. CommunityDragon 海克斯原始二進位改動（含未公告暗改）", sections.kiwiStealth);
+  md += renderList(
+    "4. CommunityDragon 海克斯原始二進位改動（含未公告暗改）",
+    sections.kiwiStealth,
+  );
   md += renderList("5. 新增英雄或資源改動", sections.champions);
-  md += renderList("6. ARAM 英雄平衡光環改動（百分比增減傷／治療／急加速）", sections.aramAuras);
-  md += renderList("7. ARAM 專屬技能／裝備覆寫改動（MapChanges/aram）", sections.aramMapOverrides);
+  md += renderList(
+    "6. ARAM 英雄平衡光環改動（百分比增減傷／治療／急加速）",
+    sections.aramAuras,
+  );
+  md += renderList(
+    "7. ARAM 專屬技能／裝備覆寫改動（MapChanges/aram）",
+    sections.aramMapOverrides,
+  );
   md += renderList(
     "8. 勝率突變警示（疑似伺服器端純暗改或環境劇變）",
     sections.wrAnomalies,
   );
 
   if (sections.infoOnly.length) {
-    md += renderList("備註（無實質數值改動之建置／快照更新）", sections.infoOnly);
+    md += renderList(
+      "備註（無實質數值改動之建置／快照更新）",
+      sections.infoOnly,
+    );
   }
   if (warnings.length) {
     md += renderList("上游連線警告（非改動警示）", warnings);
@@ -777,7 +859,8 @@ function renderMarkdown(report) {
     md += `### 建議覆核與修正的專案檔案\n\n`;
     for (const f of affectedFiles) md += `- [ ] \`${f}\`\n`;
     md += `\n修正完成並通過驗證後，執行以下指令更新監察基線：\n\n`;
-    md += "```bash\npnpm verify:offmeta && pnpm verify:combos\npnpm watchdog:update\ncargo test --manifest-path src-tauri/Cargo.toml\n```\n";
+    md +=
+      "```bash\npnpm verify:offmeta && pnpm verify:combos\npnpm watchdog:update\ncargo test --manifest-path src-tauri/Cargo.toml\n```\n";
   }
   return md;
 }
@@ -808,6 +891,15 @@ async function main() {
     return;
   }
 
+  console.log(
+    "Mayhem",
+    Object.keys(snapshot.rules.changes).length,
+    "champions",
+    snapshot.rules.bands.length,
+    "bands",
+    snapshot.rules.disabled.length,
+    "disabled augments",
+  );
   const base = JSON.parse(readFileSync(opts.baseline, "utf8"));
   const report = diffSnapshots(base, snapshot, warnings);
   const markdown = renderMarkdown(report);

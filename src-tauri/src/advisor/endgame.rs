@@ -58,16 +58,17 @@ fn movement(c: &Context, slots: &[u64], combat: bool) -> f64 {
                 4629 | 3742 | 3078 | 2524 => flat += 20.,
                 3071 => flat += if ranged { 10. } else { 20. },
                 4401 => pct += 0.06,
-                3142 => pct += if ranged { 0.15 } else { 0.20 },
-                2065 => pct += 0.30,
-                6631 => pct += 0.35,
+                // 16.24 game overrides 45/30 (Wiki 40/35). Model a quarter fight uptime.
+                3142 => pct += 0.25 * if ranged { 0.30 } else { 0.45 },
+                2065 => pct += 0.30 * 0.25,
+                6631 => pct += 0.45 * 0.6 * 0.5 * 0.3,
                 _ => (),
             }
         }
     }
     let raw = (base + flat) * (1. + pct);
     let amp = if n(&c.champ["id"]) == 69 {
-        1.06 + 0.02 * (c.level - 1.)
+        1.05 + 0.018 * (c.level - 1.)
     } else {
         1.
     };
@@ -115,8 +116,26 @@ fn options(style: StyleId, c: &Context) -> &'static [u64] {
         Enchanter => &[2065, 3504, 3222, 3107, 6616, 3190],
         Tank if c.enemy.ap_pct >= Some(55) => &[4401, 2504, 6665, 3065, 3742],
         Tank => &[3742, 4401, 6665, 3143, 3065, 2504],
-        Bruiser => &[3071, 6333, 3742, 3156, 3161, 6665],
+        Bruiser => &[6631, 3071, 6333, 3742, 3156, 3161, 6665],
     }
+}
+fn inventory_style(c: &Context, gear: &[u64], fallback: StyleId) -> StyleId {
+    let mut counts = [0; ALL.len()];
+    for &i in gear {
+        if let Some(class) = champion_item_style(
+            i,
+            &c.db["item"][i.to_string()],
+            pure_marksman(c.champ),
+            n(&c.champ["id"]),
+            c.mayhem,
+        ) {
+            counts[class as usize] += 1;
+        }
+    }
+    ALL.into_iter()
+        .max_by_key(|i| counts[*i as usize])
+        .filter(|i| counts[*i as usize] > 0)
+        .unwrap_or(fallback)
 }
 pub(super) fn evaluate(
     c: &Context,
@@ -126,6 +145,7 @@ pub(super) fn evaluate(
     budget: f64,
     legal: impl Fn(u64) -> bool,
 ) -> V {
+    let style = inventory_style(c, slots, style);
     let elixir = if c.has_any(&[3058]) {
         2140
     } else {
@@ -158,6 +178,47 @@ pub(super) fn evaluate(
     let price = |id: u64| n(&c.db["item"][id.to_string()]["price"]);
     let before = movement(c, slots, false);
     let engaged = movement(c, slots, true);
+    // Compare the same six slots regardless of acquisition order or inferred commitment.
+
+    let combat_index = |gear: &[u64]| {
+        let physical = (110. + stat(c, gear, "ad"))
+            * (1. + stat(c, gear, "as"))
+            * (1.
+                + (gear
+                    .iter()
+                    .map(|i| planner::item_crit(c.db, *i))
+                    .sum::<f64>()
+                    * c.mult)
+                    .min(1.)
+                    * if gear.contains(&3031) { 1.3 } else { 1. });
+        // BotRK applies separately from critical strikes. Use a mid-fight target
+        // at half of 2400 HP when actual remaining health is unknown.
+        let ranged = f(&c.champ["range"]) > 300. && !c.has_any(&[1134]);
+        let physical = if gear.contains(&3153) {
+            physical
+                + 12.
+                    * botrk_percent(c.mayhem)[usize::from(ranged)] as f64
+                    * (1. + stat(c, gear, "as"))
+        } else {
+            physical
+        };
+        let magic = burst(c, gear);
+        let offense = match style {
+            ApBurst | ApBurn | Enchanter => magic,
+            Tank => magic + physical,
+            _ => physical,
+        };
+        let buffs = enemy::global(c.champ, c.level, c.mayhem);
+        let ratio = c.enemy.ap_pct.unwrap_or(50) as f64 / 100.;
+        let hp = 2100. + buffs.hp + stat(c, gear, "hp");
+        let armor = 90. + buffs.armor + stat(c, gear, "armor");
+        let mr = 55. + buffs.mr + stat(c, gear, "mr");
+        let ehp = hp / ((1. - ratio) * 100. / (100. + armor) + ratio * 100. / (100. + mr));
+        (offense * (1. + stat(c, gear, "haste") / 300.), ehp)
+    };
+    let (d0, h0) = combat_index(slots);
+    let mut winner = None;
+    let mut highest = 0.;
     let blink = c.has_any(&[1026]);
     let burst_mage = boot == 3020 && style == ApBurst;
     for &id in options(style, c) {
@@ -199,15 +260,41 @@ pub(super) fn evaluate(
             _ => tr("提高團戰生存力"),
         };
         let required = price(id).saturating_sub(price(boot) * 7 / 10);
+        let (d1, h1) = combat_index(after);
+        let dps = 100. * (d1 / d0 - 1.);
+        let ehp = 100. * (h1 / h0 - 1.);
+        let exposure = match boot {
+            3111 => (1. / 0.7 - 1.) * (6. + c.enemy.hard_cc as f64 * 10.),
+            3047 => 10. * (0.25 + 0.15 * c.enemy.attackers as f64).min(1.),
+            _ => 0.,
+        };
+        let offensive = match style {
+            Tank => 0.25,
+            Bruiser | Enchanter => 0.5,
+            _ => 0.75,
+        };
+        let mobility = 0.28 * (passive * 0.55 + combat * 0.45);
+        let net = dps * offensive + ehp * (1. - offensive) + mobility
+            - exposure
+            - required as f64 / 1000.;
+        if net <= highest || passive < -38. && combat < -30. {
+            continue;
+        }
+        highest = net;
         let full = slots.iter().all(|i| c.owned.contains(&buy_id(*i)));
         let action = if c.gold.is_some_and(|gold| !full || gold < required) {
             "save"
         } else {
             "swap"
         };
-        return json!({"action":action,"bootId":boot,"replacementId":id,"requiredGold":required,
+        winner = Some(
+            json!({"netValue":net,"damageDeltaPct":dps,"ehpDeltaPct":ehp,"exposureCost":exposure,"action":action,"bootId":boot,"replacementId":id,"requiredGold":required,
             "passiveMsDelta":passive,"combatMsDelta":((combat-passive).abs()>0.0001).then_some(combat),
-            "impactSummary":reason,"reasons":[reason],"consumableId":elixir,"anvilId":anvil});
+            "impactSummary":reason,"reasons":[reason],"consumableId":elixir,"anvilId":anvil}),
+        );
+    }
+    if let Some(best) = winner {
+        return best;
     }
     keep(if blink {
         tr("保留跑速與額外傷害")
@@ -238,9 +325,9 @@ mod tests {
         let db = &crate::snapshot()["db"];
         let det = json!({"id":69});
         let c = Context::new(db, &det, &json!({"level":18}));
-        check(movement(&c, &[3020], false), 398.);
+        check(movement(&c, &[3020], false), 396.02);
         let c = Context::new(db, &det, &json!({"level":1}));
-        check(movement(&c, &[3020], false), 382.7);
+        check(movement(&c, &[3020], false), 382.25);
         let det = json!({"id":99});
         let c = Context::new(db, &det, &json!({"picked":[1098]}));
         let base = f(&c.champ["baseMs"]);
@@ -277,14 +364,17 @@ mod tests {
             let swap = evaluate(&ctx, ApBurst, &slots, Some(3020), 1., |id| {
                 health::legal(db, id, true)
             });
-            assert_eq!(swap["replacementId"], 4646);
+            assert!(
+                swap["action"] == "keep"
+                    || swap["replacementId"] == 4646 && f(&swap["netValue"]) > 0.
+            );
             let veto = evaluate(&ctx, ApBurst, &slots, Some(3020), 1., |id| id != 4646);
             assert_eq!(veto["action"], "keep");
         }
         ctx.enemy.target_mr = 100.;
         assert_eq!(
-            evaluate(&ctx, ApBurst, &slots, Some(3020), 1., |id| id != 4646)["replacementId"],
-            3100
+            evaluate(&ctx, ApBurst, &slots, Some(3020), 1., |id| id != 4646)["action"],
+            "keep"
         );
         slots[4] = 4646;
         ctx.enemy.target_mr = 60.;

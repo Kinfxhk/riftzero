@@ -14,7 +14,6 @@ pub(super) struct Analysis {
     pub hard_cc: usize,
     #[serde(skip)]
     pub attackers: usize,
-    #[serde(skip)]
     pub target_mr: f64,
     pub tank_count: usize,
     pub hp_stackers: usize,
@@ -30,6 +29,35 @@ pub(super) struct Analysis {
     resist: bool,
     #[serde(skip)]
     pub giant: bool,
+}
+#[derive(Serialize)]
+pub(super) struct Global {
+    pub hp: f64,
+    pub armor: f64,
+    pub mr: f64,
+    pub regen: f64,
+}
+pub(super) fn global(c: &V, level: f64, mayhem: bool) -> Global {
+    let melee = f(&c["range"]) <= 300.;
+    // Wiki endpoints are levels 1 and 18. Keep the documented maximum at levels 19–21.
+    let t = (level.clamp(1., 18.) - 1.) / 17.;
+    let resist = if !mayhem {
+        0.
+    } else if melee {
+        15.
+    } else {
+        2. + 23. * t
+    };
+    Global {
+        hp: if mayhem {
+            20. + t * if melee { 580. } else { 380. }
+        } else {
+            0.
+        },
+        armor: resist,
+        mr: resist,
+        regen: if mayhem { 0.10 } else { 0. },
+    }
 }
 impl Analysis {
     pub fn read(db: &V, p: &V) -> Self {
@@ -61,14 +89,14 @@ impl Analysis {
             let (mut armor, mut mr) = (0., 0.);
             let healers = [
                 8, 10, 11, 16, 19, 23, 25, 36, 37, 40, 44, 50, 57, 60, 75, 76, 114, 122, 141, 147,
-                203, 235, 266, 267, 350, 420, 432, 497, 887, 902,
+                517, 106, 5, 203, 235, 266, 267, 350, 420, 432, 497, 887, 902,
             ];
             let shielders = [
                 25, 37, 40, 43, 44, 54, 59, 61, 64, 78, 82, 98, 99, 111, 117, 147, 223, 350, 412,
-                427, 497, 875, 902,
+                888, 910, 427, 497, 875, 902,
             ];
-            let mut heal = tags.contains("Healing") || healers.contains(&id);
-            let mut shield = tags.contains("Shield") || shielders.contains(&id);
+            let mut heal = id != 360 && (tags.contains("Healing") || healers.contains(&id));
+            let mut shield = id != 3 && (tags.contains("Shield") || shielders.contains(&id));
             out.tank_count += usize::from(
                 role(c, "tank") || tags.contains("Vanguard") || tags.contains("Warden"),
             );
@@ -87,7 +115,7 @@ impl Analysis {
                         "LifeSteal" | "SpellVamp" | "Omnivamp" | "HealAndShieldPower"
                     )
                 });
-                shield |= matches!(item, 6673 | 3156 | 3040 | 3121 | 3053 | 6692 | 3190);
+                shield |= matches!(item, 6673 | 3040 | 3121 | 3053 | 6692 | 3190);
                 armor += f(&row["armor"]);
                 mr += f(&row["mr"]);
                 ap += f(&row["ap"]) / 75.;
@@ -110,7 +138,7 @@ impl Analysis {
             if !c.is_object() && ap + ad == 0. {
                 continue;
             }
-            let base = if tags.contains("Mixed") || !c.is_object() {
+            let base = if damage_profile(c) == "Mixed" || !c.is_object() {
                 0.5
             } else if tags.contains("Magic") || magic(c) {
                 0.9
@@ -151,9 +179,17 @@ impl Analysis {
                             .iter()
                             .any(|i| matches!(i, 3006 | 3031 | 3124 | 3153 | 6672))),
             );
-            let levels = e["level"].as_f64().unwrap_or(18.).clamp(1., 18.) - 1.;
+            let levels = e["level"]
+                .as_f64()
+                .unwrap_or(18.)
+                .clamp(1., if p["mode"] == "aram" { 18. } else { 21. })
+                - 1.;
             let natural = f(&c["baseMr"]) + f(&c["mrGrowth"]) * levels * (0.7025 + 0.0175 * levels);
-            resistances.push(e["mr"].as_f64().unwrap_or(natural + mr));
+            resistances.push(
+                e["mr"]
+                    .as_f64()
+                    .unwrap_or(natural + mr + global(c, levels + 1., p["mode"] != "aram").mr),
+            );
             let impact = ((1. + 0.18 * f(&e["kills"]) + 0.06 * f(&e["assists"]))
                 / (1. + 0.08 * f(&e["deaths"])))
             .clamp(0.5, 4.);

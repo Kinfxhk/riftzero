@@ -464,6 +464,9 @@ pub async fn monitor(app: App) {
         }
         frame["generation"] = json!(generation);
         frame["matchScope"] = json!(match_scope(&prev, &frame, generation));
+        let tea = frame["mode"] == "mayhem"
+            && state.tea_scope.load(Ordering::Acquire) == n(&frame["matchScope"])
+            && n(&frame["matchScope"]) > 0;
         let observation = events.map(|events| {
             if tokio::time::Instant::now() >= read_prefs_at {
                 let dir = creds
@@ -479,28 +482,27 @@ pub async fn monitor(app: App) {
             }
             let (scale, left) = minimap_prefs(&cfg, prefs);
             let now = f(&frame["time"]);
-            let samples =
-                if cfg.minimap_timers && now >= 105. && !state.demo.load(Ordering::Acquire) {
-                    platform::viewport().and_then(|(x, y, w, h)| {
-                        let rect = compute_minimap_layout(Viewport { x, y, w, h }, 1., scale, left);
-                        platform::sample_minimap_relics(rect, &timers::RELIC_COORDS)
-                    })
-                } else {
-                    None
-                };
+            let samples = if cfg.minimap_timers
+                && now >= 105.
+                && !state.demo.load(Ordering::Acquire)
+            {
+                platform::viewport().and_then(|(x, y, w, h)| {
+                    let rect = compute_minimap_layout(Viewport { x, y, w, h }, 1., scale, left);
+                    platform::sample_minimap_relics(rect, &timers::profile(&cfg.map_profile), tea)
+                })
+            } else {
+                None
+            };
             (events, now, samples, (scale, left))
         });
         {
             // Serialize ticks and manual corrections in the same lock order.
             let mut published = state.frame.write().await;
             if let Some((events, now, samples, prefs)) = observation {
-                frame["timers"] = state.timers.lock().await.tick(
-                    n(&frame["matchScope"]),
-                    now,
-                    &events,
-                    samples,
-                    prefs,
-                );
+                let mut timers = state.timers.lock().await;
+                timers.configure(&cfg.map_profile, tea);
+                frame["timers"] =
+                    timers.tick(n(&frame["matchScope"]), now, &events, samples, prefs);
             } else if frame["timers"].is_object() {
                 state.timers.lock().await.miss();
                 frame["timers"] = published["timers"].clone();

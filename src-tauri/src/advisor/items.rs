@@ -80,6 +80,12 @@ pub(crate) fn quest_done(pick: u64, inventory: &[u64]) -> bool {
         .iter()
         .any(|q| q.pick == pick && q.state(inventory) == State::Completed)
 }
+pub(super) fn component(part: u64, id: u64) -> bool {
+    ITEMS
+        .recipes
+        .get(&id)
+        .is_some_and(|r| r.iter().any(|i| *i == part || component(part, *i)))
+}
 fn consume(id: u64, stock: &mut Vec<u64>, used: &mut Vec<u64>) {
     if let Some(recipe) = ITEMS.recipes.get(&id) {
         for part in recipe {

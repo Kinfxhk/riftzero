@@ -55,15 +55,14 @@ async function fetchRaw(page) {
     try {
       const response = await fetch(url, {
         headers: {
-          "User-Agent":
-            "RiftZero-SpellCheck/2.5",
+          "User-Agent": "RiftZero-SpellCheck/2.5",
         },
         signal: AbortSignal.timeout(15000),
       });
       if (!response.ok) throw Error("HTTP " + response.status);
       return await response.text();
     } catch (error) {
-      if (attempt === 2) throw error;
+      if (attempt === 4) throw error;
       await wait(1200 * (attempt + 1));
     }
   }
@@ -72,6 +71,7 @@ async function fetchRaw(page) {
 async function verify() {
   while (queue.length) {
     const [id, spell] = queue.shift();
+    await wait(350);
     try {
       check(await fetchRaw(spell.page), id, spell);
       console.log("PASS ", id, spell.page);
@@ -81,6 +81,6 @@ async function verify() {
     }
   }
 }
-await Promise.all(Array.from({ length: 3 }, verify));
+await Promise.all(Array.from({ length: 1 }, verify));
 console.log(`League Wiki · ${total - failed}/${total} PASS · ${failed} DRIFT`);
 if (failed) process.exitCode = 1;

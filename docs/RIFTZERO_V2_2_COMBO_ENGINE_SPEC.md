@@ -4,7 +4,7 @@ Upgrade `riftzero-v2` to **v2.2.0** by adding a **Wiki-verified, quantitatively 
 
 > **Preservation Rules**:
 > - Keep ALL v2.0.0 + Grok 4.7 P0/P1/P2 fixes + v2.1.0 Playstyle & Counterfactual Route Engine intact!
-> - Keep the authentic **League of Legends Hextech** UI aesthetic (deep `#010A13`/`#091428`, matte gold `#C8AA6E`/`#785A28`, crisp `1px` frames, tabular monospace numbers, ZERO emojis, ZERO rounded-2xl AI-slop, no raw augment winrate % in UI).
+> - Keep the authentic **League of Legends Hextech** UI aesthetic (deep `#010A13`/`#091428`, matte gold `#C8AA6E`/`#785A28`, crisp `1px` frames, tabular monospace numbers, ZERO emojis, ZERO oversized corner radii, no raw augment winrate % in UI).
 > - Never add unverified/outdated LoL myths — EVERY single mechanic & timing constant must be grounded in Riot's official `wiki.leagueoflegends.com` spell templates!
 
 ---

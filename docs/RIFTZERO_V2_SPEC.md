@@ -219,7 +219,7 @@ THIS IS A TOP PRIORITY REQUIREMENT. Implement a rock-solid **3-Layer Shop Sync E
 
 ## 5. Visual Aesthetic — Authentic League of Legends Client / Hextech UI (ZERO AI-Slop!)
 
-**USER OVERRIDE (STRICT REQUIREMENT):** Do **NOT** use generic AI/SaaS dark-mode card styling (`rounded-2xl` bubbles, purple/indigo neon gradients, emoji spam, bloated marketing headers, or generic Tailwind dashboard chrome). Follow the **authentic League of Legends Client (Hextech) visual language** — crisp, dense, game-native, restrained, and immediately recognizable to any LoL player:
+**USER OVERRIDE (STRICT REQUIREMENT):** Do **NOT** use generic AI/SaaS dark-mode card styling (oversized rounded panels, purple/indigo neon gradients, emoji spam, bloated marketing headers, or generic Tailwind dashboard chrome). Follow the **authentic League of Legends Client (Hextech) visual language** — crisp, dense, game-native, restrained, and immediately recognizable to any LoL player:
 
 - **Authentic LoL Hextech Palette (Default Dark Theme)**:
   - Canvas & Surfaces: `#010A13` (deepest LoL client obsidian navy), `#091428` (Hextech panel navy), `#0F1C2E` (elevated surface), `#1E2328` (Riot dark slate control), `#1E282D` (active/hover row)

@@ -116,7 +116,7 @@ No other champion in Patch `16.24.1` has an irreversible once-per-game ally bind
    - Pass `decisionCallout?: { badge: string; text: string; urgent: boolean }` into `ShopData` in `shopData()`.
 
 2. **Desktop Panel (`PermanentDecisions` in `src/visuals.tsx`, rendered in `Select` & `Live` in `src/work.tsx`)**:
-   - Authentic LoL Hextech styling (sharp brass border `#c8aa6e`, dark hextech surface, cyan accent for S+/recommended, muted crimson for `避雷`, **ZERO emojis**, **ZERO `rounded-2xl`**).
+   - Authentic LoL Hextech styling (sharp brass border `#c8aa6e`, dark hextech surface, cyan accent for S+/recommended, muted crimson for `避雷`, **ZERO emojis**, **ZERO oversized corner radii**).
    - Shows:
      - Header: decision title + crisp lock badge (`3:00 後永久鎖定` / `每人限一次 · 永久` / `全場永久變身` etc.) + urgent gold tag if in-game action is pending right now.
      - Ranked options row/list: `#1 推薦` highlighted card with ally portrait (`<Icon />`), grade (`S+` / `S` / `A` / `B` / `避雷`), 1-line reason, **exact partner combo headline & timing**, and (for Ornn live) ready badge (`可立即鍛造` / `待出傳說裝`).

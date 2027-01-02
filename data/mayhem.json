@@ -1,0 +1,653 @@
+{
+  "patch": "16.24",
+  "source": "https://wiki.leagueoflegends.com/en-us/ARAM:_Mayhem?action=raw",
+  "bands": [
+    "Bit Rush",
+    "Cafe Cuties",
+    "Command Line",
+    "Debonair Zed",
+    "HEARTSTEEL",
+    "K/DA",
+    "La Ilusión",
+    "Maestro Jhin",
+    "Pentakill",
+    "Space Groove",
+    "The Bee Band",
+    "True Damage",
+    "Superfans"
+  ],
+  "changes": {
+    "1": {
+      "name": "Annie",
+      "modifiers": {
+        "dmg_taken": 1,
+        "shielding": 1
+      },
+      "abilities": []
+    },
+    "5": {
+      "name": "Xin Zhao",
+      "modifiers": {
+        "dmg_dealt": 1
+      },
+      "abilities": []
+    },
+    "6": {
+      "name": "Urgot",
+      "modifiers": {
+        "dmg_taken": 1
+      },
+      "abilities": []
+    },
+    "8": {
+      "name": "Vladimir",
+      "modifiers": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1,
+        "healing": 1
+      },
+      "abilities": []
+    },
+    "9": {
+      "name": "Fiddlesticks",
+      "modifiers": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1
+      },
+      "abilities": []
+    },
+    "12": {
+      "name": "Alistar",
+      "modifiers": {
+        "dmg_dealt": 1,
+        "healing": 1
+      },
+      "abilities": []
+    },
+    "13": {
+      "name": "Ryze",
+      "modifiers": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1
+      },
+      "abilities": []
+    },
+    "14": {
+      "name": "Sion",
+      "modifiers": {
+        "dmg_taken": 1
+      },
+      "abilities": []
+    },
+    "15": {
+      "name": "Sivir",
+      "modifiers": {
+        "dmg_dealt": 0.95,
+        "dmg_taken": 1
+      },
+      "abilities": []
+    },
+    "16": {
+      "name": "Soraka",
+      "modifiers": {
+        "healing": 1
+      },
+      "abilities": []
+    },
+    "17": {
+      "name": "Teemo",
+      "modifiers": {
+        "ability_haste": 0
+      },
+      "abilities": [
+        "[Noxious Trap]",
+        "Damage dealt to minions increased to 100% from 66%."
+      ]
+    },
+    "18": {
+      "name": "Tristana",
+      "modifiers": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1
+      },
+      "abilities": []
+    },
+    "21": {
+      "name": "Miss Fortune",
+      "modifiers": {
+        "dmg_taken": 1
+      },
+      "abilities": []
+    },
+    "22": {
+      "name": "Ashe",
+      "modifiers": {
+        "dmg_dealt": 1
+      },
+      "abilities": []
+    },
+    "24": {
+      "name": "Jax",
+      "modifiers": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1
+      },
+      "abilities": []
+    },
+    "25": {
+      "name": "Morgana",
+      "modifiers": {
+        "dmg_taken": 1
+      },
+      "abilities": []
+    },
+    "26": {
+      "name": "Zilean",
+      "modifiers": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1
+      },
+      "abilities": []
+    },
+    "27": {
+      "name": "Singed",
+      "modifiers": {
+        "dmg_taken": 1
+      },
+      "abilities": []
+    },
+    "29": {
+      "name": "Twitch",
+      "modifiers": {
+        "dmg_taken": 1
+      },
+      "abilities": []
+    },
+    "31": {
+      "name": "Cho'Gath",
+      "modifiers": {
+        "dmg_taken": 0.95
+      },
+      "abilities": []
+    },
+    "37": {
+      "name": "Sona",
+      "modifiers": {},
+      "abilities": [
+        "[Hymn of Valor]",
+        "Cooldown reduced to 8 seconds from 10.",
+        "[Aria of Perseverance]",
+        "Heal AP ratio increased to 30% AP from 20% AP.",
+        "Shield AP ratio increased to 25% AP from 20% AP."
+      ]
+    },
+    "40": {
+      "name": "Janna",
+      "modifiers": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1,
+        "healing": 1,
+        "shielding": 1
+      },
+      "abilities": []
+    },
+    "42": {
+      "name": "Corki",
+      "modifiers": {
+        "dmg_taken": 0.95
+      },
+      "abilities": []
+    },
+    "43": {
+      "name": "Karma",
+      "modifiers": {},
+      "abilities": [
+        "[Soulflare]",
+        "Bonus primary damage increased to 40 to 220 4 from 40 to 190 4."
+      ]
+    },
+    "48": {
+      "name": "Trundle",
+      "modifiers": {
+        "dmg_taken": 1
+      },
+      "abilities": []
+    },
+    "50": {
+      "name": "Swain",
+      "modifiers": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1,
+        "healing": 1
+      },
+      "abilities": [
+        "[I]",
+        "Heal health ratio changed to 3 to 6%."
+      ]
+    },
+    "57": {
+      "name": "Maokai",
+      "modifiers": {
+        "dmg_dealt": 0.95,
+        "dmg_taken": 1
+      },
+      "abilities": []
+    },
+    "63": {
+      "name": "Brand",
+      "modifiers": {
+        "dmg_taken": 1.05
+      },
+      "abilities": []
+    },
+    "64": {
+      "name": "Lee Sin",
+      "modifiers": {},
+      "abilities": [
+        "[I]",
+        "Bonus attack speed changed to 50%.",
+        "Energy restored on first attack changed to 30 to 50.",
+        "Energy restored on second attack changed to 30/2 to 50/2.",
+        "[Resonating Strike]",
+        "Minimum base damage changed to 80 to 240.",
+        "Maximum base damage changed to 80*2 to 240*2.",
+        "[W]",
+        "Base shield strength changed to 80 to 320."
+      ]
+    },
+    "67": {
+      "name": "Vayne",
+      "modifiers": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1
+      },
+      "abilities": []
+    },
+    "72": {
+      "name": "Skarner",
+      "modifiers": {
+        "dmg_dealt": 1.05,
+        "dmg_taken": 0.95
+      },
+      "abilities": [
+        "[Ixtal's Impact]",
+        "Cooldown changed to 18 to 14 seconds (from default)."
+      ]
+    },
+    "75": {
+      "name": "Nasus",
+      "modifiers": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1
+      },
+      "abilities": []
+    },
+    "82": {
+      "name": "Mordekaiser",
+      "modifiers": {
+        "dmg_taken": 1
+      },
+      "abilities": []
+    },
+    "86": {
+      "name": "Garen",
+      "modifiers": {},
+      "abilities": [
+        "[I]",
+        "Bonus health regeneration changed to key=% of his maximum health.",
+        "[W]",
+        "Shield strength health ratio changed to 20% bonus health.",
+        "Bonus resistances on-kill increased to 0.75 from 0.4.",
+        "Cooldown changed to 18 to 12 seconds."
+      ]
+    },
+    "90": {
+      "name": "Malzahar",
+      "modifiers": {},
+      "abilities": [
+        "General",
+        "Abilities' damage to minions increased to 100% from 60%."
+      ]
+    },
+    "96": {
+      "name": "Kog'Maw",
+      "modifiers": {
+        "dmg_dealt": 0.9
+      },
+      "abilities": []
+    },
+    "99": {
+      "name": "Lux",
+      "modifiers": {
+        "shielding": 1
+      },
+      "abilities": []
+    },
+    "102": {
+      "name": "Shyvana",
+      "modifiers": {
+        "dmg_taken": 1
+      },
+      "abilities": [
+        "[Dragon's Descent]",
+        "Dragon Fury generation per damaging attack or ability changed to 2.5."
+      ]
+    },
+    "103": {
+      "name": "Ahri",
+      "modifiers": {
+        "healing": 1
+      },
+      "abilities": []
+    },
+    "105": {
+      "name": "Fizz",
+      "modifiers": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1,
+        "tenacity": 1
+      },
+      "abilities": []
+    },
+    "106": {
+      "name": "Volibear",
+      "modifiers": {},
+      "abilities": [
+        "[Sky Splitter]",
+        "Shield health ratio increased to 14% of his maximum health from 11%."
+      ]
+    },
+    "110": {
+      "name": "Varus",
+      "modifiers": {
+        "dmg_taken": 1
+      },
+      "abilities": []
+    },
+    "111": {
+      "name": "Nautilus",
+      "modifiers": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1
+      },
+      "abilities": []
+    },
+    "115": {
+      "name": "Ziggs",
+      "modifiers": {
+        "dmg_dealt": 0.9,
+        "dmg_taken": 1.1
+      },
+      "abilities": [
+        "General",
+        "Abilities' damage to minions increased to 100% from 60%."
+      ]
+    },
+    "120": {
+      "name": "Hecarim",
+      "modifiers": {
+        "ability_haste": 0
+      },
+      "abilities": []
+    },
+    "145": {
+      "name": "Kai'Sa",
+      "modifiers": {
+        "dmg_taken": 1
+      },
+      "abilities": []
+    },
+    "147": {
+      "name": "Seraphine",
+      "modifiers": {
+        "ability_haste": 0
+      },
+      "abilities": []
+    },
+    "157": {
+      "name": "Yasuo",
+      "modifiers": {
+        "total_as": 1
+      },
+      "abilities": []
+    },
+    "166": {
+      "name": "Akshan",
+      "modifiers": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1
+      },
+      "abilities": []
+    },
+    "202": {
+      "name": "Jhin",
+      "modifiers": {
+        "dmg_taken": 1
+      },
+      "abilities": []
+    },
+    "203": {
+      "name": "Kindred",
+      "modifiers": {
+        "dmg_dealt": 1
+      },
+      "abilities": []
+    },
+    "223": {
+      "name": "Tahm Kench",
+      "modifiers": {
+        "dmg_taken": 1
+      },
+      "abilities": []
+    },
+    "235": {
+      "name": "Senna",
+      "modifiers": {
+        "dmg_dealt": 1
+      },
+      "abilities": []
+    },
+    "236": {
+      "name": "Lucian",
+      "modifiers": {
+        "dmg_dealt": 1
+      },
+      "abilities": []
+    },
+    "240": {
+      "name": "Kled",
+      "modifiers": {},
+      "abilities": [
+        "[Skaarl the Cowardly Lizard]",
+        "While at the allied [[Spawn|fountain]], Kled generates 25 Courage every 0.25 seconds.2"
+      ]
+    },
+    "245": {
+      "name": "Ekko",
+      "modifiers": {
+        "dmg_dealt": 1.05,
+        "tenacity": 1.1
+      },
+      "abilities": []
+    },
+    "246": {
+      "name": "Qiyana",
+      "modifiers": {
+        "dmg_dealt": 1.1
+      },
+      "abilities": []
+    },
+    "267": {
+      "name": "Nami",
+      "modifiers": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1
+      },
+      "abilities": []
+    },
+    "360": {
+      "name": "Samira",
+      "modifiers": {
+        "dmg_taken": 1
+      },
+      "abilities": []
+    },
+    "412": {
+      "name": "Thresh",
+      "modifiers": {
+        "dmg_taken": 1
+      },
+      "abilities": [
+        "[I]",
+        "Stacks per soul increased to 3 from 2.",
+        "[W]",
+        "Cooldown changed to 19 to 15 seconds."
+      ]
+    },
+    "420": {
+      "name": "Illaoi",
+      "modifiers": {
+        "dmg_taken": 1,
+        "healing": 0.9
+      },
+      "abilities": []
+    },
+    "427": {
+      "name": "Ivern",
+      "modifiers": {
+        "dmg_dealt": 1,
+        "shielding": 1
+      },
+      "abilities": []
+    },
+    "429": {
+      "name": "Kalista",
+      "modifiers": {
+        "dmg_dealt": 1.05,
+        "dmg_taken": 0.95
+      },
+      "abilities": []
+    },
+    "432": {
+      "name": "Bard",
+      "modifiers": {},
+      "abilities": [
+        "[I]",
+        "Meep attack AP ratio changed to 67% AP.",
+        "Base Meep recharge time changed to 5 seconds.",
+        "Meep attack bonus damage per 3 Chimes changed to 10.",
+        "[W]",
+        "Base bonus movement speed changed to 25 to 35%.",
+        "Bonus movement speed AP ratio changed to as|7.5% per 100 AP.",
+        "Recharge changed to 8 seconds."
+      ]
+    },
+    "498": {
+      "name": "Xayah",
+      "modifiers": {
+        "dmg_dealt": 1,
+        "total_as": 1
+      },
+      "abilities": []
+    },
+    "516": {
+      "name": "Ornn",
+      "modifiers": {},
+      "abilities": [
+        "[I]",
+        "Forge cooldown changed to 90 to 10 seconds."
+      ]
+    },
+    "777": {
+      "name": "Yone",
+      "modifiers": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1
+      },
+      "abilities": []
+    },
+    "799": {
+      "name": "Ambessa",
+      "modifiers": {
+        "dmg_taken": 1
+      },
+      "abilities": []
+    },
+    "805": {
+      "name": "Locke",
+      "modifiers": {
+        "dmg_dealt": 1.05,
+        "dmg_taken": 0.95,
+        "tenacity": 1.2
+      },
+      "abilities": []
+    },
+    "875": {
+      "name": "Sett",
+      "modifiers": {
+        "dmg_taken": 1
+      },
+      "abilities": []
+    },
+    "887": {
+      "name": "Gwen",
+      "modifiers": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1.05
+      },
+      "abilities": []
+    },
+    "888": {
+      "name": "Renata Glasc",
+      "modifiers": {
+        "dmg_dealt": 1,
+        "shielding": 1
+      },
+      "abilities": []
+    },
+    "897": {
+      "name": "K'Sante",
+      "modifiers": {},
+      "abilities": [
+        "[W]",
+        "Cooldown changed to 10 seconds at all ranks.",
+        "Damage reduction changed to 45%.",
+        "[E]",
+        "Shield strength health ratio changed to 15% bonus health."
+      ]
+    },
+    "901": {
+      "name": "Smolder",
+      "modifiers": {
+        "dmg_taken": 1,
+        "ability_haste": 0
+      },
+      "abilities": []
+    },
+    "902": {
+      "name": "Milio",
+      "modifiers": {
+        "ability_haste": 0,
+        "healing": 1,
+        "shielding": 1
+      },
+      "abilities": []
+    },
+    "904": {
+      "name": "Zaahen",
+      "modifiers": {
+        "dmg_dealt": 1,
+        "dmg_taken": 1.05
+      },
+      "abilities": []
+    },
+    "910": {
+      "name": "Hwei",
+      "modifiers": {},
+      "abilities": [
+        "General",
+        "Abilities' damage to minions increased to 100% from 60%."
+      ]
+    }
+  }
+}

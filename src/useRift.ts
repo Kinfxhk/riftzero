@@ -1,3 +1,12 @@
+import {
+  capacity,
+  emptyMatch,
+  finishOffer,
+  isUpgrade,
+  ordinary,
+  replaceSlot,
+  upgrade,
+} from "./mayhem";
 import { t as translate, locale, setLocale } from "./i18n";
 import { useEffect, useRef, useState, useMemo } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -92,6 +101,8 @@ export function useRift() {
     [labId, setLab] = useState(222),
     [inspect, setInspect] = useState(0),
     [mode, setMode] = useState<Mode>("mayhem");
+  const [matchRules, setMatchRules] = useState(emptyMatch);
+  const [labRules, setLabRules] = useState(emptyMatch);
   const [picked, setPicked] = useState<number[]>([]),
     [offer, setOffer] = useState<number[]>([]),
     [centers, setCenters] = useState<number[]>(),
@@ -185,13 +196,23 @@ export function useRift() {
   const linked =
     lab && game.phase === "live" && game.mode === "mayhem" && labId === game.id;
   const live = game.phase === "live" && (!lab || linked) && !browsing;
+  const independent = lab && !linked;
+  const rules = independent ? labRules : matchRules;
+  const setRules = independent ? setLabRules : setMatchRules;
+  const level = live ? (game.level ?? 1) : rules.level;
+  const pickLimit = capacity(rules, level);
+  const liveLimit = capacity(matchRules, game.level ?? 1);
   const livePicks = activeMode === "mayhem" ? picked : [];
-  const picks = lab && !linked ? labPicks : browsing ? [] : livePicks;
+  const picks = (independent ? labPicks : browsing ? [] : livePicks).slice(
+    0,
+    pickLimit,
+  );
   const options = lab ? labOffer : browsing ? [] : offer;
   const setOptions = lab ? setLabOffer : setOffer;
   const setPicks = lab && !linked ? setLabPicks : setPicked;
   const store = useRef({
     game,
+    liveLimit,
     page,
     offer,
     picked,
@@ -202,6 +223,7 @@ export function useRift() {
   });
   store.current = {
     game,
+    liveLimit,
     page,
     offer,
     picked,
@@ -254,8 +276,15 @@ export function useRift() {
   }
   function confirm(i: number) {
     const { offer, picked } = store.current;
-    if (!offer[i] || picked.length >= 4) return;
-    setPicked((v) => choose(v, offer[i]));
+    if (!offer[i]) return;
+    if (isUpgrade(offer[i]))
+      setMatchRules((m) => upgrade(m, offer[i], store.current.game.level ?? 1));
+    else {
+      if (!ordinary(offer[i]) || picked.length >= store.current.liveLimit)
+        return;
+      setPicked((v) => choose(v, offer[i], store.current.liveLimit));
+      setMatchRules((m) => finishOffer(m, offer, i));
+    }
     dismiss();
   }
   function keyEvent(event: string) {
@@ -308,7 +337,22 @@ export function useRift() {
     if (auto && suppressed.current) return;
     suppressed.current = false;
     if (!auto) setPage("work");
-    setOffer((old) => (old.join() === ids.join() ? old : ids));
+    const old = store.current.offer;
+    if (old.join() !== ids.join()) {
+      if (ids.some(isUpgrade))
+        setMatchRules((m) => ({ ...m, headliner: "Pentakill" }));
+      else if (ids.length === old.length && !old.some(isUpgrade))
+        setMatchRules((m) =>
+          ids.reduce(
+            (model, id, i) =>
+              id && old[i] && id !== old[i]
+                ? replaceSlot(model, old, i)
+                : model,
+            m,
+          ),
+        );
+      setOffer(ids);
+    }
     setCenters(result?.centers);
   }
   useEffect(() => {
@@ -393,11 +437,13 @@ export function useRift() {
       return;
     }
     previousHero.current = frame.id;
+    setMatchRules(emptyMatch());
     setPicked([]);
     setOffer([]);
     setCenters(undefined);
     setInteractive(false);
     setInspect(0);
+    setLabRules(emptyMatch());
     setLabPicks([]);
     setLabOffer([]);
     setReceipt(undefined);
@@ -428,7 +474,11 @@ export function useRift() {
       demo ||
       game.mode !== "mayhem" ||
       !config?.watch ||
-      picked.length >= 4
+      (picked.length >= liveLimit &&
+        !(
+          matchRules.headliner === "Pentakill" &&
+          matchRules.pentakill.length < 2
+        ))
     )
       return;
     const t = setInterval(() => {
@@ -442,6 +492,9 @@ export function useRift() {
     game.mode,
     config?.watch,
     picked.length,
+    liveLimit,
+    matchRules.headliner,
+    matchRules.pentakill.length,
   ]);
   const {
     scope,
@@ -475,7 +528,30 @@ export function useRift() {
     setPage("work");
     if (!config?.auto_sync) void act("shop");
   }
+  function recordPick(id: number) {
+    if (isUpgrade(id)) {
+      setRules((m) => upgrade(m, id, level));
+      return;
+    }
+    if (!ordinary(id) || picks.length >= pickLimit || picks.includes(id))
+      return;
+    setPicks((x) => choose(x.slice(0, pickLimit), id, pickLimit));
+    setRules((m) =>
+      options.includes(id)
+        ? finishOffer(m, options, options.indexOf(id))
+        : finishOffer(m, [id], 0),
+    );
+    setOptions([]);
+    if (linked) dismiss();
+  }
+  function rerollSlot(i: number) {
+    if (!options[i] || rules.rerolled_slots.includes(i)) return;
+    setRules((m) => replaceSlot(m, options, i));
+    setOptions((a) => a.map((v, j) => (i === j ? 0 : v)));
+  }
   const params = {
+    ...(activeMode === "mayhem" && !browsing ? rules : {}),
+    match_timer: live && !demo,
     locale: config?.locale,
     offmeta_policy: config?.offmeta_policy ?? "balanced",
     custom_style: config?.custom_styles?.[activeMode + ":" + current],
@@ -491,7 +567,7 @@ export function useRift() {
     owned: live ? game.owned : [],
     live: live && !demo && !lab && !game.loading,
     gold: live && (game.owned?.length ?? 0) >= 6 ? game.gold : undefined,
-    level: live ? game.level : undefined,
+    level: activeMode === "mayhem" ? level : game.level,
     haste: live ? game.haste : undefined,
     ap: live ? game.ap : 0,
     crit: live ? game.crit : 0,
@@ -709,8 +785,10 @@ export function useRift() {
     setShop(true);
     setPinned(false);
     setCenters(undefined);
+    setLabRules(emptyMatch());
     setLabPicks([]);
     setLabOffer([]);
+    setMatchRules(emptyMatch());
     setDemo(
       type === "exit"
         ? undefined
@@ -870,6 +948,12 @@ export function useRift() {
     steps,
     data,
     shopPayload,
+    rules,
+    setRules,
+    level,
+    pickLimit,
+    recordPick,
+    rerollSlot,
     picks,
     options,
     setOptions,

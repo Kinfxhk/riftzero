@@ -170,6 +170,7 @@ impl Queue {
         let e = &c.enemy;
         let ap = style.ap();
         let grievous = match style {
+            Crit | Onhit if c.owned.contains(&3036) => 6609,
             Crit | Onhit => 3033,
             Tank => 3075,
             ApBurst | ApBurn | Enchanter => 3165,
@@ -177,7 +178,7 @@ impl Queue {
         };
         if e.penetrate(ap) {
             let id = match style {
-                Crit if e.healing() => 3033,
+                Crit if e.healing() => grievous,
                 Crit => 3036,
                 Onhit => 3153,
                 Bruiser => 3071,
@@ -206,25 +207,20 @@ impl Queue {
                 "heal",
                 tr("重傷"),
                 &[grievous],
-                if style == Crit {
+                if style == Crit && grievous == 3033 {
                     tr("敵方高回復 · 以致死宣告取代多明尼克")
                 } else {
                     tr("敵方高回復 · 提早補重傷")
                 },
             );
         }
-        if e.shields() && (style.physical() || ap) {
-            let id = if ap { 4645 } else { 6695 };
-            self.schedule(if ap { 2 } else { 3 }, 1, &[id]);
+        if e.shields() && style.physical() {
+            self.schedule(3, 1, &[6695]);
             self.counter(
                 "shield",
                 tr("厚盾"),
-                &[id],
-                if ap {
-                    tr("敵方厚盾 · 黯影之炎強化爆發")
-                } else {
-                    tr("敵方厚盾 · 推薦巨蛇鋒牙破盾")
-                },
+                &[6695],
+                tr("敵方厚盾 · 推薦巨蛇鋒牙破盾"),
             );
         }
         if matches!(style, Tank | Bruiser)
@@ -403,7 +399,18 @@ impl Queue {
                 Crit | Onhit | Lethality => 3004,
                 _ => 3003,
             };
-            self.schedule(1, 2, &[tear, 3110]);
+            self.schedule(
+                1,
+                2,
+                &[
+                    tear,
+                    if matches!(style, Crit | Onhit | Lethality) {
+                        3508
+                    } else {
+                        3110
+                    },
+                ],
+            );
         }
         if picked(1015) {
             match style {
@@ -463,7 +470,7 @@ impl Queue {
             self.schedule(2, 2, melee);
             self.notes.insert(
                 0,
-                tr("拔劍吧 · 死舞延緩 30% 傷害，殞落近戰 12%／遠程 10%，移除颶風箭").into(),
+                tr("拔劍吧 · 死舞延緩 30% 傷害，殞落近戰 9%／遠程 6%，移除颶風箭").into(),
             );
         }
         if mana && (has("overflow") || has("mindtomatter")) {
@@ -472,7 +479,7 @@ impl Queue {
                 2,
                 match style {
                     Tank | Bruiser => &[3119, 3110],
-                    Crit | Onhit | Lethality => &[3004, 3110],
+                    Crit | Onhit | Lethality => &[3004, 3508],
                     ApBurn => &[2503, 3003],
                     _ => &[3003, 6657],
                 },
@@ -796,6 +803,19 @@ pub(super) fn build_plan(c: &Context) -> V {
     if !tickle {
         q.upgrades(c, style, &base, completed);
         q.counters(c, style, &mut boots);
+        if style == Crit
+            && !c.enemy.healing()
+            && !c
+                .owned
+                .iter()
+                .any(|i| matches!(i, 3033 | 3036 | 6694 | 3302))
+        {
+            q.schedule(
+                if c.mult == 2. { 5 } else { 4 },
+                3,
+                &[if c.mult == 2. { 6694 } else { 3036 }],
+            );
+        }
     }
     if c.enemy.fragile()
         && !c.enemy.healing()
@@ -814,6 +834,11 @@ pub(super) fn build_plan(c: &Context) -> V {
     let mana_ap = c.has_any(&[3059]);
     let legal = |id| {
         id != 3041
+            && !(style.ap()
+                && matches!(id, 3153 | 3124 | 3302 | 3033 | 6695)
+                && !tickle
+                && !c.has_any(&[1134, 1206, 1054]))
+            && !(style == Crit && id == 3071 && !one_hit_wonder && !c.owned.contains(&3071))
             && !(sword && id == 3085)
             && health::legal(c.db, id, c.mayhem)
             && !(no_ult && matches!(id, 3118 | 6696 | 3073))
@@ -877,6 +902,15 @@ pub(super) fn build_plan(c: &Context) -> V {
             ],
         ));
     }
+    if n(&c.champ["id"]) == 23 && c.mayhem {
+        q.notes.push(crate::i18n::render(
+            "滿怒暴擊 {0}% · 溢出轉 {1} 適性之力",
+            &[
+                format_args!("{:.0}", 100. * (c.used + 0.5).min(1.)),
+                format_args!("{:.2}", 75. * (c.used - 0.5).max(0.)),
+            ],
+        ));
+    }
     if c.used > c.limit + 0.001 {
         q.notes.push(if c.mult == 2. {
             tr("額外暴擊轉物攻").into()
@@ -918,6 +952,13 @@ pub(super) fn build_plan(c: &Context) -> V {
             let Some(tx) = simulate(&taken, id) else {
                 return false;
             };
+            if slot > 2
+                && (matches!(id, 6657 | 3084 | 6697 | 126697)
+                    || matches!(id, 3004 | 3003 | 3119 | 2526) && !c.owned.contains(&3070))
+                || slot > 3 && id == 6676
+            {
+                return false;
+            }
             if !tx.fits || path.contains(&id) {
                 return false;
             }
@@ -1172,6 +1213,26 @@ pub(super) fn build_plan(c: &Context) -> V {
         .into_iter()
         .filter(|i| legal(*i))
         .collect::<Vec<_>>();
+    let mut starter = starter;
+    if let Some(&first) = core.first() {
+        starter.retain(|id| {
+            matches!(id, 2003 | 2031 | 2051 | 3112 | 3184 | 3177 | 1001)
+                || items::component(*id, first)
+                || *id == 3070 && core.iter().take(2).any(|i| items::component(3070, *i))
+        });
+        if !starter.iter().any(|id| !matches!(id, 2003 | 2031)) {
+            starter = ids(&c.db["item"][first.to_string()]["from"])
+                .into_iter()
+                .filter(|id| {
+                    legal(*id)
+                        && items::component(*id, first)
+                        && n(&c.db["item"][id.to_string()]["price"]) <= 1400
+                })
+                .max_by_key(|id| n(&c.db["item"][id.to_string()]["price"]))
+                .into_iter()
+                .collect();
+        }
+    }
     let starter = items::opening(starter, &c.owned, &picks, c.mayhem);
     json!({"bootTiming":timing,"purchaseSteps":purchases,"finalSlots":final_slots,"endgame":endgame,"owned":c.owned,"questPicks":picks,"starter":starter,"skills":recipe.map_or_else(||b["skills"].clone(),|r|json!(r.skills)),
         "runes":recipe.map_or(&b["runes"],|r|&r.runes),"core":core,"late":late,"path":path,"boots":boots,"counter":counter,
@@ -1230,7 +1291,7 @@ fn decisions(c: &Context, style: StyleId, path: &[u64]) -> Vec<Decision> {
         add(
             "breakpoint",
             tr("轉換惡作劇（魔攻→物攻）"),
-            tr("AP 會清零轉為 AD；純 AP 法師慎選，轉普攻暴擊或混傷流時無盡增傷逾 31%"),
+            tr("AP 轉 AD · 無盡暴擊倍率 200% → 230%（單次暴擊 +15%，總輸出視暴擊率與 AD 而定）"),
         );
     }
     if has(&[3084]) {

@@ -171,6 +171,7 @@ pub(super) struct Active {
 pub(super) struct Preferences {
     pub pin: Option<StyleId>,
     pub explore: bool,
+    pub strict: bool,
 }
 pub(super) struct Resolution<'a> {
     pub champ: &'a V,
@@ -186,7 +187,8 @@ impl Resolution<'_> {
             .any(|s| s.id == id && s.health.sync_allowed)
     }
     fn eligible(&self, st: &Playstyle) -> bool {
-        st.health.auto_eligible || self.prefs.explore && st.health.sync_allowed && st.share >= 0.08
+        st.health.auto_eligible && (!self.prefs.strict || st.mainstream)
+            || self.prefs.explore && st.health.sync_allowed && st.share >= 0.08
     }
     fn best(&self, filter: impl Fn(&Playstyle) -> bool) -> Option<StyleId> {
         self.styles
@@ -328,17 +330,84 @@ impl Resolution<'_> {
             157 | 777 => Some(Crit),
             _ => None,
         };
-        let id = self
-            .best(|s| Some(s.id) == anchor && s.health.auto_eligible)
-            .or_else(|| self.best(|s| s.health.auto_eligible))
-            .or_else(|| {
-                self.styles
-                    .iter()
-                    .find(|s| s.mainstream && s.share >= 0.08 && s.health.sync_allowed)
-                    .map(|s| s.id)
+        let main = self
+            .styles
+            .iter()
+            .filter(|s| s.health.sync_allowed)
+            .max_by(|a, b| {
+                a.share
+                    .total_cmp(&b.share)
+                    .then(a.mainstream.cmp(&b.mainstream))
             })
-            .or_else(|| self.best(|s| s.share >= 0.08 && s.health.sync_allowed))
-            .unwrap_or(self.styles[0].id);
-        choose(id, tr("版本主流"), false)
+            .unwrap_or(&self.styles[0]);
+        let weak = main.health.status == super::health::HealthStatus::Weak;
+        let supported = |s: &Playstyle| {
+            if self.prefs.strict || s.id == main.id || !s.health.auto_eligible {
+                return false;
+            }
+            let comparable = s.health.evidence == main.health.evidence;
+            let gain = s
+                .recommendation_score
+                .zip(main.recommendation_score)
+                .map_or(0., |(a, b)| a - b);
+            let minimum = if self.prefs.explore {
+                0.12
+            } else if weak
+                && s.health.queue == 2400
+                && s.health.effective_games >= 5000
+                && gain > 2.
+            {
+                0.15
+            } else if weak {
+                0.25
+            } else {
+                0.33
+            };
+            s.share >= minimum
+                && s.share
+                    >= main.share
+                        * if self.prefs.explore {
+                            0.15
+                        } else if weak {
+                            0.25
+                        } else {
+                            0.5
+                        }
+                && s.health.effective_games >= 1000
+                && s.health.role_share.is_none_or(|v| v >= 0.25)
+                && comparable
+                && gain
+                    > if self.prefs.explore {
+                        0.75
+                    } else if weak {
+                        1.
+                    } else {
+                        3.
+                    }
+        };
+        let alt = self.best(supported);
+        if !self.prefs.strict
+            && let Some(id) = self.best(|st| {
+                Some(st.id) == anchor
+                    && st.id != main.id
+                    && st.health.auto_eligible
+                    && st.share >= 0.08
+                    && st.health.effective_games >= 1000
+            })
+        {
+            return choose(id, tr("英雄核心裝備"), false);
+        }
+        if let Some(id) = alt {
+            return choose(id, tr("較高估算替代流派"), false);
+        }
+        choose(
+            main.id,
+            if main.share > 0. {
+                tr("版本主流")
+            } else {
+                tr("英雄核心裝備")
+            },
+            false,
+        )
     }
 }

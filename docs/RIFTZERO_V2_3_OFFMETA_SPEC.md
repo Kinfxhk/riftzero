@@ -4,7 +4,7 @@ Upgrade RiftZero from `v2.2.0` to **`v2.3.0`** to provide comprehensive, Riot-Wi
 
 > **Non-negotiable invariants**:
 > - Preserve ALL existing `v2.0.0` + Grok 4.7 P0/P1/P2 fixes, `v2.1.0` counterfactual route engine, and `v2.2.0` quantitative skill combo engine (`122/122` Wiki combo checks).
-> - Authentic **League of Legends Client (Hextech)** aesthetic only — ZERO emojis, ZERO rounded-2xl / AI-slop cards, ZERO raw augment win-rate % displays (Riot policy compliance).
+> - Authentic **League of Legends Client (Hextech)** aesthetic only — ZERO emojis, ZERO oversized corner radii, ZERO raw augment win-rate % displays (Riot policy compliance).
 > - Public repo hygiene — ZERO local filesystem paths, personal tags, hostnames, or secrets anywhere in code, docs, or tests.
 
 ---

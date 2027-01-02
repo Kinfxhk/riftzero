@@ -1,3 +1,4 @@
+import { Headliner } from "./Headliner";
 import { t as translate, locale } from "./i18n";
 import { useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -294,7 +295,7 @@ export function Hero({
             <b>{pct(stats?.pickRate)}</b>
           </div>
         </div>
-        <Balance c={c} />
+        <Balance mode={u.activeMode} c={c} />
         <div className="row actions">
           {manual ? (
             u.game.phase !== "idle" &&
@@ -396,10 +397,16 @@ function TeamEstimate({ model }: { model: TeamComp }) {
         <span>
           {translate(locale, "avgSoloWr") + " "}
           {pct(naiveAvgWr)}
+          {model.baseWr != null && (
+            <>
+              {" "}
+              · {translate(locale, "strengthBase")} {pct(model.baseWr)}
+            </>
+          )}
           {" " + translate(locale, "teamAdjustment")}{" "}
           <b className={compDeltaPp < 0 ? "bad" : "ok"}>{pp(compDeltaPp)}</b>
         </span>
-        <small>{translate(locale, "estimateUpdatesOnSwaps")}</small>
+        <small>{translate(locale, "modelReliability")}</small>
       </div>
       <Factors items={factors} compact />
       <div className="row spread">
@@ -643,7 +650,15 @@ export function PlaystyleSelector({ u }: { u: Ready }) {
           <HealthBadge health={h} />
         </b>
       )}
-      <small className="playstyle-reason">{active.reason}</small>
+      <small className="playstyle-reason">
+        {active.reason}
+        {!!active.share && (
+          <>
+            {" "}
+            · {translate(locale, "itemWeight")} {pct(active.share)}
+          </>
+        )}
+      </small>
       {!active.conversion && (playstyles.length > 1 || h) && (
         <button
           className="style-pin"
@@ -882,7 +897,7 @@ function Select({ u }: { u: Ready }) {
                       {c.name}
                       <Tier value={c[u.activeMode]?.tier} />
                     </div>
-                    <Balance c={c} small />
+                    <Balance mode={u.activeMode} c={c} small />
                   </div>
                 </div>
                 <b>{pct(ranking?.individualWr ?? c[u.activeMode]?.winRate)}</b>
@@ -921,12 +936,25 @@ export function Picks({ u }: { u: Ready }) {
     <div className="row wrap picked">
       <small>
         {translate(locale, "logged") + " "}
-        {u.picks.length}/4
+        {u.picks.length}/{u.pickLimit ?? 4}
       </small>
+      {!!u.rules?.pentakill.length && (
+        <small className="accent">
+          Pentakill ·{" "}
+          {u.rules.pentakill.map((id) => "QWER"[id - 3170]).join(" + ")}
+        </small>
+      )}
       {u.picks.map((id) => (
         <button
           key={id}
-          onClick={() => u.setPicks((old) => old.filter((x) => x !== id))}
+          onClick={() => {
+            u.setPicks((old) => old.filter((x) => x !== id));
+            u.setRules((m) => ({
+              ...m,
+              seen_offer_ids: m.seen_offer_ids.filter((x) => x !== id),
+              bonus_id: m.bonus_id === id ? 0 : m.bonus_id,
+            }));
+          }}
         >
           <Icon data={u.db.aug[id]} size={24} />
           {u.db.aug[id]?.name}
@@ -1050,6 +1078,12 @@ function MatchupPanel({ u }: { u: Ready }) {
         {side(m.allyComp, [game.id, ...(game.team ?? [])])}
         {side(m.enemyComp, game.enemies?.map((e) => e.id) ?? [])}
       </div>
+      {m.interactionPp != null && (
+        <small>
+          {translate(locale, "interaction")} {pp(m.interactionPp)} ·{" "}
+          {translate(locale, "modelReliability")}
+        </small>
+      )}
       <Factors items={m.matchupFactors} />
       <div className="opening">
         <strong>{translate(locale, "openingPlan")}</strong>
@@ -1059,6 +1093,12 @@ function MatchupPanel({ u }: { u: Ready }) {
   );
 }
 const slotLabels = {
+  get blue_base() {
+    return translate(locale, "blueBase");
+  },
+  get red_base() {
+    return translate(locale, "redBase");
+  },
   get blue_inner() {
     return translate(locale, "blueInner");
   },
@@ -1155,7 +1195,7 @@ function Live({ u }: { u: Ready }) {
     );
   return (
     <div className="stack">
-      <section className="row spread live-title">
+      <section className="row spread wrap live-title">
         <div className="row">
           <Icon data={db.champ[game.id]} size={50} />
           <div>
@@ -1233,6 +1273,7 @@ function Live({ u }: { u: Ready }) {
               )}
             </div>
           </div>
+          <Headliner u={u} />
           <PlaystyleSelector u={u} />
           {u.options.length && u.data ? (
             <Cards data={u.data} confirm={u.confirm} />

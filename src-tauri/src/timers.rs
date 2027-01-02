@@ -3,16 +3,48 @@ use crate::data::{V, list, s};
 use crate::i18n::tr;
 use serde_json::json;
 
-pub const RELIC_COORDS: [(f64, f64); 4] = [
+pub const RELIC_COORDS: [(f64, f64); 6] = [
     (0.382, 0.695),
     (0.485, 0.610),
     (0.560, 0.545),
     (0.695, 0.382),
+    (0.16, 0.84),
+    (0.84, 0.16),
 ];
-const SLOTS: [&str; 4] = ["blue_inner", "blue_outer", "red_outer", "red_inner"];
-const SPAWN: [f64; 4] = [150., 105., 105., 150.];
+const SLOTS: [&str; 6] = [
+    "blue_inner",
+    "blue_outer",
+    "red_outer",
+    "red_inner",
+    "blue_base",
+    "red_base",
+];
+const SPAWN: [f64; 6] = [150., 105., 105., 150., 0., 0.];
+// Normalized candidate locations. The alternate skins and tea icons still need
+// capture calibration. Manual corrections use the same slots and game clock.
+pub fn profile(map: &str) -> [(f64, f64); 6] {
+    match map {
+        "bridge" => [
+            (0.37, 0.69),
+            (0.47, 0.60),
+            (0.57, 0.53),
+            (0.69, 0.37),
+            (0.16, 0.84),
+            (0.84, 0.16),
+        ],
+        "koeshin" => [
+            (0.39, 0.70),
+            (0.49, 0.61),
+            (0.55, 0.54),
+            (0.70, 0.39),
+            (0.17, 0.83),
+            (0.83, 0.17),
+        ],
+        _ => RELIC_COORDS,
+    }
+}
 const RESPAWN: f64 = 92.5;
-// ARAM and ARAM: Mayhem inhibitors return after 250s, not the 300s of Summoner's Rift.
+// Provisional. Wave acceleration after 18 min needs live timing. Events override this estimate.
 const INHIB_RESPAWN: f64 = 250.;
 
 #[cfg_attr(not(any(windows, test)), allow(dead_code))]
@@ -24,25 +56,30 @@ pub enum RelicSample {
 }
 
 #[cfg(any(windows, test))]
-pub fn sample_bgra(buf: &[u8], coords: &[(f64, f64); 4]) -> Option<[RelicSample; 4]> {
+pub fn sample_bgra(buf: &[u8], coords: &[(f64, f64); 6], tea: bool) -> Option<[RelicSample; 6]> {
     if buf.len() != 256 * 256 * 4 {
         return None;
     }
     Some(coords.map(|(u, v)| {
         let x = (u * 256.).round().clamp(7., 249.) as usize - 7;
         let y = (v * 256.).round().clamp(7., 249.) as usize - 7;
-        classify_patch((0..196).map(|i| {
-            let start = 4 * ((y + i / 14) * 256 + x + i % 14);
-            [buf[start + 2], buf[start + 1], buf[start]]
-        }))
+        classify_patch(
+            tea,
+            (0..196).map(|i| {
+                let start = 4 * ((y + i / 14) * 256 + x + i % 14);
+                [buf[start + 2], buf[start + 1], buf[start]]
+            }),
+        )
     }))
 }
 
 #[cfg(any(windows, test))]
-fn classify_patch(pixels: impl Iterator<Item = [u8; 3]>) -> RelicSample {
+fn classify_patch(tea: bool, pixels: impl Iterator<Item = [u8; 3]>) -> RelicSample {
     let (mut green, mut ring) = (0, 0);
     for [r, g, b] in pixels {
-        if (r > 170 && r.saturating_sub(g.max(b)) > 65)
+        if tea && r > 180 && g > 130 && r.abs_diff(g) < 65 && b < 110 {
+            green += 1;
+        } else if (r > 170 && r.saturating_sub(g.max(b)) > 65)
             || (b > 170 && b.saturating_sub(r) > 80 && b.saturating_sub(g) > 35)
         {
             ring += 1;
@@ -139,30 +176,49 @@ fn inhibitors(events: &V, now: f64) -> [f64; 2] {
 
 #[derive(Default)]
 pub struct Timers {
+    map: String,
+    tea: bool,
     match_generation: u64,
     now: f64,
-    relics: [Relic; 4],
+    relics: [Relic; 6],
     inhibs: [f64; 2],
     prefs: (f64, bool),
 }
 impl Timers {
+    pub fn configure(&mut self, map: &str, tea: bool) {
+        if self.map != map || self.tea != tea {
+            self.map = map.to_owned();
+            self.tea = tea;
+            for r in &mut self.relics {
+                r.seen_ready = false;
+                r.absent = false;
+            }
+        }
+    }
     pub fn tick(
         &mut self,
         generation: u64,
         now: f64,
         events: &V,
-        samples: Option<[RelicSample; 4]>,
+        samples: Option<[RelicSample; 6]>,
         prefs: (f64, bool),
     ) -> V {
         if generation != self.match_generation || now + 5. < self.now {
             *self = Self {
+                map: self.map.clone(),
+                tea: self.tea,
                 match_generation: generation,
                 ..Self::default()
             };
         }
         self.now = now;
         self.inhibs = inhibitors(events, now);
-        for (i, relic) in self.relics.iter_mut().enumerate() {
+        for (i, relic) in self
+            .relics
+            .iter_mut()
+            .take(if self.tea { 6 } else { 4 })
+            .enumerate()
+        {
             if prefs != self.prefs {
                 relic.seen_ready = false;
                 relic.absent = false;
@@ -184,6 +240,7 @@ impl Timers {
     pub fn trigger(&mut self, slot: &str) -> Result<V, String> {
         let index = SLOTS
             .iter()
+            .take(if self.tea { 6 } else { 4 })
             .position(|s| *s == slot.trim_start_matches("relic_"))
             .ok_or(tr("未知補血包"))?;
         if self.now < SPAWN[index] {
@@ -215,8 +272,9 @@ impl Timers {
             };
             json!({"key":key,"u":u,"v":v,"remaining":remaining,"state":state})
         });
-        let relics = std::array::from_fn::<_, 4, _>(|i| {
-            let (u, v) = RELIC_COORDS[i];
+        let positions = profile(&self.map);
+        let relics = (0..if self.tea{6}else{4}).map(|i| {
+            let (u, v) = positions[i];
             let remaining = (self.relics[i].until.max(SPAWN[i]) - self.now).max(0.);
             let state = if self.now < SPAWN[i] {
                 "initial"
@@ -226,7 +284,7 @@ impl Timers {
                 "ready"
             };
             json!({"key":format!("relic_{}",SLOTS[i]),"slot":SLOTS[i],"u":u,"v":v,"remaining":remaining,"state":state})
-        });
+        }).collect::<Vec<_>>();
         json!({"inhibs":inhibs,"relics":relics,"minimapScale":self.prefs.0,"flipLeft":self.prefs.1})
     }
 }
@@ -236,7 +294,7 @@ mod tests {
     use super::{RelicSample::*, *};
 
     fn observe(t: &mut Timers, now: f64, sample: Option<RelicSample>) -> V {
-        t.tick(1, now, &V::Null, sample.map(|s| [s; 4]), (1., false))
+        t.tick(1, now, &V::Null, sample.map(|s| [s; 6]), (1., false))
     }
 
     #[test]
@@ -285,7 +343,7 @@ mod tests {
     fn first_spawn_and_manual_correction() {
         let mut t = Timers::default();
         let start = observe(&mut t, 0., None);
-        for (i, at) in SPAWN.iter().enumerate() {
+        for (i, at) in SPAWN.iter().take(4).enumerate() {
             assert_eq!(start["relics"][i]["state"], "initial");
             assert_eq!(start["relics"][i]["remaining"], *at);
         }
@@ -295,7 +353,7 @@ mod tests {
         assert!(t.trigger("red_inner").is_err());
         assert!(t.trigger("other").is_err());
         observe(&mut t, 150., None);
-        for (i, slot) in SLOTS.iter().enumerate() {
+        for (i, slot) in SLOTS.iter().take(4).enumerate() {
             let v = t.trigger(slot).unwrap();
             assert_eq!(v["relics"][i]["remaining"], 92.5);
             assert_eq!(v["relics"][i]["state"], "respawning");
@@ -325,7 +383,7 @@ mod tests {
             1,
             208.,
             &V::Null,
-            Some([Ready, Cooldown, Occluded, Ready]),
+            Some([Ready, Cooldown, Occluded, Ready, Occluded, Occluded]),
             (1., false),
         );
         assert_eq!(v["relics"][1]["remaining"], 92.5);
@@ -355,9 +413,27 @@ mod tests {
         );
     }
     #[test]
+    fn rotating_profiles_and_tea() {
+        let mut t = Timers::default();
+        assert_ne!(profile("bridge"), profile("koeshin"));
+        for map in ["abyss", "bridge", "koeshin"] {
+            t.configure(map, true);
+            let result = t.tick(1, 200., &V::Null, None, (1., false));
+            assert_eq!(list(&result["relics"]).len(), 6);
+            assert_eq!(result["relics"][0]["u"], profile(map)[0].0);
+        }
+        assert_eq!(
+            t.trigger("blue_base").unwrap()["relics"][4]["remaining"],
+            92.5
+        );
+        assert_eq!(classify_patch(true, [[225, 185, 50]; 6].into_iter()), Ready);
+        t.configure("abyss", false);
+        assert!(t.trigger("red_base").is_err());
+    }
+    #[test]
     fn sample_four_top_down_bgra_patches() {
         let mut pixels = vec![0; 256 * 256 * 4];
-        assert!(sample_bgra(&pixels[..4096], &RELIC_COORDS).is_none());
+        assert!(sample_bgra(&pixels[..4096], &RELIC_COORDS, false).is_none());
         for ((u, v), bgr) in RELIC_COORDS.into_iter().zip([
             [30, 195, 135],
             [12, 42, 245],
@@ -372,20 +448,20 @@ mod tests {
             }
         }
         assert_eq!(
-            sample_bgra(&pixels, &RELIC_COORDS),
-            Some([Ready, Occluded, Occluded, Cooldown])
+            sample_bgra(&pixels, &RELIC_COORDS, false),
+            Some([Ready, Occluded, Occluded, Cooldown, Cooldown, Cooldown])
         );
     }
 
     #[test]
     fn green_cross_and_portrait_ring_thresholds() {
         let mut patch = [[125, 125, 125]; 196];
-        assert_eq!(classify_patch(patch.into_iter()), Cooldown);
+        assert_eq!(classify_patch(false, patch.into_iter()), Cooldown);
         patch[..6].fill([165, 209, 42]);
-        assert_eq!(classify_patch(patch.into_iter()), Ready);
+        assert_eq!(classify_patch(false, patch.into_iter()), Ready);
         for color in [[224, 64, 46], [30, 105, 222]] {
             patch[10..15].fill(color);
-            assert_eq!(classify_patch(patch.into_iter()), Occluded);
+            assert_eq!(classify_patch(false, patch.into_iter()), Occluded);
         }
     }
 }

@@ -46,8 +46,9 @@ fn capture_center_band_bgra(light: bool) -> Result<(Vec<u8>, i32, i32), String> 
 
 pub fn sample_minimap_relics(
     rect: crate::desktop::HudLayout,
-    coords: &[(f64, f64); 4],
-) -> Option<[crate::timers::RelicSample; 4]> {
+    coords: &[(f64, f64); 6],
+    tea: bool,
+) -> Option<[crate::timers::RelicSample; 6]> {
     let game = game_rect(true)?;
     if rect.x < game.left
         || rect.y < game.top
@@ -57,7 +58,7 @@ pub fn sample_minimap_relics(
         return None;
     }
     let (buf, _, _) = capture_bgra(rect.x, rect.y, rect.w as i32, rect.h as i32, 256, 256).ok()?;
-    crate::timers::sample_bgra(&buf, coords)
+    crate::timers::sample_bgra(&buf, coords, tea)
 }
 
 fn capture_bgra(

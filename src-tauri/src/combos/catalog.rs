@@ -45,7 +45,41 @@ const AIR: &[Move] = &[
     (163, "R", "163R"),
     (83, "W", "83W"),
 ];
-fn roots() -> [Move; 9] {
+#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+pub(super) enum Control {
+    Knockup,
+    Suspension,
+    Knockback,
+    Stun,
+    Root,
+    Suppression,
+    Knockdown,
+    TransientAirborne,
+}
+pub(super) fn typed(id: u64, skill: &str) -> Vec<Control> {
+    use Control::*;
+    match (id, skill) {
+        (412, "Q") => vec![Stun, TransientAirborne],
+        (32, "R") => vec![Knockdown, Stun],
+        (89, k) if k == tr("R 中心") => vec![Stun],
+        (85, k) if k == tr("被動") => vec![Stun],
+        (90, "R") => vec![Suppression],
+        (157, "R") => vec![Suspension],
+        (157, k) if k.starts_with("Q3") => vec![Knockup],
+        (25 | 99, "Q") | (51, "W") | (222, "E") => vec![Root],
+        _ if AIR.iter().any(|(c, k, _)| *c == id && *k == skill) => {
+            vec![
+                if matches!(id, 61 | 131 | 79 | 64 | 268 | 50 | 48 | 34 | 163 | 83) {
+                    Knockback
+                } else {
+                    Knockup
+                },
+            ]
+        }
+        _ => vec![],
+    }
+}
+fn immobilizers() -> [Move; 9] {
     [
         (25, "Q", "25Q"),
         (99, "Q", "99Q"),
@@ -150,7 +184,7 @@ fn control(id: u64, spell: &Spell, at: f64) -> Vec<Effect> {
 }
 fn airborne(f: &mut Fight<'_>, id: u64) {
     let air = ability(AIR, id);
-    let Some((key, setup)) = air.or_else(|| ability(&roots(), id)) else {
+    let Some((key, setup)) = air.or_else(|| ability(&immobilizers(), id)) else {
         return;
     };
     let micro = matches!(id, 48 | 34 | 163 | 83);
@@ -202,6 +236,10 @@ fn airborne(f: &mut Fight<'_>, id: u64) {
         48 | 34 | 163 | 83 => tr("地形必須直接推動敵人").into(),
         _ if hit == 0. => tr("看準位移瞬間").into(),
         _ if air.is_some() => crate::i18n::render("擊飛命中 · {0}s", &[format_args!("{:.2}", hit)]),
+        412 => tr("暈眩 · 短暫擊飛約 0.4 秒").into(),
+        32 => tr("擊落並暈眩").into(),
+        89 | 85 => tr("暈眩命中").into(),
+        90 => tr("壓制 · 接 Q3 須實戰確認").into(),
         _ => crate::i18n::render("定身命中 · {0}s", &[format_args!("{:.2}", hit)]),
     };
     let start = step(0., id, key, cue);
@@ -256,6 +294,10 @@ fn airborne(f: &mut Fight<'_>, id: u64) {
             "子彈須在空中命中，續擊飛 {0}s",
             &[format_args!("{:.2}", ext)],
         )
+    } else if id == 412 {
+        tr("暈眩 · 短暫擊飛約 0.4 秒").into()
+    } else if !matches!(id, 25 | 99 | 51 | 222) {
+        tr("須先備妥 Q3 擊飛").into()
     } else {
         tr("僅強化普攻，定身本身不會擊飛").into()
     };
@@ -289,7 +331,11 @@ fn airborne(f: &mut Fight<'_>, id: u64) {
             q,
             157,
             tr("Q3 命中"),
-            tr("須預先蓄風，定身不會觸發擊飛"),
+            if matches!(id, 25 | 99 | 51 | 222) {
+                tr("須預先蓄風，定身不會觸發擊飛")
+            } else {
+                tr("須先備妥 Q3 擊飛")
+            },
         ));
         let airborne = cast_cue(q + tornado, 0., REACT);
         effects.push(Effect::at(airborne, ext));
@@ -301,7 +347,9 @@ fn airborne(f: &mut Fight<'_>, id: u64) {
     let last = cast_cue(end, yas.lead(), REACT);
     effects.push(Effect::at(last + yas.lead(), yas.duration_s));
     steps.push(step(last, 157, "R", tr("確認續擊飛才接大")));
-    let timing = if can_extend {
+    let timing = if id == 90 {
+        tr("壓制 · 接 Q3 須實戰確認")
+    } else if can_extend {
         tr("空中接被動")
     } else {
         tr("須先備妥 Q3 擊飛")
@@ -912,7 +960,7 @@ fn beat_drop(f: &mut Fight<'_>, id: u64) {
     let mut effects = match id {
         518 | 111 => control(id, ability(AIR, id).unwrap().1, 0.),
         45 => vec![Effect::at(0., spell("45E").stun_s)],
-        _ => ability(&roots(), id)
+        _ => ability(&immobilizers(), id)
             .map(|(_, p)| control(id, p, 0.))
             .unwrap_or_default(),
     };
@@ -1151,6 +1199,22 @@ fn zone(f: &mut Fight<'_>, a: u64, b: u64) {
         format!("{label} {lock:.2}s · {cue} {span:.2}s"),
         vec![step(0., a, setup, note), step(at, b, key, cue)],
     );
+    for marker in &mut combo.steps {
+        marker.timestamp_kind = if marker.champ_id == a {
+            "impact"
+        } else {
+            "cast"
+        };
+        marker.note = format!(
+            "{} · {}",
+            if marker.champ_id == a {
+                tr("命中")
+            } else {
+                tr("施放")
+            },
+            marker.note
+        );
+    }
     combo.coverage_pct = Some(round(coverage));
     let mut effects = match a {
         518 => control(a, spell("518R"), 0.),

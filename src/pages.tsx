@@ -1,3 +1,5 @@
+import { ordinary, removeSlot } from "./mayhem";
+import { Headliner } from "./Headliner";
 import {
   t as translate,
   locale,
@@ -104,7 +106,13 @@ export function Lab({ u }: { u: Ready }) {
     .filter((c) => matchChampion(c, search))
     .sort((a, b) => a.alias.localeCompare(b.alias));
   const augs = Object.values(db.aug)
-    .filter((a) => a.name.trim() && !/_generic$/i.test(a.key))
+    .filter(
+      (a) =>
+        ordinary(a.id) &&
+        a.mech?.enabled !== false &&
+        a.name.trim() &&
+        !/_generic$/i.test(a.key),
+    )
     .filter((a) =>
       [a.name, a.key, a.tw, a.cn, a.en, a.ko, a.ja]
         .join(" ")
@@ -116,11 +124,15 @@ export function Lab({ u }: { u: Ready }) {
         (detail?.stats[a.id]?.rank ?? 999) - (detail?.stats[b.id]?.rank ?? 999),
     );
   function add(id: number) {
-    if (record) {
-      u.setPicks((x) => choose(x, id));
-      u.setOptions((x) => x.filter((i) => i !== id));
-    } else if (options.length < offerSize && !picks.includes(id))
-      u.setOptions((x) => choose(x, id));
+    if (record) u.recordPick(id);
+    else if (!picks.includes(id))
+      u.setOptions((x) =>
+        x.includes(0)
+          ? x.map((v, j) => (j === x.indexOf(0) ? id : v))
+          : x.length < offerSize
+            ? choose(x, id)
+            : x,
+      );
   }
   return (
     <div className="stack">
@@ -181,22 +193,32 @@ export function Lab({ u }: { u: Ready }) {
                 </button>
               ))}
             </div>
-            <button onClick={() => u.setOptions([])}>
+            <button
+              onClick={() => {
+                u.setOptions([]);
+                u.setRules((m) => ({
+                  ...m,
+                  seen_offer_ids: [],
+                  rerolled_slots: [],
+                  stickers: [],
+                  offer_gold: [],
+                }));
+              }}
+            >
               {translate(locale, "clear")}
             </button>
           </div>
         </div>
+        <Headliner u={u} />
         <PlaystyleSelector u={u} />
         {u.data && options.length ? (
           <Cards
             data={u.data}
-            confirm={(i) => {
-              if (picks.length < 4) {
-                u.setPicks((x) => choose(x, options[i]));
-                u.setOptions([]);
-              }
+            confirm={(i) => u.recordPick(options[i])}
+            remove={(i) => {
+              u.setOptions((x) => x.filter((_, j) => j !== i));
+              u.setRules((m) => removeSlot(m, i));
             }}
-            remove={(i) => u.setOptions((x) => x.filter((_, j) => j !== i))}
           />
         ) : (
           <div className="callout">
@@ -211,7 +233,7 @@ export function Lab({ u }: { u: Ready }) {
               onClick={() => setRecord(false)}
             >
               {translate(locale, "compare") + " "}
-              {options.length}/{offerSize}
+              {options.filter(Boolean).length}/{offerSize}
             </button>
             <button
               className={record ? "selected" : ""}
@@ -234,8 +256,10 @@ export function Lab({ u }: { u: Ready }) {
               disabled={
                 picks.includes(a.id) ||
                 (record
-                  ? picks.length >= 4
-                  : options.includes(a.id) || options.length === offerSize)
+                  ? picks.length >= (u.pickLimit ?? 4)
+                  : options.includes(a.id) ||
+                    u.rules?.seen_offer_ids.includes(a.id) ||
+                    (options.length === offerSize && !options.includes(0)))
               }
               onClick={() => add(a.id)}
             >
@@ -521,6 +545,7 @@ export function Tiers({ u }: { u: Ready }) {
               <section>
                 <h2>{translate(locale, "augmentTiersByChampion")}</h2>
                 {Object.entries(u.detail?.stats ?? {})
+                  .filter(([id]) => ordinary(+id) && db.aug[+id])
                   .sort(([, a], [, b]) => (a.rank ?? 999) - (b.rank ?? 999))
                   .slice(0, 5)
                   .map(([id, st]) => (
@@ -556,7 +581,13 @@ export function Tiers({ u }: { u: Ready }) {
         (b[mode]?.winRate ?? 0) - (a[mode]?.winRate ?? 0),
     );
   const augs = Object.values(db.aug)
-    .filter((a) => a.name.trim() && !/_generic$/i.test(a.key))
+    .filter(
+      (a) =>
+        ordinary(a.id) &&
+        a.mech?.enabled !== false &&
+        a.name.trim() &&
+        !/_generic$/i.test(a.key),
+    )
     .filter(
       (a) =>
         [a.name, a.key, a.tw, a.cn, a.en, a.ko, a.ja]
@@ -672,8 +703,11 @@ export function Tiers({ u }: { u: Ready }) {
                     <Tier value={a.tier} />
                   </strong>
                   <small>
-                    {translate(locale, "pickLabelShort") + " "}
-                    {pct(a.pickRate)}
+                    {a.availability === "unobserved" || a.pickRate == null
+                      ? translate(locale, "unknownSample")
+                      : translate(locale, "pickLabelShort") +
+                        " " +
+                        pct(a.pickRate)}
                   </small>
                 </div>
                 <p>{text(a)}</p>
@@ -712,7 +746,7 @@ export function Tiers({ u }: { u: Ready }) {
                 <Tier value={c[mode]?.tier} />
                 <b>{pct(c[mode]?.winRate)}</b>
                 <span className="mono">{pct(c[mode]?.pickRate)}</span>
-                <Balance c={c} />
+                <Balance c={c} mode={mode} />
               </button>
             ))}
           </div>
@@ -741,6 +775,15 @@ const switches = (): [keyof Config, string][] => [
 ];
 const hudOptions = () =>
   [
+    [
+      "map_profile",
+      translate(locale, "mapProfile"),
+      [
+        ["abyss", "Howling Abyss"],
+        ["bridge", "Butcher's Bridge"],
+        ["koeshin", "Koeshin’s Crossing"],
+      ],
+    ],
     [
       "minimap_flip",
       translate(locale, "minimapPosition"),

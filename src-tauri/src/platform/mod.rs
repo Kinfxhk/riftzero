@@ -8,8 +8,9 @@ pub use ocr_win::*;
 #[cfg(not(windows))]
 pub fn sample_minimap_relics(
     _: crate::desktop::HudLayout,
-    _: &[(f64, f64); 4],
-) -> Option<[crate::timers::RelicSample; 4]> {
+    _: &[(f64, f64); 6],
+    _: bool,
+) -> Option<[crate::timers::RelicSample; 6]> {
     None
 }
 #[cfg(not(windows))]

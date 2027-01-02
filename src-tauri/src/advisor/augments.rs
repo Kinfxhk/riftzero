@@ -248,10 +248,12 @@ pub(super) fn conflict(c: &Context, id: u64) -> Option<(f64, &'static str)> {
         {
             Some((18., tr("沒收全部額外物攻")))
         }
-        2018 if matches!(style, Crit | Onhit) || matches!(cid, 887 | 164 | 268 | 10 | 11 | 200) => {
+        2018 if cid != 22 && matches!(style, Crit | Onhit)
+            || matches!(cid, 887 | 164 | 268 | 10 | 11 | 200) =>
+        {
             Some((22., tr("沒收全部攻速")))
         }
-        3063 if frontline
+        3063 if style == Tank
             || hp
             || c.has_any(&[3084])
             || c.owned.contains(&3084)
@@ -274,11 +276,7 @@ pub(super) fn mechanic(c: &Context, id: u64) -> Option<(f64, &'static str)> {
     let style = c.active.id;
     let melee = c.has_any(&[1134]) || (1.0..=300.).contains(&f(&c.champ["range"]));
     Some(match id {
-        1079 if matches!(style, Onhit | Crit | Bruiser)
-            || matches!(cid, 23 | 254 | 895 | 164 | 2) =>
-        {
-            (10., tr("攻速上限提高至 10 · 普攻疊層"))
-        }
+        1079 => (0., tr("交響曲 · 攻速上限與射程待實測")),
         3018 if matches!(cid, 236 | 41 | 166 | 901) => (8., tr("技能／雙槍暴擊 · 吃滿暴傷轉換")),
         3018 if matches!(cid, 110 | 22 | 23 | 96 | 67 | 429) => {
             (-14., tr("沒收75%攻速 · 僅適合技能暴擊／雙槍"))
@@ -301,7 +299,7 @@ pub(super) fn mechanic(c: &Context, id: u64) -> Option<(f64, &'static str)> {
             106 | 114 | 777 | 157 | 120 | 11 | 24 | 5 | 19 | 200 | 39 | 77
         ) =>
         {
-            (12., tr("命中縮短基礎CD 1.25s"))
+            (12., tr("命中減少技能剩餘冷卻 1.25 秒，最低 0.5 秒"))
         }
         1029 if matches!(
             cid,
@@ -336,9 +334,10 @@ pub(super) fn mechanic(c: &Context, id: u64) -> Option<(f64, &'static str)> {
         {
             (8., tr("額外生命轉物理致命 · 強化爆發"))
         }
-        3051 if matches!(cid, 246 | 38 | 44 | 120 | 13 | 34 | 96 | 69) => {
-            (10., tr("高耗魔換 800 疊層護盾"))
-        }
+        3051 if matches!(cid, 246 | 38 | 44 | 120 | 13 | 34 | 96 | 69) => (
+            10.,
+            tr("耗魔 200–450% 轉護盾 · 每次上限 300–800，持續 1.5 秒，可疊加"),
+        ),
         1015 if matches!(cid, 421 | 36 | 154 | 19 | 50 | 266 | 8 | 57 | 16 | 37 | 267) => {
             (12., tr("治療 70% 轉魔傷"))
         }
@@ -363,21 +362,21 @@ pub(super) fn mechanic(c: &Context, id: u64) -> Option<(f64, &'static str)> {
         1332 if matches!(cid, 8 | 27 | 50 | 127 | 1 | 98) => {
             (10., tr("低血增魔攻、跑速與全能吸血"))
         }
-        1018 | 1323 | 1149 | 1375 if style == Tank => (10., tr("硬控開戰連動")),
+        1018 | 1323 | 1149 | 1375 if style == Tank => (0., tr("硬控開戰連動")),
         1104 if matches!(cid, 35 | 268 | 143 | 74 | 90 | 83 | 427) => {
             (12., tr("召喚物生命與傷害提升 40%"))
         }
         1214 if matches!(cid, 86 | 55 | 119 | 141 | 62 | 360) => (12., tr("旋轉技能加速與增傷")),
         3131 if matches!(cid, 23 | 2 | 133 | 221) => (12., tr("低血普攻加速與吸血")),
-        1389 | 1053 => (10., tr("全流派強勢加成")),
+
         _ => return None,
     })
 }
 
 #[test]
-fn all_244_augments_classified() {
+fn all_catalog_augments_classified() {
     let pool = crate::snapshot()["db"]["aug"].as_object().unwrap();
-    assert_eq!(pool.len(), 244);
+    assert_eq!(pool.len(), 241);
     for (id, a) in pool {
         assert_eq!(id, &n(&a["id"]).to_string());
         assert!(classify(n(&a["id"])).is_some(), "{id} {}", a["key"]);

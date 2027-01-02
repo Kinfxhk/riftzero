@@ -357,7 +357,7 @@ export function Tier({ value }: { value?: number | string }) {
         "tier " +
         (name === translate(locale, "avoid")
           ? "bad"
-          : name === "EXODIA"
+          : name === translate(locale, "trioBadge")
             ? "ex"
             : name === "S+"
               ? "plus"
@@ -370,10 +370,26 @@ export function Tier({ value }: { value?: number | string }) {
     </span>
   );
 }
-export function Balance({ c, small = false }: { c: Champ; small?: boolean }) {
-  const mods = modifiers(c);
+export function Balance({
+  c,
+  mode = "aram",
+  small = false,
+}: {
+  c: Champ;
+  mode?: Mode;
+  small?: boolean;
+}) {
+  const mods = modifiers(c, mode);
   return (
     <div className="pills">
+      {mode === "mayhem" && !!c.mayhemNotes?.length && (
+        <details className="ability-notes">
+          <summary>{translate(locale, "abilityChanges")}</summary>
+          {c.mayhemNotes.map((note, i) => (
+            <small key={i}>{note}</small>
+          ))}
+        </details>
+      )}
       {mods.length ? (
         mods.slice(0, small ? 2 : 10).map((m) => (
           <span key={m.label} className={m.change > 0 ? "good" : "bad"}>
@@ -382,7 +398,7 @@ export function Balance({ c, small = false }: { c: Champ; small?: boolean }) {
         ))
       ) : (
         <small>
-          {c.balance
+          {(mode === "mayhem" ? c.mayhemBalance : c.balance)
             ? translate(locale, "noModifiers")
             : translate(locale, "modifiersUnavailable")}
         </small>
@@ -447,6 +463,10 @@ type HudMeta = {
   collapsed: boolean;
 };
 export type OfferData = {
+  capacity?: number;
+  picked?: number;
+  pentakill?: number[];
+  hacked?: boolean;
   locale?: Locale;
   hudMeta?: HudMeta;
   cards: ({
@@ -489,6 +509,10 @@ export function offerData(db: DB, a: Analysis, centers?: number[]): OfferData {
           }
         : null,
     ),
+    capacity: a.capacity,
+    picked: a.pickedCount,
+    pentakill: a.pentakill,
+    hacked: a.hackedReroll,
     best: a.best,
     tie: a.tie,
     reroll: a.reroll,
@@ -569,6 +593,20 @@ export function Cards({
           "repeat(" + Math.max(3, cards.length) + ",minmax(0,1fr))",
       }}
     >
+      {hud && (data.capacity === 5 || !!data.pentakill?.length) && (
+        <div className="offer-state">
+          {data.capacity === 5 && <b>{data.picked ?? 0}/5</b>}
+          {!!data.pentakill?.length && (
+            <b>{data.pentakill.map((id) => "QWER"[id - 3170]).join("+")}</b>
+          )}
+        </div>
+      )}
+      {reroll && !best && (
+        <div className="offer-reroll" role="status">
+          <Shuffle size={13} />
+          {translate(locale, "rerollAdvice")}
+        </div>
+      )}
       {cards.map((c, i) => {
         const first = c?.stat.id === best && !!best;
         const tied =
@@ -617,13 +655,17 @@ export function Cards({
                 {v.conflict
                   ? !compact && <b>{translate(locale, "avoid")}</b>
                   : first || tied
-                    ? !(compact && v.tier === "EXODIA" && !tied) && (
+                    ? !(
+                        compact &&
+                        v.tier === translate(locale, "trioBadge") &&
+                        !tied
+                      ) && (
                         <b>
                           <Crown />
                           {tied
                             ? translate(locale, "tie")
-                            : v.tier === "EXODIA"
-                              ? "EXODIA"
+                            : v.tier === translate(locale, "trioBadge")
+                              ? translate(locale, "trioBadge")
                               : translate(locale, "bestPick")}
                         </b>
                       )
@@ -648,7 +690,9 @@ export function Cards({
                 <strong className={aug.name.length > 6 ? "long-name" : ""}>
                   {aug.name}
                 </strong>
-                <b className="score">{v.score.toFixed(0)}</b>
+                <b className="score">
+                  {v.upgrade ? v.tier : v.score.toFixed(0)}
+                </b>
               </div>
               {!compact && (
                 <div className="crown-detail">
@@ -716,7 +760,7 @@ export function Cards({
                 <Icon data={aug} size={40} />
                 <strong>{aug.name}</strong>
               </div>
-              <b className="score">{v.score.toFixed(0)}</b>
+              <b className="score">{v.upgrade ? v.tier : v.score.toFixed(0)}</b>
             </div>
             <div className="row card-sample">
               <Tier value={v.tier} />
@@ -750,6 +794,8 @@ export function Cards({
                   </span>
                 ))}
             </div>
+            {v.gold != null && <small>+{v.gold} G</small>}
+            {v.sticker && <small>{v.sticker}</small>}
             <p className="description">{text(aug)}</p>
             {v.route && (
               <CardRoute
@@ -759,15 +805,13 @@ export function Cards({
                 hud={hud}
               />
             )}
+            {first && reroll && (
+              <small className="accent">
+                {translate(locale, "rerollAdvice")}
+              </small>
+            )}
             <button className="confirm" onClick={() => confirm(i)}>
-              {first && reroll ? (
-                <>
-                  <Shuffle size={14} />
-                  {translate(locale, "belowPConsiderRerolling")}
-                </>
-              ) : (
-                translate(locale, "logPick")
-              )}
+              {translate(locale, "logPick")}
               <ArrowRight size={14} />
             </button>
           </div>
@@ -938,6 +982,8 @@ export type ShopData = {
   updateVersion?: string;
   hasOffer?: boolean;
   pickedCount?: number;
+  capacity?: number;
+  pentakill?: number[];
   hudMeta?: HudMeta;
   collapsed: boolean;
   opening: boolean;
@@ -998,6 +1044,8 @@ export function shopData(
     // Only the capacity-checked route is actionable. Late alternatives stay in the build panel.
     steps: steps.slice(0, 6),
     notes: a.build.notes,
+    capacity: a.capacity,
+    pentakill: a.pentakill,
     pickedCount: frame.mode === "mayhem" ? (a.pickedCount ?? 0) : undefined,
     ap: enemy?.apPct ?? null,
     healing: enemy?.healCount ?? 0,
@@ -1169,11 +1217,14 @@ export function ShopHUD({ data: d }: { data: ShopData }) {
         <div className="adapt-reason" title={d.notes[0]}>
           {[
             d.pickedCount != null
-              ? translate(locale, "picks", [d.pickedCount])
+              ? translate(locale, "picks", [d.pickedCount, d.capacity ?? 4]) +
+                (d.pentakill?.length
+                  ? " " + d.pentakill.map((v) => "QWER"[v - 3170]).join("+")
+                  : "")
               : "",
             hudNote(
               d.notes[0] || translate(locale, "followBuildOrder"),
-              22,
+              d.pentakill?.length ? 15 : 22,
               translate(locale, "followBuildOrder"),
             ),
           ]

@@ -73,6 +73,7 @@ struct Shared {
     workers: tokio::sync::Semaphore,
     frame: RwLock<V>,
     timers: Mutex<timers::Timers>,
+    tea_scope: std::sync::atomic::AtomicU64,
     // Serialize writes and retain manual overrides until the selection changes.
     writes: Mutex<engine::ManualWrites>,
     demo: AtomicBool,
@@ -127,7 +128,7 @@ impl Shared {
                 let data = v["aram"].take();
                 v["aram"] = bundled["aram"].clone();
                 for key in ["roles", "coreSets", "opPatch", "stale"] {
-                    if !data[key].is_null() {
+                    if !data[key].is_null() && data[key].as_array().is_none_or(|v| !v.is_empty()) {
                         v["aram"][key] = data[key].clone()
                     }
                 }
@@ -172,7 +173,16 @@ async fn refresh(app: App) {
         .map(s)
         .map(str::to_owned)
         .collect::<Vec<_>>();
-    for k in ["patch", "dd", "champ", "aug", "item", "rune", "spell"] {
+    for k in [
+        "patch",
+        "gamePatch",
+        "dd",
+        "champ",
+        "aug",
+        "item",
+        "rune",
+        "spell",
+    ] {
         if db[k].is_null() || db[k] == "" || db[k].as_object().is_some_and(|obj| obj.is_empty()) {
             db[k] = seed[k].clone();
             fallback.push(k.into())
@@ -186,10 +196,26 @@ async fn refresh(app: App) {
         if let Some(rows) = db[k].as_object_mut() {
             for (id, row) in rows {
                 let original = &seed[k][id];
+                if k == "champ" && row["balance"].is_null() {
+                    row["mayhemBalance"] = original["mayhemBalance"].clone();
+                }
                 for attr in match k {
                     "champ" => &[
-                        "mayhem", "aram", "damage", "balance", "tags", "mana", "usesMana", "range",
-                        "baseMs", "baseMr", "mrGrowth",
+                        "mayhem",
+                        "aram",
+                        "damage",
+                        "adaptiveType",
+                        "damageProfile",
+                        "mayhemBalance",
+                        "mayhemNotes",
+                        "balance",
+                        "tags",
+                        "mana",
+                        "usesMana",
+                        "range",
+                        "baseMs",
+                        "baseMr",
+                        "mrGrowth",
                     ][..],
                     "aug" => &[
                         "mech", "text", "tier", "pickRate", "tw", "cn", "en", "ko", "ja",
@@ -301,6 +327,19 @@ async fn health_cache(
 }
 #[tauri::command]
 async fn evaluate(state: State<'_, Shared>, p: V) -> Result<V, String> {
+    if p["match_timer"] == true {
+        let frame = state.frame.read().await;
+        if frame["generation"] == p["generation"] && frame["id"] == p["id"] {
+            state.tea_scope.store(
+                if p["headliner"] == "Cafe Cuties" {
+                    n(&frame["matchScope"])
+                } else {
+                    0
+                },
+                Ordering::Release,
+            );
+        }
+    }
     let det = state.detail(n(&p["id"])).await;
     let db = state.db.read().await.clone();
     tauri::async_runtime::spawn_blocking(move || advisor::analyze(&db, &det, &p))
@@ -495,6 +534,7 @@ fn main() {
         explorer: tokio::sync::watch::channel(String::new()).0,
         workers: tokio::sync::Semaphore::new(2),
         local,
+        tea_scope: Default::default(),
         timers: Default::default(),
         frame: RwLock::new(json!({"phase":"idle","id":0,"mode":"mayhem"})),
         demo: AtomicBool::new(false),
@@ -691,10 +731,8 @@ mod startup_tests {
     #[test]
     fn autostart_command_strips_extended_prefix() {
         assert_eq!(
-            platform::autostart_command(Path::new(
-                r"\\?\C:\Users\demo\AppData\Local\RiftZero\riftzero.exe"
-            )),
-            r#""C:\Users\demo\AppData\Local\RiftZero\riftzero.exe" --autostart"#
+            platform::autostart_command(Path::new(r"\\?\C:\Apps\RiftZero\riftzero.exe")),
+            r#""C:\Apps\RiftZero\riftzero.exe" --autostart"#
         );
         assert_eq!(
             platform::autostart_command(Path::new(r"C:\Program Files\RiftZero\riftzero.exe")),

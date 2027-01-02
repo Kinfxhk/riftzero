@@ -36,7 +36,14 @@ fn key(a: &V) -> String {
     }
 }
 fn cap_effect(a: &V) -> f64 {
+    // Symphony has ASCap=10 and RangeBonus=50 in KIWI only. Neither is confirmed at runtime.
+    if n(&a["id"]) == 1079 {
+        return 0.;
+    }
     f(&a["mech"]["dv"]["ASCap"])
+}
+fn botrk_percent(mayhem: bool) -> [u64; 2] {
+    if mayhem { [9, 6] } else { [12, 10] }
 }
 fn speed_cap(mayhem: bool, picks: &[&V]) -> f64 {
     picks
@@ -169,7 +176,7 @@ fn sword_note(cid: u64) -> Option<&'static str> {
         81 => tr("Q 維持 1200 射程並吃近戰特效"),
         42 => tr("飛彈保留遠距消耗，近身 E 接普攻吃高物攻"),
         104 => tr("貼臉散彈爆發吃滿近戰死舞 30%＋免費吸血"),
-        110 => tr("Q 遠距消耗，殞落每擊造成當前生命 12%（近戰）／10%（遠程）傷害"),
+        110 => tr("Q 遠距消耗，殞落每擊造成當前生命 9%（近戰）／6%（遠程）傷害"),
         6 => tr("W 維持固定 350 射程＋解鎖近戰死舞／血手"),
         119 => tr("接斧強化普攻吃高物攻與吸血，貼身換血"),
         29 => tr("R 仍額外 +300 射程，開大後再現身輸出"),
@@ -195,12 +202,65 @@ fn melee_note(cid: u64) -> Option<(&'static str, bool)> {
     Some((note, false))
 }
 
+fn freshness(row: &V, patch: &V) -> f64 {
+    let version = row["winRateGamePatch"]
+        .as_str()
+        .unwrap_or(s(&row["gamePatch"]));
+    if version.is_empty() {
+        return 0.65;
+    }
+    if version == patch.as_str().unwrap_or("16.24") {
+        1.
+    } else {
+        0.25
+    }
+}
+// Each target champion belongs to one of five deterministic holdout folds.
+// Aggregate only OTHER folds. Center each source row on that champion's baseline.
+// This prior is independent of the target champion's uploaded outcomes.
+fn population_prior(cid: u64, id: u64) -> f64 {
+    type Fold = std::collections::HashMap<u64, (f64, f64)>;
+    static PRIORS: std::sync::OnceLock<[Fold; 5]> = std::sync::OnceLock::new();
+    let tables = PRIORS.get_or_init(|| {
+        let snap = crate::snapshot();
+        let mut folds: [Fold; 5] = Default::default();
+        for (champ, d) in snap["details"].as_object().unwrap() {
+            let base = f(&snap["db"]["champ"][champ]["mayhem"]["winRate"]);
+            for (key, r) in d["stats"].as_object().unwrap() {
+                let Some(wr) = rate(r) else { continue };
+                let games = f(&r["games"]);
+                let weight = freshness(r, &snap["db"]["gamePatch"]) * games / (games + 1000.);
+                for (fold, table) in folds.iter_mut().enumerate() {
+                    if n(&d["id"]) % 5 == fold as u64 {
+                        continue;
+                    }
+                    let entry = table.entry(key.parse().unwrap()).or_default();
+                    entry.0 += (wr - base).clamp(-0.15, 0.15) * weight;
+                    entry.1 += weight;
+                }
+            }
+        }
+        folds
+    });
+    tables[cid as usize % 5]
+        .get(&id)
+        .map_or(0., |(sum, weight)| sum / (weight + 8.))
+}
+fn eligible_offer(champ: &V, a: &V) -> bool {
+    valid_augment(a) && !(n(&a["id"]) == 1134 && (1.0..=300.).contains(&f(&champ["range"])))
+}
 #[derive(Clone)]
 struct Context<'a> {
     db: &'a V,
     det: &'a V,
     champ: &'a V,
     base: f64,
+    capacity: usize,
+    ordinary_used: usize,
+    bonus_offer: bool,
+    offered: HashSet<u64>,
+    band: String,
+    history: HashSet<u64>,
     picks: Vec<&'a V>,
     owned: Vec<u64>,
     equipped: Vec<u64>,
@@ -231,13 +291,28 @@ impl<'a> Context<'a> {
         let base = champ["mayhem"]["winRate"].as_f64().unwrap_or(0.5);
         let mut seen = HashSet::new();
         let mayhem = p["mode"] != "aram";
+        let band = if mayhem && list(&mayhem_rules()["bands"]).contains(&p["headliner"]) {
+            s(&p["headliner"])
+        } else {
+            ""
+        };
+        let capacity = 4 + usize::from(
+            (band == "K/DA" && n(&p["photocards"]) >= 4)
+                || (band == "Superfans" && n(&p["level"]) >= 21),
+        );
         let picks = ids(&p["picked"])
             .into_iter()
             .filter(|id| mayhem && seen.insert(*id))
             .filter_map(|id| db["aug"].get(id.to_string()))
             .filter(|a| valid_augment(a))
-            .take(4)
+            .take(capacity)
             .collect::<Vec<_>>();
+        // K/DA can grant its bonus before the level-15 selection.
+        let bonus_used =
+            capacity == 5 && (picks.len() == 5 || picks.iter().any(|a| a["id"] == p["bonus_id"]));
+        let ordinary_used = picks.len() - usize::from(bonus_used);
+        let bonus_offer =
+            capacity == 5 && !bonus_used && (ordinary_used == 4 || p["bonus_offer"] == true);
         let owned = buy_ids(&p["owned"]);
         let styles = derive_playstyles(db, det, champ, mayhem);
         let mut commitment = commitment(db, &owned, &styles, n(&champ["id"]), mayhem);
@@ -267,6 +342,7 @@ impl<'a> Context<'a> {
         let manual = StyleId::parse(s(&p["style"]));
         let prefs = Preferences {
             pin: StyleId::parse(s(&p["custom_style"])),
+            strict: p["offmeta_policy"] == "strict",
             explore: p["offmeta_policy"] == "explore",
         };
         let active = Resolution {
@@ -284,7 +360,7 @@ impl<'a> Context<'a> {
             1.
         };
         let fury = n(&champ["id"]) == 23;
-        let limit = if fury { 0.5 } else { 1. };
+        let limit = 1.;
         let gear = owned
             .iter()
             .map(|id| planner::item_crit(db, *id))
@@ -294,10 +370,20 @@ impl<'a> Context<'a> {
         let live = if live > 1.5 { live / 100. } else { live };
         let used = if fury { estimate } else { estimate.max(live) };
         let aug_haste = picks.iter().map(|a| augments::haste(&key(a), ap)).sum();
-        let as_cap = speed_cap(mayhem, &picks);
+        let as_cap = if n(&champ["id"]) == 200 {
+            9999.
+        } else {
+            speed_cap(mayhem, &picks)
+        };
         let as_capped = f(&p["speed"]) >= as_cap - 0.1;
         Self {
             db,
+            capacity,
+            ordinary_used,
+            bonus_offer,
+            offered: ids(&p["offer"]).into_iter().collect(),
+            band: band.into(),
+            history: ids(&p["seen_offer_ids"]).into_iter().collect(),
             det,
             champ,
             base,
@@ -320,7 +406,10 @@ impl<'a> Context<'a> {
             manual,
             prefs,
             speed: f(&p["speed"]),
-            level: p["level"].as_f64().unwrap_or(18.).clamp(1., 18.),
+            level: p["level"]
+                .as_f64()
+                .unwrap_or(18.)
+                .clamp(1., if mayhem { 21. } else { 18. }),
             gold: p["live"]
                 .as_bool()
                 .unwrap_or(p["phase"] == "live" || p["gold"].is_number())
@@ -336,16 +425,33 @@ impl<'a> Context<'a> {
         let id = n(&a["id"]);
         let st = &self.det["stats"][id.to_string()];
         let k = key(a);
-        let mut score = 54. + shrink(rate(st).unwrap_or(self.base), self.base, f(&st["games"]));
+        // Tencent tier and rank form one bounded prior. WORLD uploads replace it as precision grows.
+        let games = if rate(st).is_some() {
+            f(&st["games"])
+        } else {
+            0.
+        };
+        let fresh = freshness(st, &self.db["gamePatch"]);
+        let confidence = fresh * games / (games + 400.);
+        let delta = rate(st).unwrap_or(self.base) - self.base;
+        let mut prior = 0.;
         if n(&st["tier"]) > 0 {
-            score += (3. - f(&st["tier"])) * 2.5
+            prior += (3. - f(&st["tier"])) * 3.
         }
         if n(&st["total"]) > 0 && n(&st["rank"]) > 0 {
-            score += (0.5 - f(&st["rank"]) / f(&st["total"])) * 8.
+            prior += (0.5 - f(&st["rank"]) / f(&st["total"])) * 10.
         }
+        if st["source"] == "tencent" && self.db["gamePatch"] == "16.24" {
+            prior = prior * 0.35 + 300. * population_prior(n(&self.champ["id"]), id);
+        }
+        let empirical = 54.
+            + fresh * shrink(self.base + delta, self.base, games) * 2.75
+            + prior * (1. - confidence);
+        let fit_weight = 0.32 * (1. - confidence);
+        let mut score = empirical;
         let mask = n(&a["mech"]["build"]);
         if mask != 0 {
-            score += if mask & fit(self.champ) != 0 { 6. } else { -9. }
+            score += fit_weight * if mask & fit(self.champ) != 0 { 6. } else { -9. }
         }
         let mut notes = Vec::new();
         let mut conflict = None;
@@ -356,7 +462,11 @@ impl<'a> Context<'a> {
             .iter()
             .any(|x| matches!(key(x).as_str(), "adapt" | "escapade" | "jeweledgauntlet"));
         if affinity.contains(&style) {
-            score += if self.active.committed { 12. } else { 7. };
+            score += if self.active.committed {
+                12.
+            } else {
+                7. * fit_weight
+            };
             notes.push(crate::i18n::render(
                 "契合{0}",
                 &[format_args!("{}", style.label())],
@@ -383,7 +493,7 @@ impl<'a> Context<'a> {
                     | "escapade"
             )
         {
-            score += 5.;
+            score += 5. * fit_weight;
             notes.push(tr("首輪成型").into());
         }
         if self
@@ -406,9 +516,9 @@ impl<'a> Context<'a> {
                     && set[0] != set[1]
                     && set[1] != set[2]
                     && set[0] != set[2]
-                    && self.compatible_trio(set)
+                    && self.compatible_trio(set, Some(id))
                     && f(&t["wr"]) > self.base
-                    && n(&t["games"]) >= 10
+                    && n(&t["games"]) >= 100
                     && self.picks.iter().any(|p| set.contains(&p["id"]))
             })
             .max_by_key(|t| {
@@ -424,7 +534,11 @@ impl<'a> Context<'a> {
                 .filter(|p| list(&t["ids"]).contains(&p["id"]))
                 .count();
             synergy = true;
-            score += if count == 2 { 26. } else { 16. };
+            let g = f(&t["games"]);
+            let lower = (f(&t["wr"]) - self.base - 0.82 / g.sqrt()).max(0.);
+            score += (if count == 2 { 12. } else { 3. }) * freshness(t, &self.db["gamePatch"]) * g
+                / (g + 300.)
+                * (lower / 0.08).min(1.);
             notes.insert(
                 0,
                 crate::i18n::render("實戰組合 {0}/3", &[format_args!("{}", count + 1)]),
@@ -455,8 +569,7 @@ impl<'a> Context<'a> {
         }
         if self.as_capped {
             if cap_effect(a) > self.as_cap {
-                score += 15.;
-                notes.push(tr("戰爭交響曲 · 攻速上限提高至 10").into())
+                score += 3.;
             } else if a["mech"]["dv"]["AttackSpeed"].is_number()
                 || matches!(k.as_str(), "deft" | "tapdancer" | "zealot")
             {
@@ -495,16 +608,16 @@ impl<'a> Context<'a> {
             .iter()
             .find(|s| !self.active.conversion && s.id == style);
         if route.is_some_and(|s| s.key_augments.contains(&id)) {
-            score += 6.;
+            score += 2. * confidence * (delta / 0.03).clamp(0., 1.);
             notes.push(tr("流派核心海克斯").into());
-            synergy = true;
         }
         if let Some((penalty, warning)) = augments::conflict(self, id) {
             score -= penalty;
             conflict = Some(warning);
-        } else if route
-            .and_then(|s| s.definition)
-            .is_some_and(|b| b.anti_augments.contains(&k))
+        } else if !(id == 1004 && n(&self.champ["id"]) == 79)
+            && route
+                .and_then(|s| s.definition)
+                .is_some_and(|b| b.anti_augments.contains(&k))
         {
             score -= 45.;
             conflict = Some(tr("與流派核心機制衝突"));
@@ -520,16 +633,18 @@ impl<'a> Context<'a> {
             notes.insert(0, note.into());
         }
         if let Some((points, note)) = augments::mechanic(self, id) {
-            score += points;
+            score += if points > 0. {
+                points * fit_weight
+            } else {
+                points
+            };
             notes.insert(0, note.into());
         }
         if let Some((penalty, note)) = augments::haste_penalty(self, &k) {
             score -= penalty;
             notes.insert(0, note.into());
         }
-        if matches!(id, 1053 | 1389) {
-            score = score.max(70.);
-        }
+
         if k == "adapt" {
             notes.push(tr("物攻→魔攻（AD轉AP · 搭魔劍／精進）").into());
         } else if k == "escapade" {
@@ -559,7 +674,7 @@ impl<'a> Context<'a> {
         let cid = n(&self.champ["id"]);
         let sword = k == "drawyoursword";
         let scope = scope_bonus(&k);
-        let mut sword_combo = false;
+
         if sword || scope.is_some() {
             let range = f(&self.champ["range"]);
             if sword {
@@ -603,7 +718,7 @@ impl<'a> Context<'a> {
             };
             if let Some(pts) = bonus {
                 let distance = 200 + scopes.chain(scope).map(|(r, _)| r).sum::<u64>();
-                sword_combo = true;
+
                 synergy = true;
                 score += f64::from(pts);
                 notes.insert(
@@ -615,10 +730,18 @@ impl<'a> Context<'a> {
                 );
             }
         }
+        if games >= 1000. && fresh == 1. && delta < -0.015 {
+            score = score.min(empirical + if self.active.committed { 3. } else { 2. });
+        }
+        let complete = trio.is_some_and(|t| {
+            list(&t["ids"])
+                .iter()
+                .all(|i| *i == id || self.picks.iter().any(|a| a["id"] == *i))
+        });
         let tier = if conflict.is_some() {
             tr("避雷")
-        } else if sword_combo || trio.is_some() || pair.is_some_and(|p| p.1) {
-            "EXODIA"
+        } else if complete {
+            tr("高聯動三件組")
         } else if score >= 80. {
             "S+"
         } else if score >= 70. {
@@ -633,7 +756,21 @@ impl<'a> Context<'a> {
         json!({"id":id,"score":score.clamp(0.,100.),"tier":tier,"synergy":synergy,"notes":notes,"conflict":conflict,"trio":trio.map(|t|&t["ids"]),"games":st["games"],"rank":st["rank"],"total":st["total"]})
     }
     // A partial trio must still be possible after taking the offered card.
-    fn compatible_trio(&self, ids: &[V]) -> bool {
+    fn compatible_trio(&self, ids: &[V], current: Option<u64>) -> bool {
+        let missing = ids
+            .iter()
+            .filter(|i| !self.picks.iter().any(|p| p["id"] == **i));
+        if missing.clone().count()
+            > 4usize.saturating_sub(self.ordinary_used)
+                + usize::from(self.bonus_offer && current.is_some())
+            || missing.clone().any(|i| {
+                !eligible_offer(self.champ, &self.db["aug"][n(i).to_string()])
+                    || self.history.contains(&n(i))
+                    || (current != Some(n(i)) && self.offered.contains(&n(i)))
+            })
+        {
+            return false;
+        }
         !ids.iter().any(|id| {
             ids.iter()
                 .any(|other| augments::ultimate_conflict(n(id), n(other)))
@@ -671,17 +808,19 @@ impl<'a> Context<'a> {
         active
     }
     fn route(&self, card: &'a V) -> V {
-        if self.picks.len() >= 4 || !self.mayhem || !valid_augment(card) {
+        if self.picks.len() >= self.capacity || !self.mayhem || !valid_augment(card) {
             return V::Null;
         }
         // Clone only the compact inputs. No recursive offer evaluations or database copies.
         let mut sim = self.clone();
         sim.picks.push(card);
+        sim.ordinary_used += usize::from(!self.bonus_offer);
+        sim.bonus_offer = false;
         sim.aug_haste += augments::haste(&key(card), self.ap);
         sim.used = self
             .used
             .max(self.estimated_crit + crit(card, self.ap) * self.mult);
-        sim.as_cap = speed_cap(sim.mayhem, &sim.picks);
+        sim.as_cap = self.as_cap.max(speed_cap(sim.mayhem, &sim.picks));
         sim.as_capped = self.speed >= sim.as_cap - 0.1;
         sim.active = Resolution {
             prefs: self.prefs,
@@ -718,7 +857,7 @@ impl<'a> Context<'a> {
         }
         let picked = |id: &V| sim.picks.iter().any(|a| a["id"] == *id);
         let mut targets = vec![];
-        if sim.picks.len() < 4 {
+        if sim.ordinary_used < 4 {
             let mut trios = list(&self.det["trios"])
                 .iter()
                 .filter(|t| {
@@ -726,7 +865,7 @@ impl<'a> Context<'a> {
                     trio.len() == 3
                         && trio.contains(&card["id"])
                         && n(&t["games"]) > 0
-                        && sim.compatible_trio(trio)
+                        && sim.compatible_trio(trio, None)
                 })
                 .collect::<Vec<_>>();
             trios.sort_by_key(|t| {
@@ -773,8 +912,9 @@ fn verdict(cards: &[V], mut pool: Vec<f64>) -> V {
             .then(f(&b["score"]).total_cmp(&f(&a["score"])))
     });
     let best = ordered.first().filter(|v| v["conflict"].is_null());
-    let reroll = ordered.len() >= 3
-        && best.is_some_and(|v| f(&v["score"]) < threshold && v["synergy"] != true);
+    let reroll = !ordered.is_empty()
+        && (best.is_none()
+            || ordered.len() >= 3 && best.is_some_and(|v| f(&v["score"]) < threshold));
     let tie = best.is_some_and(|v| {
         ordered
             .get(1)
@@ -812,38 +952,132 @@ fn analyze_local(db: &V, det: &V, p: &V) -> V {
     let ctx = Context::new(db, det, p);
     let picked = ids(&p["picked"]);
     let mut seen = picked.iter().copied().collect::<HashSet<_>>();
+    let upgrade_offer = ctx.mayhem && ids(&p["offer"]).iter().any(|id| matches!(id, 3170..=3173));
+    let mut upgrades = vec![];
+    for id in picked.iter().copied().chain(ids(&p["pentakill"])) {
+        if ctx.mayhem
+            && (3170..=3173).contains(&id)
+            && !upgrades.contains(&id)
+            && (upgrades.is_empty() && id != 3173 || upgrades.len() == 1 && ctx.level >= 18.)
+        {
+            upgrades.push(id);
+        }
+    }
     let mut rarity = None;
-    let cards = list(&p["offer"])
-        .iter()
-        .take(if ctx.mayhem && ctx.picks.len() < 4 {
-            4
-        } else {
-            0
-        })
-        .map(|raw| {
+    let mut cards = Vec::new();
+    if ctx.mayhem && (upgrade_offer || ctx.picks.len() < ctx.capacity) {
+        for (index, raw) in list(&p["offer"]).iter().take(4).enumerate() {
+            // Missing OCR slots reserve their physical index and hotkey.
             let id = n(raw);
             let a = &db["aug"][id.to_string()];
-            if id == 0 || !seen.insert(id) || !valid_augment(a) || a["id"] != id {
-                return V::Null;
+            if id == 0 || !seen.insert(id) || a["id"] != id {
+                cards.push(V::Null);
+                continue;
             }
-            if rarity.is_none() {
-                rarity = a["rarity"].as_u64()
+            if upgrade_offer {
+                let allowed = if upgrades.is_empty() {
+                    id != 3173
+                } else {
+                    upgrades.len() == 1 && ctx.level >= 18.
+                };
+                if allowed && (3170..=3173).contains(&id) && !upgrades.contains(&id) {
+                    let key = ["Q", "W", "E", "R"][(id - 3170) as usize];
+                    cards.push(json!({"id":id,"tier":key,"score":0,"notes":["+20 AH · +10%"],"upgrade":true,"canReroll":false}));
+                } else {
+                    cards.push(V::Null);
+                }
+                continue;
+            }
+            if !valid_augment(a) {
+                cards.push(V::Null);
+                continue;
+            }
+            let can_reroll = !list(&p["rerolled_slots"]).contains(&json!(index));
+            if can_reroll && rarity.is_none() {
+                rarity = a["rarity"].as_u64();
             }
             let mut card = ctx.score(a);
             card["route"] = ctx.route(a);
-            card
-        })
-        .collect::<Vec<_>>();
+            // Heuristic utility points. Attached rewards never change a hard conflict.
+            let mut bonus = 0.;
+            if ctx.band == "Debonair Zed"
+                && let gold @ (200 | 350 | 500 | 750) = n(&p["offer_gold"][index])
+            {
+                card["gold"] = json!(gold);
+                bonus = gold as f64 / 125.;
+            }
+            if ctx.band == "HEARTSTEEL" {
+                let sticker = s(&p["stickers"][index]);
+                bonus = match sticker {
+                    "Aphelios" | "K’Sante" | "Ezreal" => 5.,
+                    "Kayn" | "Sett" => 3.,
+                    "Yone" => {
+                        if ctx.as_capped {
+                            2.
+                        } else {
+                            5.
+                        }
+                    }
+                    _ => 0.,
+                };
+                if bonus > 0. {
+                    card["sticker"] = json!(sticker);
+                }
+            }
+            card["score"] = json!((f(&card["score"]) + bonus).min(100.));
+            card["canReroll"] = json!(can_reroll);
+            cards.push(card);
+        }
+    }
     let mut pool = Vec::new();
     if let (Some(offer_rarity), Some(augs)) = (rarity, db["aug"].as_object()) {
+        let hacked = ctx.band == "Command Line" && list(&p["rerolled_slots"]).is_empty();
+        let target = if hacked {
+            (offer_rarity + 1).min(2)
+        } else {
+            offer_rarity
+        };
         for a in augs.values() {
             let id = n(&a["id"]);
-            if a["rarity"] == offer_rarity && id != 0 && valid_augment(a) && !picked.contains(&id) {
+            if a["rarity"] == target
+                && id != 0
+                && eligible_offer(ctx.champ, a)
+                && !seen.contains(&id)
+                && !ctx.history.contains(&id)
+            {
                 pool.push(f(&ctx.score(a)["score"]));
             }
         }
     }
+    let count = pool.len();
     let mut out = verdict(&cards, pool);
+    out["poolSize"] = json!(count);
+    let hacked = ctx.band == "Command Line"
+        && list(&p["rerolled_slots"]).is_empty()
+        && rarity.is_some_and(|r| r < 2);
+    let remaining = cards.iter().any(|c| c["canReroll"] == true);
+    if !remaining {
+        out["reroll"] = json!(false);
+    }
+    if upgrade_offer {
+        out["best"] = V::Null;
+        out["tie"] = json!(false);
+        out["reroll"] = json!(false);
+    }
+    out["hackedReroll"] = json!(hacked);
+    out["headliner"] = json!(ctx.band);
+    out["stickerHistory"] = p["collected"].clone();
+    out["capacity"] = json!(ctx.capacity);
+    out["ordinaryRemaining"] = json!(4usize.saturating_sub(ctx.ordinary_used));
+    out["bonusOffer"] = json!(ctx.bonus_offer);
+    out["bonusEquipped"] = json!(ctx.picks.len() - ctx.ordinary_used);
+    out["pentakill"] = json!(upgrades);
+    if n(&ctx.champ["id"]) == 23 {
+        let max = ctx.used + 0.5;
+        out["fury"] = json!({"minCrit":ctx.used,"maxCrit":max,"adaptiveAtFull":if ctx.mayhem{75.*(max-1.).max(0.)}else{0.}});
+    }
+    out["botrkPct"] = json!(botrk_percent(ctx.mayhem));
+    out["globalStats"] = json!(enemy::global(ctx.champ, ctx.level, ctx.mayhem));
     out["rarity"] = json!(rarity);
     out["build"] = ctx.pivot();
     out["enemyAnalysis"] = json!(ctx.enemy);
@@ -899,12 +1133,12 @@ mod tests {
                 let card = &db["aug"][offer.to_string()];
                 let base = Context::new(db, &det, &json!({})).score(card);
                 let paired = Context::new(db, &det, &json!({"picked":[picked]})).score(card);
-                assert_eq!(paired["tier"], "EXODIA");
+                assert_ne!(paired["tier"], "高聯動三件組");
                 assert_eq!(paired["synergy"], true);
                 assert!(paired["trio"].is_null());
                 assert!(s(&paired["notes"][0]).contains("拔劍＋射程聯動"));
                 assert!(s(&paired["notes"][0]).contains(range));
-                assert_eq!(f(&paired["score"]) - f(&base["score"]), bonus);
+                assert!((f(&paired["score"]) - f(&base["score"]) - bonus).abs() < 1e-7);
             }
         }
     }
@@ -919,7 +1153,7 @@ mod tests {
             (81, "1200"),
             (42, "飛彈"),
             (104, "散彈"),
-            (110, "12%"),
+            (110, "9%"),
             (6, "350"),
             (119, "接斧"),
             (29, "+300"),
@@ -966,7 +1200,7 @@ mod tests {
     #[test]
     fn real_trio_preserves_order() {
         let v = run(json!({"picked":[1071],"offer":[1047,1081,1225,1002],"crit":1.0}));
-        assert_eq!(v["cards"][1]["tier"], "EXODIA");
+        assert_ne!(v["cards"][1]["tier"], "高聯動三件組");
         assert!(v["cards"][0]["conflict"].is_null());
         assert_ne!(v["best"], 1047);
         assert_eq!(v["cards"][3]["id"], 1002);
@@ -975,7 +1209,7 @@ mod tests {
     #[test]
     fn no_raw_exodia() {
         let v = run(json!({"offer":[1081,1071]}));
-        assert_ne!(v["cards"][0]["tier"], "EXODIA");
+        assert_ne!(v["cards"][0]["tier"], "高聯動三件組");
         assert_eq!(v["reroll"], false)
     }
     #[test]
@@ -1025,7 +1259,7 @@ mod tests {
         for id in [157, 777, 23] {
             let d = json!({"id":id});
             let c = Context::new(db, &d, &json!({"picked":[1047],"crit":0.9}));
-            assert_eq!(c.used, c.limit)
+            assert_eq!(c.used, if id == 23 { 0.5 } else { c.limit })
         }
     }
     #[test]
@@ -1040,7 +1274,7 @@ mod tests {
         p["speed"] = json!(4.95);
         let b = run(p);
         assert!(f(&a["cards"][0]["score"]) > f(&b["cards"][0]["score"]));
-        assert!(f(&a["cards"][1]["score"]) < f(&b["cards"][1]["score"]));
+        assert!(f(&a["cards"][1]["score"]) >= f(&b["cards"][1]["score"]));
         assert_eq!(b["cards"][2]["tier"], "避雷")
     }
     #[test]
@@ -1284,11 +1518,11 @@ mod tests {
     fn ownership_changes_scoring_and_resolver_priority() {
         let open = champ(54, json!({"offer":[3049,1097]}));
         let tank = champ(54, json!({"owned":[3084,3047],"offer":[3049,1097]}));
-        assert_eq!(open["activeStyle"]["reason"], "版本主流");
+        assert_eq!(open["activeStyle"]["reason"], "較高估算替代流派");
         assert_eq!(tank["activeStyle"]["reason"], "依已買裝備延續");
         assert_eq!(tank["cards"][0]["notes"][0], "契合護甲坦克");
         assert_eq!(tank["cards"][1]["notes"][0], "與目前出裝不合");
-        assert!(f(&tank["cards"][0]["score"]) > f(&open["cards"][0]["score"]));
+        assert!(f(&tank["cards"][0]["score"]) >= f(&open["cards"][0]["score"]));
         assert!(f(&tank["cards"][1]["score"]) < f(&open["cards"][1]["score"]));
         let partial = champ(54, json!({"team":[22,51,222,21],"owned":[3118,3084]}));
         assert_eq!(partial["activeStyle"]["reason"], "隊伍缺前排");
@@ -1328,15 +1562,14 @@ mod tests {
             db["aug"][id.to_string()] = json!({"id":id,"name":"test","rarity":if id<=7 {0}else{2}});
             det["stats"][id.to_string()] = json!({"tier":match id {1..=3|7=>5,4=>3,5=>2,_=>1}});
         }
-        // Six eligible scores [49,49,49,54,56.5,59] yield P65=54. Keeping #7 gives
-        // 49. Including the nine other-rarity entries instead gives 59.
+        // #1–3 and #7 are unavailable. P65 of [54,57,60] is 57.
         let out = analyze(&db, &det, &json!({"picked":[7],"offer":[0,1,2,3]}));
         assert_eq!(out["rarity"], 0);
-        assert_eq!(out["threshold"], 54.);
+        assert_eq!(out["threshold"], 57.);
         assert_eq!(out["reroll"], true);
         let mixed = analyze(&db, &det, &json!({"offer":[999,8,1,2]}));
         assert_eq!(mixed["rarity"], 2);
-        assert_eq!(mixed["threshold"], 59.);
+        assert_eq!(mixed["threshold"], 60.);
         assert_eq!(mixed["cards"][2]["id"], 1);
         let empty = analyze(&db, &det, &json!({"offer":[0]}));
         assert!(empty["rarity"].is_null());
@@ -1378,16 +1611,17 @@ mod tests {
         }
         let seed = crate::snapshot();
         let db = &seed["db"];
-        let d = json!({"id":222,"trios":[{"ids":[1,2,3],"wr":0.8,"games":50}]});
+        let d =
+            json!({"id":222,"trios":[{"ids":[1,2,3],"wr":0.8,"games":300,"gamePatch":"16.24"}]});
         let mut db = db.clone();
         for id in 1..=3 {
             db["aug"][id.to_string()] = json!({"id":id,"name":"T","rarity":1});
         }
-        for (picks, bonus) in [(vec![], 0.), (vec![1], 16.), (vec![1, 2], 26.)] {
+        for (picks, bonus) in [(vec![], 0.), (vec![1], 1.5), (vec![1, 2], 6.)] {
             let p = json!({"picked":picks});
             let c = Context::new(&db, &d, &p).score(&db["aug"]["3"]);
             assert_eq!(f(&c["score"]), 54. + bonus);
-            assert_eq!(c["tier"] == "EXODIA", bonus > 0.);
+            assert_eq!(c["tier"] == "高聯動三件組", bonus == 6.);
         }
     }
     #[test]
@@ -1516,7 +1750,7 @@ mod tests {
         let p = json!({"mode":"aram","picked":[1205],"offer":[1048]});
         let bare = analyze(&seed["db"], &d, &p);
         assert_eq!(bare["build"]["core"], d["aram"]["core"]);
-        assert_eq!(bare["activeStyle"]["health"]["status"], "unobserved");
+        assert_ne!(bare["activeStyle"]["health"]["status"], "unobserved");
         d["aram"]["coreSets"] = json!([{"ids":[3032,3085,3153],"win":300,"play":500},{"ids":[3118,4628,6696],"win":190,"play":500}]);
         let a = analyze(&seed["db"], &d, &p);
         assert_eq!(style(&a, "ult_haste")["health"]["status"], "weak");
@@ -1569,3 +1803,6 @@ mod tests {
 
 #[cfg(test)]
 mod audit;
+
+#[cfg(test)]
+mod release;

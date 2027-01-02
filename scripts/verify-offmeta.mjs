@@ -21,7 +21,7 @@ async function live(url) {
       if (!r.ok) throw Error("HTTP " + r.status);
       return await r.text();
     } catch (e) {
-      if (i === 2) throw e;
+      if (i === 4) throw e;
       await wait((i + 1) * 1500);
     }
   }
@@ -195,10 +195,10 @@ async function verify() {
       failed++;
       console.error("DRIFT", w.tag, w.page, e.message);
     }
-    await wait(175);
+    await wait(350);
   }
 }
-await Promise.all(Array.from({ length: 3 }, verify));
+await Promise.all(Array.from({ length: 1 }, verify));
 console.log(
   "League Wiki · " +
     (total - failed) +

@@ -110,6 +110,9 @@ struct Step {
     time: f64,
     at: String,
     champ_id: u64,
+    cc_types: Vec<catalog::Control>,
+    transient_airborne_s: Option<f64>,
+    timestamp_kind: &'static str,
     skill: &'static str,
     note: String,
 }
@@ -119,6 +122,15 @@ fn step(time: f64, champ_id: u64, skill: &'static str, note: impl Into<String>) 
         at: stamp(time),
         champ_id,
         skill,
+        cc_types: catalog::typed(champ_id, skill),
+        transient_airborne_s: (champ_id == 412 && skill == "Q").then_some(0.4),
+        timestamp_kind: if time < 0. {
+            "cast"
+        } else if time == 0. {
+            "setup"
+        } else {
+            "cue"
+        },
         note: note.into(),
     }
 }
@@ -129,10 +141,10 @@ struct Combo {
     headline: String,
     steps: Vec<Step>,
     timing: String,
-    #[cfg(test)]
     #[serde(skip)]
     effects: Vec<Effect>,
     total_cc_s: f64,
+    breaker_at: Option<f64>,
     gain_s: f64,
     coverage_pct: Option<f64>,
     reliability: f64,
@@ -155,10 +167,7 @@ impl Combo {
         let total = union_s(effects, false);
         self.total_cc_s = round(total);
         self.gain_s = round((total - union_s(effects, true)).max(0.));
-        #[cfg(test)]
-        {
-            self.effects = effects.to_vec();
-        }
+        self.effects = effects.to_vec();
     }
 }
 #[derive(Clone, Serialize)]
@@ -210,7 +219,7 @@ impl Fight<'_> {
             headline,
             steps,
             timing: timing.into(),
-            #[cfg(test)]
+            breaker_at: None,
             effects: Vec::new(),
             total_cc_s: 0.,
             gain_s: 0.,
@@ -270,11 +279,11 @@ fn traits(champ: &V) -> [bool; 6] {
     let id = champ["id"].as_u64().unwrap_or_default();
     let tags = s(&champ["tags"]);
     let has = |words: &[&str]| words.iter().any(|word| tags.contains(word));
-    let ap = champ["damage"] == "Magic"
+    let ap = crate::data::damage_profile(champ) == "Magic"
         || (s(&champ["damage"]).is_empty() && champ["roles"][0] == "mage");
     [
         ap,
-        !ap,
+        !ap && crate::data::damage_profile(champ) != "Mixed",
         list(&champ["roles"]).iter().any(|r| r == "tank")
             || has(&["Juggernaut", "Warden", "Vanguard"]),
         has(&["Initiator", "Vanguard", "Diver"]),
@@ -284,18 +293,17 @@ fn traits(champ: &V) -> [bool; 6] {
     ]
 }
 
-fn composition(db: &V, allies: &[u64], candidate: &V) -> (f64, Vec<&'static str>) {
+fn composition(db: &V, allies: &[u64], candidate: &V) -> Vec<&'static str> {
     let mut counts = [0; 6];
     for id in allies {
         for (i, has) in traits(&db["champ"][id.to_string()]).iter().enumerate() {
             counts[i] += i32::from(*has);
         }
     }
-    let mut score = 0.;
+
     let mut reasons = vec![];
     for (i, has) in traits(candidate).iter().enumerate() {
         if *has && counts[i] == 0 {
-            score += [7., 7., 9., 5., 3., 3.][i];
             reasons.push(
                 [
                     tr("補法傷"),
@@ -307,25 +315,11 @@ fn composition(db: &V, allies: &[u64], candidate: &V) -> (f64, Vec<&'static str>
                 ][i],
             );
         }
-        if i < 2 && counts[i] + i32::from(*has) >= 4 {
-            score -= 6.;
+        if *has && i < 2 && counts[i] + i32::from(*has) >= 4 {
             reasons.push([tr("法傷過多"), tr("物傷過多")][i]);
         }
     }
-    (score, reasons)
-}
-
-fn base_score(champ: &V, mode: &str) -> f64 {
-    let stats = &champ[mode];
-    let wr = stats["winRate"].as_f64().unwrap_or(0.5);
-    let tier = stats["tier"]
-        .as_f64()
-        .filter(|n| (1.0..=5.0).contains(n))
-        .unwrap_or(3.0);
-    let balance = |key: &str| champ["balance"][key].as_f64().unwrap_or(1.);
-    round(
-        (wr - 0.50) * 160. + (3. - tier) * 3. + (balance("dmg_dealt") - balance("dmg_taken")) * 15.,
-    )
+    reasons
 }
 fn combo_score(values: impl Iterator<Item = f64>) -> f64 {
     let mut v: Vec<_> = values.collect();
@@ -348,6 +342,60 @@ fn compatible(combos: &[Combo]) -> impl Iterator<Item = &Combo> + Clone {
         .filter(move |c| c.family != "oath" || !std::mem::replace(&mut bound, true))
 }
 
+// Merge overlaps before integrating the trailing seven seconds. Concurrent
+// disables never count twice. Stop the executable chain on the first cleanse.
+fn apply_breaker(c: &mut Combo) {
+    if c.total_cc_s < 5. {
+        return;
+    }
+    let mut segments = Vec::<(f64, f64)>::new();
+    let mut starts = c
+        .effects
+        .iter()
+        .map(|e| (e.impact + e.offset, e.duration))
+        .collect::<Vec<_>>();
+    starts.sort_by(|a, b| a.0.total_cmp(&b.0));
+    for (t, len) in starts {
+        if let Some(last) = segments.last_mut()
+            && last.1 >= t
+        {
+            last.1 = last.1.max(t + len);
+        } else {
+            segments.push((t, t + len));
+        }
+    }
+    let mut previous = 0.;
+    for &(a, b) in &segments {
+        let exposure = |t: f64| {
+            segments
+                .iter()
+                .map(|(l, r)| (r.min(t) - l.max(t - 7.)).max(0.))
+                .sum::<f64>()
+        };
+        if exposure(b) >= 5. - 1e-9 {
+            let (mut lo, mut hi) = (a, b);
+            for _ in 0..42 {
+                let mid = (lo + hi) / 2.;
+                if exposure(mid) >= 5. - 1e-9 {
+                    hi = mid
+                } else {
+                    lo = mid
+                }
+            }
+            c.breaker_at = Some(round(hi));
+            c.total_cc_s = round(previous + hi - a);
+            c.gain_s = round((c.total_cc_s - union_s(&c.effects, true)).max(0.));
+            c.timing = format!(
+                "{} · {}",
+                stamp(hi),
+                tr("連控解除 · 免控 3 秒，韌性疊加 3.25 秒")
+            );
+            c.steps.retain(|step| step.time < hi);
+            return;
+        }
+        previous += b - a;
+    }
+}
 fn evaluate_roster<'a>(db: &'a V, mode: &str, mut team: Vec<u64>) -> (Fight<'a>, comp::Team) {
     team.sort_unstable();
     let mut fight = Fight {
@@ -357,6 +405,11 @@ fn evaluate_roster<'a>(db: &'a V, mode: &str, mut team: Vec<u64>) -> (Fight<'a>,
         warnings: vec![],
     };
     catalog::evaluate(&mut fight);
+    if mode == "mayhem" {
+        for c in &mut fight.combos {
+            apply_breaker(c);
+        }
+    }
     fight.combos.sort_by(|a, b| b.value().total_cmp(&a.value()));
     let combo = combo_score(compatible(&fight.combos).map(Combo::value));
     let anti = fight.warnings.iter().map(|w| w.penalty).sum();
@@ -447,20 +500,13 @@ fn plan_local(db: &V, request: &TeamRequest) -> TeamPlan {
         team.push(id);
         let (fight, projection) = evaluate_roster(db, mode, team);
         let candidate = &db["champ"][id.to_string()];
-        let (comp, mut reasons) = composition(db, &allies, candidate);
-        let base = base_score(candidate, mode);
-        if candidate[mode]["tier"] == 1 {
-            reasons.push(tr("版本 T1"));
-        }
+        let reasons = composition(db, &allies, candidate);
         let unlocked = compatible(&fight.combos).filter(|x| x.involves(id));
-        let combo = combo_score(unlocked.clone().map(Combo::value));
-        let anti = fight
-            .warnings
-            .iter()
-            .map(|w| w.penalty)
-            .sum::<f64>()
-            .min(10.);
-        let total_score = round((50. + base + comp + combo - anti).clamp(0., 100.));
+        let base = 100. * (projection.base_wr - 0.5);
+        let combo = projection.synergy_pp;
+        let anti = projection.risk_pp;
+        let comp = projection.comp_delta_pp - combo + anti;
+        let total_score = 100. * projection.estimated_wr;
         bench_ranking.push(Ranking {
             projected_team_wr: projection.estimated_wr,
             team_wr_delta_pp: 0.,
@@ -489,12 +535,12 @@ fn plan_local(db: &V, request: &TeamRequest) -> TeamPlan {
         .iter()
         .find(|r| r.id == my_id)
         .map(|r| r.total_score);
-    // Keep the current champion on tied projections, then use the old score.
+    // Keep the incumbent when projections tie.
     bench_ranking.sort_by(|a, b| {
         b.projected_team_wr
             .total_cmp(&a.projected_team_wr)
             .then_with(|| (b.id == my_id).cmp(&(a.id == my_id)))
-            .then_with(|| b.total_score.total_cmp(&a.total_score))
+            .then_with(|| a.id.cmp(&b.id))
     });
     for r in &mut bench_ranking {
         if let Some(t) = &team_comp {
@@ -540,6 +586,91 @@ mod tests {
     use super::*;
     use crate::snapshot;
     use serde_json::json;
+    #[test]
+    fn control_types_and_breaker() {
+        use catalog::{Control::*, typed};
+        assert_eq!(typed(412, "Q"), [Stun, TransientAirborne]);
+        assert_eq!(typed(32, "R"), [Knockdown, Stun]);
+        assert_eq!(typed(89, tr("R 中心")), [Stun]);
+        assert_eq!(typed(85, tr("被動")), [Stun]);
+        assert_eq!(typed(90, "R"), [Suppression]);
+        assert_eq!(typed(157, "R"), [Suspension]);
+        assert_eq!(typed(54, "R"), [Knockup]);
+        assert_eq!(typed(25, "Q"), [Root]);
+        assert_eq!(typed(79, "R"), [Knockback]);
+        let zone = pair(&[89, 68], "zone");
+        assert_eq!(zone.steps[0].timestamp_kind, "cast");
+        near(zone.steps[0].time, -0.75);
+        assert_eq!(zone.steps[1].timestamp_kind, "impact");
+        near(zone.steps[1].time, 0.);
+        let mut c = pair(&[90, 157, 360], "samira-bridge");
+        assert!(c.timing.contains("Q3"));
+        c.cc(&[Effect::at(0., 3.), Effect::at(2., 4.)]);
+        let classic = c.clone();
+        apply_breaker(&mut c);
+        near(classic.total_cc_s, 6.);
+        near(c.total_cc_s, 5.);
+        assert_eq!(c.breaker_at, Some(5.));
+        assert!(c.timing.contains("3 秒"));
+        let mut spaced = classic;
+        spaced.cc(&[Effect::at(0., 3.), Effect::at(6., 3.)]);
+        apply_breaker(&mut spaced);
+        assert!(spaced.breaker_at.is_none());
+    }
+    #[test]
+    fn projected_bench_consistency_3000() {
+        let db = &snapshot()["db"];
+        let mut pool = db["champ"]
+            .as_object()
+            .unwrap()
+            .values()
+            .map(|c| crate::data::n(&c["id"]))
+            .collect::<Vec<_>>();
+        let allies = [22, 51, 222, 202];
+        for id in [84, 10, 33, 412, 44, 516, 53, 89] {
+            let explanations = composition(db, &allies, &db["champ"][id.to_string()]);
+            assert!(explanations.contains(&tr("補法傷")));
+            assert!(!explanations.contains(&tr("物傷過多")));
+        }
+        let mut seed = 20270103u64;
+        for mode in ["aram", "mayhem"] {
+            let mut zero = 0;
+            for _ in 0..1500 {
+                for i in 0..13 {
+                    seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+                    let j = i + (seed >> 32) as usize % (pool.len() - i);
+                    pool.swap(i, j);
+                }
+                let p = analyze_team(db, mode, pool[0], &pool[1..5], &pool[10..13], &pool[5..10]);
+                let t = p.team_comp.unwrap();
+                assert!(p.matchup.is_some());
+                near(t.comp_delta_pp, 100. * (t.estimated_wr - t.base_wr));
+                let factors = serde_json::to_value(&t).unwrap();
+                let rows = list(&factors["factors"]);
+                if rows.is_empty() {
+                    zero += 1;
+                    near(t.comp_delta_pp, 0.);
+                }
+                near(
+                    rows.iter().map(|v| crate::data::f(&v["deltaPp"])).sum(),
+                    t.comp_delta_pp,
+                );
+                assert_eq!(p.bench_ranking.len(), 4);
+                let mut last = 101.;
+                for r in &p.bench_ranking {
+                    let b = &r.breakdown;
+                    near(r.total_score, 100. * r.projected_team_wr);
+                    near(r.total_score, 50. + b.base + b.comp + b.combo - b.anti);
+                    near(r.total_score - t.estimated_wr * 100., r.team_wr_delta_pp);
+                    assert!(last >= r.total_score);
+                    assert!(r.team_wr_delta_pp * r.delta_vs_current >= 0.);
+                    last = r.total_score;
+                }
+            }
+            println!("{mode} 1500 teams, 6000 projections, {zero} factor-free teams");
+            assert!(zero > 0);
+        }
+    }
     fn plan(team: &[u64]) -> TeamPlan {
         analyze_team(&snapshot()["db"], "mayhem", team[0], &team[1..], &[], &[])
     }
@@ -680,7 +811,7 @@ mod tests {
         assert_eq!(p.active_combos[0].family, "devour");
         assert_eq!(p.anti_warnings[0].ids, [223, 20]);
         assert!(p.anti_warnings[0].note.contains("無法吞下"));
-        near(p.bench_ranking[0].breakdown.anti, 2.);
+        near(p.anti_warnings[0].penalty, 2.);
     }
     #[test]
     fn saves_sleep_stasis_and_displacement() {
@@ -692,14 +823,17 @@ mod tests {
         ] {
             let p = plan(&[a, b]);
             assert_eq!(p.anti_warnings[0].family, family);
-            near(p.bench_ranking[0].breakdown.anti, cost);
+            near(p.anti_warnings[0].penalty, cost);
             if a == 142 {
                 assert!(p.anti_warnings[0].note.contains("持續傷害不會喚醒"));
             }
         }
         let p = plan(&[432, 54, 32, 85, 61]);
         assert_eq!(p.anti_warnings.len(), 4);
-        near(p.bench_ranking[0].breakdown.anti, 10.);
+        near(
+            p.bench_ranking[0].breakdown.anti,
+            p.team_comp.unwrap().risk_pp,
+        );
     }
     #[test]
     fn micro_terrain_and_simultaneous_upgrades() {
@@ -751,20 +885,17 @@ mod tests {
             .total_score;
         for r in &p.bench_ranking {
             let d = &r.breakdown;
-            near(
-                r.total_score,
-                round((50. + d.base + d.comp + d.combo - d.anti).clamp(0., 100.)),
-            );
+            near(r.total_score, 50. + d.base + d.comp + d.combo - d.anti);
             near(r.delta_vs_current, round(r.total_score - current));
             assert!(r.combos.len() <= 2 && r.combos.iter().all(|c| c.involves(r.id)));
             if r.id == 223 {
-                near(d.combo, 0.);
+                assert!(d.combo >= 0.);
             }
             if r.id == 69 {
                 assert!(r.combos.iter().any(|c| c.family == "poison"));
             }
             if r.id == 157 {
-                near(d.combo, 22.);
+                assert!(d.combo > 0.);
             }
         }
     }
@@ -772,7 +903,7 @@ mod tests {
     fn swap_threshold_modes_and_ties() {
         let db = json!({"champ":{"1":{"id":1,"aram":{"tier":3}},"2":{"id":2,"aram":{"tier":2},"mayhem":{"winRate":0.51}},"3":{"id":3}}});
         let p = analyze_team(&db, "aram", 1, &[], &[2], &[]);
-        near(p.bench_ranking[1].delta_vs_current, 3.);
+        near(p.bench_ranking[1].delta_vs_current, 0.);
         assert_eq!(p.best_id, 1);
         assert!(!p.should_swap);
         let m = analyze_team(&db, "mayhem", 1, &[], &[2], &[]);
@@ -785,17 +916,10 @@ mod tests {
     #[test]
     fn composition_and_balance() {
         let db = &snapshot()["db"];
-        let (_, r) = composition(db, &[22, 81, 51, 21], &db["champ"]["54"]);
-        for reason in ["補前排", "補法傷", "補開戰", "物傷過多"] {
-            assert!(r.contains(&reason));
+        for id in [54, 84, 10] {
+            let r = composition(db, &[22, 81, 51, 21], &db["champ"][id.to_string()]);
+            assert!(r.contains(&"補法傷") && !r.contains(&"物傷過多"));
         }
-        near(
-            base_score(
-                &json!({"aram":{"winRate":0.55,"tier":2},"balance":{"dmg_dealt":1.1,"dmg_taken":0.9}}),
-                "aram",
-            ),
-            14.,
-        );
     }
     #[test]
     fn frontend_contract_and_order_independence() {

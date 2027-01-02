@@ -4,7 +4,7 @@ Upgrade RiftZero from `v2.5.1` to **`v2.6.0`** to resolve every P0 recommendatio
 
 > **Non-negotiable invariants**:
 > - Preserve ALL existing `v2.0`–`v2.5.1` features (Grok 4.7 fixes, v2.1 counterfactual routes, v2.2 122/122 Wiki combos, v2.3 81/81 Wiki off-meta builds & dual-queue LCU sync, v2.4/v2.5.1 720p–4K HUD with all 5 shop anchors including `bottom_left` & `bottom_hud`, v2.5 dynamic patch health & 3-policy + per-champion custom pins).
-> - **Authentic LoL Hextech UI** — ZERO emojis in `src/`, ZERO rounded-2xl AI-slop, ZERO raw Augment win-rate % displays (Riot policy compliance).
+> - **Authentic LoL Hextech UI** — ZERO emojis in `src/`, ZERO oversized corner radii, ZERO raw Augment win-rate % displays (Riot policy compliance).
 > - **Public repo hygiene** — ZERO local filesystem paths, personal tags, hostnames, or secrets anywhere in code, docs, or tests.
 
 ---

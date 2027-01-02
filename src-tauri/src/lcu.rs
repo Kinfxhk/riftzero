@@ -892,7 +892,11 @@ mod tests {
             let ids = block(&a);
             assert!(ids.contains(&2140));
             assert_eq!(ids.contains(&6032), mode == "mayhem");
-            assert_eq!(ids[0], n(&end["replacementId"]));
+            if end["action"] == "keep" {
+                assert_eq!(ids[0], 2140);
+            } else {
+                assert_eq!(ids[0], n(&end["replacementId"]));
+            }
             for banned in [3026, n(&a["build"]["path"][0])] {
                 a["build"]["endgame"]["replacementId"] = json!(banned);
                 assert!(!block(&a).contains(&banned));

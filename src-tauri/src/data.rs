@@ -96,17 +96,75 @@ fn mechanics(bin: &V) -> V {
         .collect();
     for a in obj.values().filter(|a| a["AugmentNameId"].is_string()) {
         let mut dv = json!({});
+        let mut curves = json!({});
+        let mut params = json!({});
+        if let Some(root) = obj.get(s(&a["RootSpell"])) {
+            let spell = &root["mSpell"];
+            for key in [
+                "cooldownTime",
+                "castRange",
+                "mEffectAmount",
+                "mSpellCalculations",
+            ] {
+                if !spell[key].is_null() {
+                    params[key] = spell[key].clone();
+                }
+            }
+        }
         if let Some(rows) = spells.get(&s(&a["RootSpell"]).to_lowercase()) {
             for d in list(rows) {
                 let name = d["name"].as_str().unwrap_or(s(&d["mName"]));
                 let v = d["values"][0].as_f64().or(d["mValues"][0].as_f64());
                 if !name.is_empty() && v.is_some() {
+                    let series = d.get("values").unwrap_or(&d["mValues"]);
+                    if list(series).iter().any(|n| n.as_f64() != v) {
+                        curves[name] = series.clone();
+                    }
                     dv[name] = json!(v)
                 }
             }
         }
-        map[s(&a["AugmentNameId"])] =
-            json!({"tags":n(&a["mAugmentTags"]),"build":n(&a["mBuildTags"]),"dv":dv});
+        // Resolve only closed-form expressions without client-only counters.
+        let mut resolved = json!({});
+        if let Some(calcs) = params["mSpellCalculations"].as_object() {
+            for (name, calc) in calcs {
+                let [term] = list(&calc["mFormulaParts"]) else {
+                    continue;
+                };
+                let mut pair = if let Some(value) = term["mNumber"].as_f64() {
+                    [
+                        value,
+                        value * calc["mRangedMultiplier"]["mNumber"].as_f64().unwrap_or(1.),
+                    ]
+                } else if let (Some(low), Some(high)) =
+                    (term["mStartValue"].as_f64(), term["mEndValue"].as_f64())
+                {
+                    [low, high]
+                } else if term["__type"] == "NamedDataValueCalculationPart"
+                    && let Some(key) = term["mDataValue"].as_str()
+                    && let Some(value) = dv[key].as_f64()
+                {
+                    let series = list(&curves[key]);
+                    [
+                        series.iter().map(f).fold(value, f64::min),
+                        series.iter().map(f).fold(value, f64::max),
+                    ]
+                } else {
+                    continue;
+                };
+                if !calc["mMultiplier"].is_null() {
+                    let Some(scale) = calc["mMultiplier"]["mNumber"].as_f64() else {
+                        continue;
+                    };
+                    pair = pair.map(|v| v * scale);
+                }
+                if calc["mDisplayAsPercent"] == true {
+                    pair = pair.map(|v| v * 100.);
+                }
+                resolved[name] = json!({"values":pair,"percent":calc["mDisplayAsPercent"]==true});
+            }
+        }
+        map[s(&a["AugmentNameId"])] = json!({"tags":n(&a["mAugmentTags"]),"build":n(&a["mBuildTags"]),"dv":dv,"curves":curves,"resolved":resolved,"parameters":params,"levelData":a["AugmentLevelData"],"enabled":a["Enabled"]!=false});
     }
     map
 }
@@ -241,6 +299,43 @@ pub fn champion_id_for_name(name: &str) -> Option<u64> {
     .get(name)
     .copied()
 }
+pub fn damage_profile(c: &V) -> &str {
+    if let Some(p) = c["damageProfile"].as_str() {
+        return p;
+    }
+    let tags = s(&c["tags"]);
+    if n(&c["id"]) == 145 || tags.contains("Mixed") {
+        "Mixed"
+    } else if tags.contains("Magic") {
+        "Magic"
+    } else if tags.contains("Physical") {
+        "Physical"
+    } else {
+        s(&c["damage"])
+    }
+}
+pub fn mayhem_rules() -> &'static V {
+    static RULES: std::sync::OnceLock<V> = std::sync::OnceLock::new();
+    RULES.get_or_init(|| {
+        serde_json::from_str(include_str!("../../data/mayhem.json")).expect("Mayhem catalog")
+    })
+}
+fn enrich(db: &mut V) {
+    if let Some(rows) = db["champ"].as_object_mut() {
+        for (id, c) in rows {
+            c["adaptiveType"] = c["damage"].clone();
+            c["damageProfile"] = json!(damage_profile(c));
+            c["damage"] = c["damageProfile"].clone();
+            let rule = &mayhem_rules()["changes"][id];
+            let mut balance = c["balance"].as_object().cloned().unwrap_or_default();
+            if let Some(fields) = rule["modifiers"].as_object() {
+                balance.extend(fields.clone());
+            }
+            c["mayhemBalance"] = json!(balance);
+            c["mayhemNotes"] = rule["abilities"].clone();
+        }
+    }
+}
 pub fn localize(db: &mut V, locale: Locale) {
     let tables = riot_tables();
     let local = &tables[locale.tag()];
@@ -351,6 +446,19 @@ pub async fn load(c: &Cache, locale: Locale) -> (V, V) {
     for (lang, source) in Locale::ALL.into_iter().zip(&sources) {
         aliases(&mut result, source, lang, locale, &kiwi, &strings);
     }
+    // Keep disabled descriptions in the reference archive only. Never send them to ordinary pickers.
+    let mut disabled = json!({});
+    if let Some(rows) = result["aug"].as_object_mut() {
+        rows.retain(|id, a| {
+            if a["mech"]["enabled"] == false || matches!(id.as_str(), "2109" | "1343") {
+                disabled[id] = a.clone();
+                false
+            } else {
+                true
+            }
+        });
+    }
+    result["disabledAugments"] = disabled;
     result["fallback"] = json!(missing_sources);
     result["locale"] = json!(locale.tag());
     result["gamePatch"] = man["gamePatch"].clone();
@@ -401,7 +509,11 @@ fn aliases(db: &mut V, source: &V, lang: Locale, active: Locale, kiwi: &V, strin
                     .filter(|d| !d.is_empty())
                     .or_else(|| strings[keys.get(s(&a["key"]))?].as_str())
                 {
-                    a["text"] = json!(desc);
+                    let mut text = desc.to_owned();
+                    if let Some(keyword) = strings["item_keyword_onhit"].as_str() {
+                        text = text.replace("{{ Item_Keyword_OnHit }}", keyword);
+                    }
+                    a["text"] = json!(text);
                 }
             }
         }
@@ -511,6 +623,7 @@ fn catalog(
             out["champ"][&id]["aram"] = json!({"tier":avg["tier_data"]["tier"].as_u64().or(avg["tier"].as_u64()),"winRate":avg["win_rate"],"pickRate":avg["pick_rate"],"games":avg["play"]})
         }
     }
+    enrich(&mut out);
     let mech = mechanics(kiwi);
     for x in list(cherry) {
         let key = s(&x["augmentNameId"]);
@@ -530,6 +643,9 @@ fn catalog(
         out["aug"][&id] = json!({"id":x["id"],"name":x["nameTRA"],"key":key,"rarity":rarity,"icon":icon,"mech":mech[key]});
     }
     for x in list(&b["data"]) {
+        if matches!(n(&x["id"]), 3170..=3173) {
+            continue;
+        }
         if !valid_augment(x) {
             if let Some(rows) = out["aug"].as_object_mut() {
                 rows.remove(&n(&x["id"]).to_string());
@@ -539,6 +655,20 @@ fn catalog(
         let id = n(&x["id"]).to_string();
         let key = s(&x["key"]);
         out["aug"][&id] = json!({"id":x["id"],"name":x["name"],"key":key,"rarity":x["rarity"],"icon":x["iconUrl"],"fallback":out["aug"][&id]["icon"],"text":x["tooltip"].as_str().unwrap_or(s(&x["description"])),"tier":x["stats"]["tier"],"pickRate":x["stats"]["pickRate"],"mech":mech[key]});
+    }
+    if let Some(rows) = out["aug"].as_object_mut() {
+        rows.retain(|id, _| id != "3176");
+        for (id, a) in rows {
+            a["availability"] = json!(
+                if matches!(id.as_str(), "3170" | "3171" | "3172" | "3173") {
+                    "upgrade"
+                } else if a["tier"].is_null() {
+                    "unobserved"
+                } else {
+                    "observed"
+                }
+            );
+        }
     }
     if let Some(rows) = items["data"].as_object() {
         for (key, x) in rows {
@@ -571,7 +701,10 @@ fn catalog(
     out
 }
 pub fn valid_augment(a: &V) -> bool {
-    a["enabled"] != false && valid_name(s(&a["key"]), s(&a["name"]))
+    !matches!(n(&a["id"]), 1343 | 2109 | 3170..=3173 | 3176)
+        && a["mech"]["enabled"] != false
+        && a["enabled"] != false
+        && valid_name(s(&a["key"]), s(&a["name"]))
 }
 fn valid_name(key: &str, name: &str) -> bool {
     !name.trim().is_empty() && !key.to_ascii_lowercase().ends_with("_generic")
@@ -736,6 +869,15 @@ fn spell_score(x: &V) -> f64 {
     (rate(x).unwrap_or(0.5) * count + 125.) / (count + 250.)
         + 0.025 * f(&x["pick_rate"]).max(f(&x["pickRate"]))
 }
+pub fn role_keys(raw: &str) -> Vec<String> {
+    raw.split('|')
+        .map(|part| match part.trim().to_ascii_lowercase().as_str() {
+            "controller" => "support".into(),
+            "slayer" => "assassin".into(),
+            k => k.into(),
+        })
+        .collect()
+}
 pub fn detail(gg: &V, op: &V, champ: &V) -> V {
     let mut items: Vec<_> = list(&gg["items"])
         .iter()
@@ -751,9 +893,18 @@ pub fn detail(gg: &V, op: &V, champ: &V) -> V {
     let mut stats = json!({});
     for a in list(&gg["augments"]) {
         let st = &a["stats"];
-        stats[n(&a["id"]).to_string()] = json!({"winRate":rate(st),"games":st["games"],"rank":st["rank"],"total":st["total"],"tier":st["tier"],"pickRate":st["pickRate"]})
+        stats[n(&a["id"]).to_string()] = st.clone()
     }
-    let trios=list(&gg["augmentTrios"]).iter().filter(|r|ids(&r["augmentIds"]).len()==3).map(|r|json!({"ids":r["augmentIds"],"games":r["stats"]["games"],"wr":r["stats"]["winRate"]})).collect::<Vec<_>>();
+    let trios = list(&gg["augmentTrios"])
+        .iter()
+        .filter(|r| ids(&r["augmentIds"]).len() == 3)
+        .map(|r| {
+            let mut t = r["stats"].clone();
+            t["ids"] = r["augmentIds"].clone();
+            t["wr"] = r["stats"]["winRate"].clone();
+            t
+        })
+        .collect::<Vec<_>>();
     let mut aram = build(gg, op, false, champ);
     aram["coreSets"]=V::Array(list(&op["data"]["core_items"]).iter().map(|x|{
         let mut row=json!({"ids":buy_ids(&x["ids"]),"play":x["play"],"win":x["win"],"pick_rate":x["pick_rate"]});
@@ -761,6 +912,15 @@ pub fn detail(gg: &V, op: &V, champ: &V) -> V {
         row
     }).collect());
     aram["roles"] = op["data"]["summary"]["roles"].clone();
+    aram["lastItems"]=V::Array(list(&op["data"]["last_items"]).iter().filter_map(|r|{
+        let single=buy_ids(&r["ids"]);
+        (single.len()==1).then(||json!({"id":single[0],"play":r["play"],"win":r["win"],"pick_rate":r["pick_rate"]}))
+    }).collect());
+    if let Some(roles) = aram["roles"].as_array_mut() {
+        for row in roles {
+            row["normalized"] = json!(role_keys(s(&row["name"])));
+        }
+    }
     aram["opPatch"] = op["meta"]["version"].clone();
     json!({"id":champ["id"],"stats":stats,"items":items,"trios":trios,"aram":aram,"mayhem":build(gg,op,true,champ),"patch":gg["dataVersion"]})
 }
@@ -976,7 +1136,11 @@ mod tests {
         let op = json!({"meta":{"version":"16.24"},"data":{"summary":{"roles":[{"name":"MAGE","stats":{"play":1500,"win_rate":0.51}}]},"core_items":[{"ids":[1,2,3],"play":400,"win":200,"pick_rate":0.2},{"ids":[3,4,5],"play":300,"win":120,"pick_rate":0.1}]}});
         let d = detail(&V::Null, &op, &json!({"id":22}));
         assert_eq!(d["aram"]["coreSets"], op["data"]["core_items"]);
-        assert_eq!(d["aram"]["roles"], op["data"]["summary"]["roles"]);
+        assert_eq!(d["aram"]["roles"][0]["normalized"], json!(["mage"]));
+        assert_eq!(
+            d["aram"]["roles"][0]["stats"],
+            op["data"]["summary"]["roles"][0]["stats"]
+        );
         assert_eq!(d["aram"]["opPatch"], op["meta"]["version"]);
         let Ok(dir) = std::env::var("RZ_HEALTH_FIXTURES") else {
             return;

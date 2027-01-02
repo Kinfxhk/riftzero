@@ -5,7 +5,7 @@ Upgrade RiftZero from `v2.4.0` to **`v2.5.0`** so that all 81 curated off-meta b
 > **Non-negotiable invariants**:
 > - Preserve ALL existing `v2.0`–`v2.4` features and fixes (Grok 4.7 P0/P1/P2 fixes, v2.1 counterfactual routes, v2.2 122/122 Wiki skill combos, v2.3 81/81 Wiki off-meta builds & dual-queue LCU sync, v2.4 zero-obstruction 720p–4K HUD & smart micro-pill).
 > - **ZERO static nerfed/strong labels in `offmeta.json`** — every health classification is derived dynamically from live mode-isolated data + item legality.
-> - **Authentic LoL Hextech UI** — ZERO emojis anywhere in `src/` (use crisp geometric Hextech status dots & brass/emerald/cyan/amber/crimson pills), ZERO rounded-2xl AI-slop, ZERO raw Augment win-rate % displays (Riot policy compliance).
+> - **Authentic LoL Hextech UI** — ZERO emojis anywhere in `src/` (use crisp geometric Hextech status dots & brass/emerald/cyan/amber/crimson pills), ZERO oversized corner radii, ZERO raw Augment win-rate % displays (Riot policy compliance).
 > - **Public repo hygiene** — ZERO local paths, personal tags, hostnames, or secrets anywhere in code, docs, or tests.
 
 ---
