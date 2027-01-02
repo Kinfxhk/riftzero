@@ -429,3 +429,28 @@ describe("ARAM shop visibility", () => {
           expect(shopState(mode, { dead, time }, true)).toBe(mode);
   });
 });
+
+it("credits basic boots once and projects the next quest part without losing the sixth slot", () => {
+  const bootTiming = { itemId: 3006, afterLegendary: 1, reason: "test" };
+  const projection = {
+    path: [],
+    notes: [],
+    crit: 0,
+    capped: false,
+    bootTiming,
+    finalSlots: [3006, 226668, 6333, 3072, 3814, 6665],
+  };
+  const purchases = [3074, 3006, 6698, 3748, 6333, 3072, 3814, 6665];
+  const steps = plan(db, purchases, [1001, 3074], 800, projection);
+  expect(steps.map((x) => x.id)).toEqual([3006, 6698, 6333, 3072, 3814, 6665]);
+  expect(steps[0]).toMatchObject({
+    price: 800,
+    available: true,
+    bootReason: "test",
+  });
+  expect(steps[1].quest).toContain(db.item[226668].name);
+  expect(steps[5].blocked).toBeFalsy();
+  expect(plan(db, purchases, [], 0, projection).map((x) => x.id)).toEqual([
+    3074, 3006, 6333, 3072, 3814, 6665,
+  ]);
+});

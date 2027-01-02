@@ -14,7 +14,7 @@ enum SlotRole {
     Flexible,
 }
 use SlotRole::*;
-const ON_HIT_ONLY: &[u64] = &[3153, 3091, 3124, 3115];
+const ON_HIT: &[u64] = &[3153, 3091, 3124, 3115];
 fn damage_over_haste(c: &Context) -> bool {
     c.aug_haste >= 60.
         && !c.has_any(&[3060])
@@ -48,7 +48,7 @@ pub(super) fn item_crit(db: &V, id: u64) -> f64 {
             0.
         })
 }
-fn attack_speed(row: &V) -> bool {
+pub(super) fn attack_speed(row: &V) -> bool {
     f(&row["as"]) > 0. || list(&row["tags"]).iter().any(|x| x == "AttackSpeed")
 }
 
@@ -314,7 +314,7 @@ impl Queue {
                 .insert(0, tr("海克斯已提供高技能加速 · 裝備改堆直傷與穿透").into());
         }
         if picked(3058) {
-            self.schedule(1, 1, ON_HIT_ONLY);
+            self.schedule(1, 1, ON_HIT);
             self.notes
                 .push(tr("搔癢怪獸 · 每點額外物攻轉 1.75% 攻速，改堆命中效果").into());
         }
@@ -574,6 +574,102 @@ fn compatible(style: StyleId, op: &[u64], db: &V) -> bool {
                 >= 2
 }
 
+// The chosen route and scheduled purchases always take precedence. Revisit
+// them after each fallback, e.g. when an opener unlocks a delayed capstone.
+fn finishers(c: &Context, style: StyleId, queue: &V) -> Vec<u64> {
+    if c.has_any(&[3058]) {
+        return vec![
+            3153, 3091, 3124, 3115, 6672, 3302, 6665, 6333, 3072, 3139, 3814, 3065, 3143,
+        ];
+    }
+    let mut exact = Vec::new();
+    let mut shared = Vec::new();
+    for id in buy_ids(&queue["late"]).into_iter().chain(
+        list(&c.det["items"])
+            .iter()
+            .filter(|_| c.mayhem)
+            .map(|i| buy_id(n(&i["id"]))),
+    ) {
+        let Some(class) = champion_item_style(
+            id,
+            &c.db["item"][id.to_string()],
+            pure_marksman(c.champ),
+            n(&c.champ["id"]),
+            c.mayhem,
+        ) else {
+            continue;
+        };
+        if class == style {
+            exact.push(id);
+        } else if style.ap() && class.ap()
+            || matches!(style, Crit | Onhit) && matches!(class, Crit | Onhit)
+            || matches!(style, Bruiser | Lethality) && matches!(id, 6333 | 3814 | 3156 | 3161)
+        {
+            shared.push(id);
+        }
+    }
+    exact.extend(shared);
+    // Multipliers and sustain, then composition-specific defenses.
+    let multiplier: &[u64] = match style {
+        Crit => &[3036, 3072, 3153],
+        Onhit => &[3153, 3124, 3302, 3072],
+        ApBurst | ApBurn => &[3135, 3089, 4633],
+        Lethality | UltHaste => &[6694, 3814],
+        Bruiser => &[3071, 6610],
+        Tank => &[6665, 2502],
+        Enchanter => &[6617, 6621],
+    };
+    exact.extend(multiplier);
+    if let Some(ap) = c.enemy.ap_pct {
+        exact.push(match style {
+            Tank => {
+                if ap >= 50 {
+                    4401
+                } else {
+                    3143
+                }
+            }
+            Enchanter => {
+                if ap >= 50 {
+                    3222
+                } else {
+                    3190
+                }
+            }
+            ApBurn | ApBurst => {
+                if ap >= 50 {
+                    3102
+                } else {
+                    3157
+                }
+            }
+            _ => {
+                if ap >= 50 {
+                    3156
+                } else {
+                    6333
+                }
+            }
+        });
+    }
+    // Patch-pinned candidates still have to pass live shop, cap, timing,
+    // conversion, queue, recipe and exclusivity checks at purchase time.
+    let catalog: &[u64] = match style {
+        Crit => &[
+            6676, 3032, 3031, 3139, 6333, 3156, 3091, 3814, 6665, 6692, 3143,
+        ],
+        Onhit => &[6672, 3091, 3115, 3139, 6333, 3156, 3814, 6665, 6692, 3143],
+        Lethality | UltHaste => &[3142, 6692, 6696, 6676, 3161, 6333, 3156, 3072, 3139],
+        Bruiser => &[3078, 3161, 6333, 3156, 3053, 3072, 3814, 6665, 3065, 3143],
+        ApBurst => &[6655, 4645, 4646, 3157, 3102, 4629, 3100, 4628, 3152, 3165],
+        ApBurn => &[2503, 6653, 3116, 4629, 3157, 3102, 4645, 4628, 3165],
+        Tank => &[3068, 6664, 3143, 4401, 3065, 3075, 3742, 3190, 2504],
+        Enchanter => &[3107, 3504, 6616, 3222, 2065, 3190, 4005, 6620, 3109],
+    };
+    exact.extend(catalog);
+    exact
+}
+
 pub(super) fn build_plan(c: &Context) -> V {
     let b = &c.det[if c.mayhem { "mayhem" } else { "aram" }];
     let route = c
@@ -696,8 +792,8 @@ pub(super) fn build_plan(c: &Context) -> V {
     let completed = c.owned.iter().filter(|i| items::completed(**i)).count();
     // Pure on-hit conversion removes the AD value of upgrades and counters.
     // Suppress their callouts along with the incompatible purchases.
-    let on_hit_only = c.has_any(&[3058]);
-    if !on_hit_only {
+    let tickle = c.has_any(&[3058]);
+    if !tickle {
         q.upgrades(c, style, &base, completed);
         q.counters(c, style, &mut boots);
     }
@@ -722,7 +818,6 @@ pub(super) fn build_plan(c: &Context) -> V {
             && health::legal(c.db, id, c.mayhem)
             && !(no_ult && matches!(id, 3118 | 6696 | 3073))
             && !(no_hp && matches!(id, 3084 | 3083))
-            && (!on_hit_only || !items::completed(id) || ON_HIT_ONLY.contains(&id))
             && (mana
                 || mana_ap && matches!(id, 3003 | 6657 | 6655 | 2503 | 3118)
                 || !matches!(
@@ -733,13 +828,19 @@ pub(super) fn build_plan(c: &Context) -> V {
     };
     let mut candidates = Vec::new();
     for id in base.iter().copied().chain(q.targets.iter().map(|t| t.2)) {
-        if !candidates.contains(&id) && items::completed(id) && legal(id) {
+        if !candidates.contains(&id)
+            && items::completed(id)
+            && legal(id)
+            && (!tickle || ON_HIT.contains(&id))
+        {
             candidates.push(id);
         }
     }
+    boots.extend(style.boots());
+    boots.extend([3158, 3009, 3111, 3047]);
     if c.as_capped {
         q.notes.push(crate::i18n::render(
-            if on_hit_only {
+            if tickle {
                 "攻速接近 {0} 上限 · 僅取裝備命中效果"
             } else {
                 "攻速接近 {0} 上限"
@@ -748,11 +849,14 @@ pub(super) fn build_plan(c: &Context) -> V {
         ));
         boots.retain(|i| !attack_speed(&c.db["item"][i.to_string()]));
     }
-    if n(&c.champ["id"]) == 69 {
-        boots.clear()
-    }
-    boots
-        .retain(|i| items::boot(*i) && legal(*i) && simulate(&c.owned, *i).is_some_and(|p| p.fits));
+    let equipped = c.owned.iter().copied().find(|i| items::tier_two(*i));
+    let desired = boots
+        .iter()
+        .copied()
+        .find(|i| items::tier_two(*i) && legal(*i));
+    boots.retain(|i| {
+        items::tier_two(*i) && legal(*i) && simulate(&c.owned, *i).is_some_and(|p| p.fits)
+    });
     boots.truncate(1);
     let mut budget = (c.limit - c.used).max(0.);
     if c.used > 0. || c.limit < 1. {
@@ -799,10 +903,17 @@ pub(super) fn build_plan(c: &Context) -> V {
         (item_crit(c.db, id) - tx.consumed.iter().map(|i| item_crit(c.db, *i)).sum::<f64>())
             * c.mult
     };
+    let fallback = std::cell::OnceCell::new();
     let mut slot = completed + 1;
     let mut used = c.used;
     let mut crit_ready = c.owned.iter().any(|i| item_crit(c.db, *i) > 0.);
-    while path.len() < 11 {
+    // A component-filled live inventory may need to combine first. Still
+    // leave a final slot for the boot even when it cannot be bought yet.
+    let boot = equipped
+        .or_else(|| boots.first().copied())
+        .or_else(|| desired.filter(|_| completed < 6));
+    let legendary_slots = 6 - usize::from(boot.is_some());
+    while taken.iter().filter(|i| items::completed(**i)).count() < legendary_slots {
         let possible = |id: u64, relax: bool| {
             let Some(tx) = simulate(&taken, id) else {
                 return false;
@@ -833,7 +944,7 @@ pub(super) fn build_plan(c: &Context) -> V {
             if taken.contains(&id)
                 // Tickle Monster is buying these four items for their on-hit
                 // effects. The AS cap would otherwise remove its entire path.
-                || c.as_capped && !on_hit_only && attack_speed(row)
+                || c.as_capped && !(tickle && ON_HIT.contains(&id)) && attack_speed(row)
                 || cost > budget + 0.001
                 || !stack_mana
                     && chapter(id)
@@ -907,6 +1018,13 @@ pub(super) fn build_plan(c: &Context) -> V {
                 base.iter()
                     .copied()
                     .find(|i| candidates.contains(i) && possible(*i, true))
+            })
+            .or_else(|| {
+                fallback
+                    .get_or_init(|| finishers(c, style, b))
+                    .iter()
+                    .copied()
+                    .find(|id| items::completed(*id) && legal(*id) && possible(*id, false))
             });
         let Some(id) = next else { break };
         let tx = simulate(&taken, id).expect("admitted purchase");
@@ -922,6 +1040,84 @@ pub(super) fn build_plan(c: &Context) -> V {
     {
         q.notes.push(tr("海克斯雙倍暴擊 · 殞落之祭高頻洗盾").into());
     }
+    // Keep immediate purchases capacity-safe. Temporary components or
+    // starters can block today's buys but must not erase the final target.
+    let mut purchases = c
+        .owned
+        .iter()
+        .copied()
+        .filter(|i| items::completed(*i))
+        .collect::<Vec<_>>();
+    purchases.extend(path.iter().copied().filter(|id| !c.owned.contains(id)));
+    let timing = boot.map(|id| {
+        let early = match id {
+            3158 => matches!(c.active.id, Enchanter | UltHaste),
+            3111 => c.enemy.hard_cc >= 2 || c.enemy.ap_pct >= Some(70),
+            3047 => c.enemy.attackers >= 3 || c.enemy.ap_pct.is_some_and(|v| v <= 30),
+            _ => false,
+        };
+        let after = usize::from(!early && !purchases.is_empty());
+        purchases.insert(after, id);
+        let reason = if after == 0 {
+            tr("優先取得機動性與功能")
+        } else {
+            tr("首件核心裝後升級鞋子")
+        };
+        json!({"itemId":id,"afterLegendary":after,"reason":reason})
+    });
+    let mut final_slots = c
+        .owned
+        .iter()
+        .copied()
+        .filter(|i| items::completed(*i) || items::tier_two(*i))
+        .collect::<Vec<_>>();
+    for &id in &purchases {
+        if !c.owned.contains(&id)
+            && let Some(tx) = simulate(&final_slots, id)
+            && tx.fits
+        {
+            final_slots = tx.inventory;
+        }
+    }
+    // A projection beyond blocked slots is informational only and never
+    // appended to the LCU's immediately executable path.
+    if final_slots.len() < 6
+        && taken
+            .iter()
+            .any(|i| !items::completed(*i) && !items::tier_two(*i))
+    {
+        for &id in fallback.get_or_init(|| finishers(c, style, b)) {
+            if final_slots.len() == 6 {
+                break;
+            }
+            let cost = item_crit(c.db, id) * c.mult;
+            if items::completed(id)
+                && legal(id)
+                && !purchases.contains(&id)
+                && cost <= budget + 0.001
+                && !(c.as_capped && attack_speed(&c.db["item"][id.to_string()]))
+                && !(chapter(id) && final_slots.iter().any(|i| chapter(*i)))
+                && let Some(tx) = simulate(&final_slots, id)
+                && tx.fits
+            {
+                purchases.push(id);
+                final_slots = tx.inventory;
+                budget -= cost;
+            }
+        }
+    }
+    // Purchase IDs stay canonical for the LCU. Preserve already evolved
+    // equipment in the inventory shown to the player.
+    for slot in &mut final_slots {
+        if let Some(&actual) = c
+            .equipped
+            .iter()
+            .find(|id| items::completed(**id) && buy_id(**id) == *slot)
+        {
+            *slot = actual;
+        }
+    }
+    let endgame = endgame::evaluate(c, style, &final_slots, boot, budget, legal);
     let (core, late) = path.split_at(path.len().min(3));
     let mut counter = match style {
         Tank => vec![3075, 3110, 3065, 4401],
@@ -977,7 +1173,7 @@ pub(super) fn build_plan(c: &Context) -> V {
         .filter(|i| legal(*i))
         .collect::<Vec<_>>();
     let starter = items::opening(starter, &c.owned, &picks, c.mayhem);
-    json!({"owned":c.owned,"questPicks":picks,"starter":starter,"skills":recipe.map_or_else(||b["skills"].clone(),|r|json!(r.skills)),
+    json!({"bootTiming":timing,"purchaseSteps":purchases,"finalSlots":final_slots,"endgame":endgame,"owned":c.owned,"questPicks":picks,"starter":starter,"skills":recipe.map_or_else(||b["skills"].clone(),|r|json!(r.skills)),
         "runes":recipe.map_or(&b["runes"],|r|&r.runes),"core":core,"late":late,"path":path,"boots":boots,"counter":counter,
         "decisions":decisions(c,style,&path),"notes":q.notes,"recommendations":q.recommendations,"crit":c.used,"capped":c.as_capped})
 }

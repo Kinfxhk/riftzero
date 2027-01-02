@@ -5,6 +5,7 @@ use serde_json::json;
 use std::collections::HashSet;
 mod affinity;
 mod augments;
+mod endgame;
 mod enemy;
 mod health;
 pub(crate) mod items;
@@ -202,6 +203,7 @@ struct Context<'a> {
     base: f64,
     picks: Vec<&'a V>,
     owned: Vec<u64>,
+    equipped: Vec<u64>,
     ap: f64,
     mult: f64,
     used: f64,
@@ -216,6 +218,9 @@ struct Context<'a> {
     commitment: Option<StyleId>,
     mayhem: bool,
     speed: f64,
+    level: f64,
+    gold: Option<u64>,
+    live_haste: Option<f64>,
     manual: Option<StyleId>,
     prefs: Preferences,
     enemy: enemy::Analysis,
@@ -298,6 +303,7 @@ impl<'a> Context<'a> {
             base,
             picks,
             owned,
+            equipped: ids(&p["owned"]),
             ap,
             mult,
             used,
@@ -314,6 +320,12 @@ impl<'a> Context<'a> {
             manual,
             prefs,
             speed: f(&p["speed"]),
+            level: p["level"].as_f64().unwrap_or(18.).clamp(1., 18.),
+            gold: p["live"]
+                .as_bool()
+                .unwrap_or(p["phase"] == "live" || p["gold"].is_number())
+                .then(|| f(&p["gold"]) as u64),
+            live_haste: p["haste"].as_f64(),
             enemy: enemy::Analysis::read(db, p),
         }
     }

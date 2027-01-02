@@ -10,6 +10,12 @@ pub(super) struct Analysis {
     pub small_count: usize,
     #[serde(skip)]
     pub high_pen: bool,
+    #[serde(skip)]
+    pub hard_cc: usize,
+    #[serde(skip)]
+    pub attackers: usize,
+    #[serde(skip)]
+    pub target_mr: f64,
     pub tank_count: usize,
     pub hp_stackers: usize,
     pub armor_stackers: usize,
@@ -33,6 +39,7 @@ impl Analysis {
             &p["enemyThreats"]
         };
         let mut out = Self {
+            target_mr: 60.,
             giant: flags["giant"] == true,
             heal: flags["heal"] == true,
             shield: flags["shield"] == true,
@@ -40,6 +47,7 @@ impl Analysis {
             ..Default::default()
         };
         let (mut magic_weight, mut total) = (0., 0.);
+        let mut resistances = Vec::new();
         for e in list(&p["enemies"]).iter().take(5) {
             let id = n(&e["id"]);
             let c = &db["champ"][id.to_string()];
@@ -111,12 +119,52 @@ impl Analysis {
             };
             // Two completed items carry about as much evidence as the base kit.
             let mix = (2. * base + ap) / (2. + ap + ad);
+            out.hard_cc += usize::from(
+                tags.contains("Crowd Control")
+                    || matches!(
+                        id,
+                        12 | 25 | 32 | 53 | 57 | 89 | 99 | 111 | 113 | 127 | 143 | 412 | 526
+                    ),
+            );
+            out.attackers += usize::from(
+                mix < 0.55
+                    && (role(c, "marksman")
+                        || matches!(
+                            id,
+                            2 | 11
+                                | 19
+                                | 23
+                                | 24
+                                | 48
+                                | 58
+                                | 75
+                                | 114
+                                | 157
+                                | 200
+                                | 234
+                                | 240
+                                | 254
+                                | 777
+                                | 875
+                        )
+                        || ids(&e["owned"])
+                            .iter()
+                            .any(|i| matches!(i, 3006 | 3031 | 3124 | 3153 | 6672))),
+            );
+            let levels = e["level"].as_f64().unwrap_or(18.).clamp(1., 18.) - 1.;
+            let natural = f(&c["baseMr"]) + f(&c["mrGrowth"]) * levels * (0.7025 + 0.0175 * levels);
+            resistances.push(e["mr"].as_f64().unwrap_or(natural + mr));
             let impact = ((1. + 0.18 * f(&e["kills"]) + 0.06 * f(&e["assists"]))
                 / (1. + 0.08 * f(&e["deaths"])))
             .clamp(0.5, 4.);
             let weight = impact * (1. + f(&e["level"]) / 18.) * (1. + 0.22 * (ap + ad));
             magic_weight += weight * mix;
             total += weight;
+        }
+        // Use a typical target, so one tank does not dictate a burst mage's swap.
+        if !resistances.is_empty() {
+            resistances.sort_by(f64::total_cmp);
+            out.target_mr = resistances[resistances.len() / 2];
         }
         if total > 0. {
             out.ap_pct = Some((100. * magic_weight / total).round() as u64)

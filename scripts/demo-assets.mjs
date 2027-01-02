@@ -68,6 +68,7 @@ for (const [type, ids] of Object.entries({
     3156,
     6333,
     3026,
+    2065, 3742, 2138, 2139, 2140, 6032, 226668, 223069, 228002,
   ],
   rune: [
     ...details[222].mayhem.runes.selectedPerkIds,

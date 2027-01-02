@@ -48,6 +48,7 @@ fn roster_audit() {
     let db = &seed["db"];
     let dir = std::env::var("RZ_AUDIT_DIR").ok();
     let mut simulations = 0;
+    let mut enabled = 0;
     let mut counts = [0usize; 9];
     for (cid, champ) in db["champ"].as_object().unwrap() {
         let det = if let Some(folder) = &dir {
@@ -112,6 +113,7 @@ fn roster_audit() {
                 audit_plan(db, &plan, id, cid);
                 continue;
             }
+            enabled += 1;
             assert_eq!(route["core"], plan["core"], "preview {cid}/{id}");
             audit_plan(db, &plan, id, cid);
             assert_ne!(preview.first(), Some(&3089), "{cid} {}", a["id"]);
@@ -135,6 +137,7 @@ fn roster_audit() {
     assert_eq!(db["champ"].as_object().unwrap().len(), 173);
     assert_eq!(db["aug"].as_object().unwrap().len(), 244);
     assert_eq!(simulations, 42212);
+    assert_eq!(enabled, 42039);
     assert_eq!(counts, [0; 9]);
     println!(
         "RESULTS low winners/low eligible champs/IE traps/manaless adapt/evolved/double chapter/IE first/DC first/DD first {counts:?}"
@@ -148,7 +151,7 @@ fn path(id: u64, p: V) -> Vec<u64> {
     ids(&result(id, p)["build"]["path"])
 }
 #[test]
-fn classifications_and_observed_only() {
+fn classifications_and_sparse_observation_priority() {
     for (id, style) in [
         (123430, ApBurst),
         (6657, ApBurst),
@@ -166,10 +169,9 @@ fn classifications_and_observed_only() {
     }
     let db = &crate::snapshot()["db"];
     let det = json!({"id":99,"items":[{"id":6655,"pickRate":1.}]});
-    assert_eq!(
-        analyze(db, &det, &json!({}))["build"]["core"],
-        json!([6655])
-    );
+    let build = &analyze(db, &det, &json!({}))["build"];
+    assert_eq!(build["core"][0], 6655);
+    assert_eq!(ids(&build["finalSlots"]).len(), 6);
 }
 #[test]
 fn ordered_opgg_cores() {
@@ -373,7 +375,11 @@ fn tear_equivalence_in_preview_and_plan() {
     for (id, precursor, evolved) in [(69, 3003, 3040), (81, 3004, 3042), (57, 3119, 3121)] {
         let run = |item: u64| result(id, json!({"owned":[item],"offer":[1002]}));
         let r = run(evolved);
-        assert_eq!(r, run(precursor));
+        let mut original = run(precursor);
+        assert!(ids(&r["build"]["finalSlots"]).contains(&evolved));
+        assert!(ids(&original["build"]["finalSlots"]).contains(&precursor));
+        original["build"]["finalSlots"] = r["build"]["finalSlots"].clone();
+        assert_eq!(r, original);
         assert!(!ids(&r["cards"][0]["route"]["core"]).contains(&precursor));
         assert!(!ids(&r["build"]["path"]).contains(&evolved));
     }
@@ -658,7 +664,7 @@ fn attack_speed_conversions_and_conflicts() {
         assert_eq!(out["cards"][0]["conflict"], "沒收全部額外物攻", "{cid}");
         assert_eq!(
             path(cid, json!({"picked":[3058,1336]})),
-            [3153, 3091, 3124, 3115]
+            [3153, 3091, 3124, 3115, 6672]
         );
     }
     for cid in [887, 268, 222] {
@@ -766,7 +772,7 @@ fn capped_tickle_monster_preserves_on_hit_effects_only() {
     let out = result(157, json!({"picked":[3058],"speed":4.95,"style":"crit"}));
     let b = &out["build"];
     assert_eq!(b["capped"], true);
-    assert_eq!(b["path"], json!([3153, 3091, 3124, 3115]));
+    assert_eq!(b["path"], json!([3153, 3091, 3124, 3115, 6665]));
     assert!(!ids(&b["boots"]).contains(&3006));
     assert!(b["notes"].to_string().contains("僅取裝備命中效果"));
 }
@@ -867,6 +873,44 @@ fn audit_legality(ctx: &Context, plan: &V) {
     );
     assert_eq!(path, [ids(&plan["core"]), ids(&plan["late"])].concat());
     let picks = ctx.picks.iter().map(|a| n(&a["id"])).collect::<Vec<_>>();
+    assert_eq!(
+        ids(&plan["finalSlots"]).len(),
+        6,
+        "{cid} {:?} {plan}",
+        ctx.owned
+    );
+    if ctx.owned.is_empty() {
+        let mut inventory = vec![];
+        let steps = ids(&plan["purchaseSteps"]);
+        assert_eq!(
+            steps[n(&plan["bootTiming"]["afterLegendary"]) as usize],
+            n(&plan["bootTiming"]["itemId"])
+        );
+        for id in steps {
+            assert!(health::legal(ctx.db, id, ctx.mayhem) && id != 3026);
+            let tx = items::simulate(&inventory, id, &picks, ctx.mayhem)
+                .expect("legal chronological purchase");
+            assert!(tx.fits);
+            inventory = tx.inventory;
+        }
+        assert_eq!(inventory, ids(&plan["finalSlots"]));
+        assert_eq!(inventory.len(), 6, "{cid} {picks:?}: {plan}");
+        assert_eq!(inventory.iter().filter(|i| items::tier_two(**i)).count(), 1);
+        assert_eq!(
+            inventory.iter().filter(|i| items::completed(**i)).count(),
+            5
+        );
+        let end = &plan["endgame"];
+        assert_eq!(end["anvilId"] == 6032, ctx.mayhem);
+        assert!(matches!(n(&end["consumableId"]), 2138..=2140));
+        if let Some(id) = end["replacementId"].as_u64() {
+            assert!(health::legal(ctx.db, id, ctx.mayhem) && items::legendary(id) && id != 3026);
+            inventory.retain(|i| !items::tier_two(*i));
+            assert!(inventory.iter().all(|i| !PAIRS.contains(&(*i, id))));
+            let tx = items::simulate(&inventory, id, &picks, ctx.mayhem).unwrap();
+            assert!(tx.fits && tx.inventory.len() == 6 && tx.inventory.contains(&id));
+        }
+    }
     let mut stock = ctx.owned.clone();
     let mut opening = stock.clone();
     for field in ["starter", "boots", "path", "counter"] {
@@ -1166,8 +1210,9 @@ fn supported_commitment_and_delayed_openers() {
         &json!({"id":131,"aram":{"core":[3089,3135]}}),
         &json!({"mode":"aram"}),
     );
-    assert_eq!(empty["build"]["path"], json!([]));
-    assert_eq!(empty["syncAllowed"], false);
+    assert_eq!(ids(&empty["build"]["finalSlots"]).len(), 6);
+    assert!(!matches!(n(&empty["build"]["path"][0]), 3089 | 3135));
+    assert_eq!(empty["syncAllowed"], true);
 }
 #[test]
 fn real_slots_and_manual_caster_styles() {
@@ -1335,4 +1380,84 @@ fn four_accepted_picks_close_every_preview() {
         r["build"],
         result(222, json!({"picked":[1001,1002,1004,1005,3058]}))["build"]
     );
+}
+
+#[test]
+fn six_slots_all_queues_styles_and_saturation() {
+    let db = &crate::snapshot()["db"];
+    let (mut base, mut curated, mut derived) = (0, 0, 0);
+    for champ in db["champ"].as_object().unwrap().values() {
+        let id = n(&champ["id"]);
+        let det = fixture(id);
+        for mode in ["aram", "mayhem"] {
+            let auto = Context::new(db, &det, &json!({"mode":mode}));
+            audit_legality(&auto, &auto.pivot());
+            base += 1;
+            for route in &auto.styles {
+                let ctx = Context::new(db, &det, &json!({"mode":mode,"style":route.id}));
+                audit_legality(&ctx, &ctx.pivot());
+                derived += 1;
+            }
+            for recipe in offmeta::catalog().iter().filter(|b| b.champ_id == id) {
+                let ctx = Context::new(db, &det, &json!({"mode":mode,"style":recipe.style}));
+                assert_eq!(ctx.active.id, recipe.style);
+                audit_legality(&ctx, &ctx.pivot());
+                curated += 1;
+            }
+        }
+        for params in [
+            json!({"speed":5.}),
+            json!({"crit":1.}),
+            json!({"picked":[3058],"speed":5.}),
+            json!({"picked":[1047]}),
+            json!({"picked":[1205]}),
+            json!({"picked":[1206]}),
+        ] {
+            let ctx = Context::new(db, &det, &params);
+            let plan = ctx.pivot();
+            audit_legality(&ctx, &plan);
+            if matches!(id, 157 | 777 | 23) && params["picked"][0] == 1047 {
+                assert!(
+                    ids(&plan["path"])
+                        .iter()
+                        .all(|i| planner::item_crit(db, *i) == 0.)
+                );
+            }
+        }
+    }
+    assert_eq!((base, curated), (346, 162));
+    println!(
+        "Six-slot routes: {base} automatic, {curated} curated, {derived} derived, 1038 saturation and conversion cases"
+    );
+    assert!(uses_mana(&db["champ"]["9"]));
+    assert_eq!(
+        db["champ"]
+            .as_object()
+            .unwrap()
+            .values()
+            .filter(|c| uses_mana(c))
+            .count(),
+        145
+    );
+    for (id, pick, reward, count) in [
+        (266, 2141, 226668, 8),
+        (54, 1361, 223069, 7),
+        (99, 1156, 228002, 7),
+    ] {
+        let plan = &result(id, json!({"picked":[pick]}))["build"];
+        assert!(ids(&plan["finalSlots"]).contains(&reward));
+        assert_eq!(ids(&plan["purchaseSteps"]).len(), count);
+    }
+    let pending = result(
+        222,
+        json!({"owned":[3031,6676,3085,1037,1053,3035],"crit":0.75}),
+    );
+    assert_eq!(ids(&pending["build"]["finalSlots"]).len(), 6);
+    assert!(pending["build"]["bootTiming"].is_object());
+    let cass = result(69, json!({}));
+    assert_eq!(ids(&cass["build"]["boots"]).len(), 1);
+    assert!(cass["build"]["endgame"].is_object());
+    let six = result(69, json!({"owned":[6655,4645,3089,3135,4628,4646]}));
+    assert!(six["build"]["bootTiming"].is_null());
+    assert_eq!(ids(&six["build"]["finalSlots"]).len(), 6);
 }

@@ -188,12 +188,16 @@ async fn refresh(app: App) {
                 let original = &seed[k][id];
                 for attr in match k {
                     "champ" => &[
-                        "mayhem", "aram", "damage", "balance", "tags", "mana", "range",
+                        "mayhem", "aram", "damage", "balance", "tags", "mana", "usesMana", "range",
+                        "baseMs", "baseMr", "mrGrowth",
                     ][..],
                     "aug" => &[
                         "mech", "text", "tier", "pickRate", "tw", "cn", "en", "ko", "ja",
                     ][..],
-                    "item" => &["crit", "ap", "ad", "as", "hp", "armor", "mr", "tags"][..],
+                    "item" => &[
+                        "crit", "ap", "ad", "as", "hp", "armor", "mr", "tags", "ms", "msPct",
+                        "haste",
+                    ][..],
                     _ => &[][..],
                 } {
                     if (row[*attr].is_null() || row[*attr] == "") && !original[*attr].is_null() {

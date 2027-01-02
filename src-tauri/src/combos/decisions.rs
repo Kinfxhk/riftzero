@@ -168,8 +168,6 @@ fn oath(db: &V, req: &TeamRequest, allies: &[u64], combos: &[Combo]) -> MatchDec
             ));
             continue;
         }
-        // Data Dragon spells FiddleSticks as Fiddlesticks. The shipped
-        // 16.24.1 snapshot therefore lacks his 480-unit base range.
         let range = c["range"].as_u64().unwrap_or(if id == 9 { 480 } else { 0 });
         let special = catalog::OATH.contains(&id);
         let score = oath_score(id, c);

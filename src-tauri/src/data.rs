@@ -441,10 +441,17 @@ fn item_row(key: &str, dd: &V, gg: &V, cdn: &str) -> V {
         ("hp", "FlatHPPoolMod"),
         ("armor", "FlatArmorMod"),
         ("mr", "FlatSpellBlockMod"),
+        ("ms", "FlatMovementSpeedMod"),
+        ("msPct", "PercentMovementSpeedMod"),
     ] {
         if f(&dd["stats"][field]) > 0. {
             row[attr] = dd["stats"][field].clone();
         }
+    }
+    // Ability haste is absent from Data Dragon's numeric stats. The pinned
+    // catalogue is language independent, unlike lines of localized tooltip HTML.
+    if let Some(ah) = crate::snapshot()["db"]["item"][key]["haste"].as_u64() {
+        row["haste"] = json!(ah);
     }
     row
 }
@@ -482,7 +489,7 @@ fn catalog(
         let id = n(&x["id"]).to_string();
         let dd = dd_by_id.get(id.as_str()).copied().unwrap_or(&V::Null);
         let key = dd["id"].as_str().unwrap_or_else(|| s(&x["alias"]));
-        out["champ"][&id] = json!({"id":x["id"],"name":dd["name"].as_str().or(x["name"].as_str()),"alias":key,"title":dd["title"].as_str().or(x["title"].as_str()),"roles":x["roles"],"icon":x["iconUrl"],"fallback":format!("{cdn}/champion/{key}.png"),"range":dd["stats"]["attackrange"],"mana":dd["partype"],"usesMana":mana_resource(s(&dd["partype"])),"mayhem":x["stats"],"balance":w[&id]["balance"],"tags":format!("{} {}",s(&w[&id]["client_tags"]),s(&w[&id]["role"])),"damage":s(&w[&id]["adaptivetype"]).trim_matches('"')});
+        out["champ"][&id] = json!({"id":x["id"],"name":dd["name"].as_str().or(x["name"].as_str()),"alias":key,"title":dd["title"].as_str().or(x["title"].as_str()),"roles":x["roles"],"icon":x["iconUrl"],"fallback":format!("{cdn}/champion/{key}.png"),"baseMs":dd["stats"]["movespeed"],"baseMr":dd["stats"]["spellblock"],"mrGrowth":dd["stats"]["spellblockperlevel"],"range":dd["stats"]["attackrange"],"mana":dd["partype"],"usesMana":mana_resource(s(&dd["partype"])),"mayhem":x["stats"],"balance":w[&id]["balance"],"tags":format!("{} {}",s(&w[&id]["client_tags"]),s(&w[&id]["role"])),"damage":s(&w[&id]["adaptivetype"]).trim_matches('"')});
     }
     if let Some(rows) = dd_champs.as_object() {
         for (key, x) in rows {
@@ -494,7 +501,7 @@ fn catalog(
                 .iter()
                 .map(|v| s(v).to_lowercase())
                 .collect::<Vec<_>>();
-            out["champ"][id] = json!({"id":id.parse::<u64>().ok(),"name":x["name"],"alias":key,"title":x["title"],"roles":roles,"icon":format!("{cdn}/champion/{key}.png"),"range":x["stats"]["attackrange"],"mana":x["partype"],"usesMana":mana_resource(s(&x["partype"])),"balance":w[id]["balance"],"tags":s(&w[id]["client_tags"]),"damage":s(&w[id]["adaptivetype"]).trim_matches('"')});
+            out["champ"][id] = json!({"id":id.parse::<u64>().ok(),"name":x["name"],"alias":key,"title":x["title"],"roles":roles,"icon":format!("{cdn}/champion/{key}.png"),"baseMs":x["stats"]["movespeed"],"baseMr":x["stats"]["spellblock"],"mrGrowth":x["stats"]["spellblockperlevel"],"range":x["stats"]["attackrange"],"mana":x["partype"],"usesMana":mana_resource(s(&x["partype"])),"balance":w[id]["balance"],"tags":s(&w[id]["client_tags"]),"damage":s(&w[id]["adaptivetype"]).trim_matches('"')});
         }
     }
     for x in list(&op["data"]) {

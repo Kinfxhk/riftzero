@@ -63,6 +63,22 @@ impl HudLayout {
     }
 }
 
+pub fn compute_loading_layout(v: Viewport, dpi: f64, scale: f64) -> HudLayout {
+    let vh = f64::from(v.h);
+    let vw = f64::from(v.w);
+    let w = (vh * 0.68 * 16. / 9.).min(vw * 0.72).round() as u32;
+    let h = (vh * (0.105 * scale).clamp(0.095, 0.115)).round() as u32;
+    let mut layout = HudLayout::physical(
+        v.x + ((v.w - w) / 2) as i32,
+        v.y + ((v.h - h) / 2) as i32,
+        w,
+        h,
+    )
+    .at_dpi(dpi, None);
+    layout.ui_scale = (layout.css_h / 112.).min(layout.css_w / 1180.);
+    layout.compact = layout.css_h < 90.;
+    layout
+}
 pub fn compute_augment_layout(v: Viewport, dpi: f64, scale: f64) -> HudLayout {
     let (vw, vh) = (v.w as f64, v.h as f64);
     let w = (vh * 1.16).min(vw * 0.96).max(320.).round() as u32;
@@ -351,11 +367,24 @@ pub async fn hud(app: App, label: String, payload: V, interactive: bool) -> Resu
     let st = app.state::<Shared>();
     let is_cards = label == "overlay-augment";
     let is_map = label == "overlay-minimap";
-    if !is_cards && !is_map && label != "overlay-shop" {
+    let loading = label == "overlay-loading";
+    if !loading && !is_cards && !is_map && label != "overlay-shop" {
         return Err(tr("未知視窗").into());
     }
     let win = app.get_webview_window(&label).ok_or(tr("找不到浮窗"))?;
     let mut hud = st.hud.lock().await;
+    // An in-flight webview update may arrive after the spawn boundary.
+    // Revalidate against the current native frame before showing a window.
+    let payload = if !payload.is_null() && !st.demo.load(Ordering::Acquire) {
+        let current = st.frame.read().await;
+        if current["phase"] != "live" || loading != (current["loading"] == true) {
+            V::Null
+        } else {
+            payload
+        }
+    } else {
+        payload
+    };
     if is_cards {
         let count = list(&payload["cards"]).len().min(4);
         let old = st.count.swap(count, Ordering::AcqRel);
@@ -396,7 +425,7 @@ pub async fn hud(app: App, label: String, payload: V, interactive: bool) -> Resu
         cfg.overlay_anchor.as_str()
     };
     let mut dpi = win.scale_factor().unwrap_or(1.);
-    let anchor = if is_cards || is_map {
+    let anchor = if is_cards || is_map || loading {
         anchor
     } else {
         effective_anchor(viewport, dpi, if flip { 1. } else { map_scale }, anchor)
@@ -406,7 +435,9 @@ pub async fn hud(app: App, label: String, payload: V, interactive: bool) -> Resu
     let rect = json!([x, y, w, h, collapsed, anchor, scale, map_scale, flip]);
     let previous = &hud[&rect_key];
     let changed = was_hidden || previous["rect"] != rect || previous["dpi"] != dpi;
-    let mut layout = if is_cards {
+    let mut layout = if loading {
+        compute_loading_layout(viewport, dpi, scale)
+    } else if is_cards {
         compute_augment_layout(viewport, dpi, scale)
     } else if is_map {
         compute_minimap_layout(viewport, dpi, map_scale, flip)
@@ -425,10 +456,14 @@ pub async fn hud(app: App, label: String, payload: V, interactive: bool) -> Resu
         win.set_position(PhysicalPosition::new(layout.x, layout.y))
             .map_err(|e| e.to_string())?;
         dpi = win.scale_factor().unwrap_or(dpi);
-        layout = layout.at_dpi(
-            dpi,
-            (!is_cards && !is_map).then_some((collapsed, anchor == "bottom_hud")),
-        );
+        layout = if loading {
+            compute_loading_layout(viewport, dpi, scale)
+        } else {
+            layout.at_dpi(
+                dpi,
+                (!is_cards && !is_map).then_some((collapsed, anchor == "bottom_hud")),
+            )
+        };
         win.set_size(PhysicalSize::new(layout.w, layout.h))
             .map_err(|e| e.to_string())?;
     }
@@ -483,6 +518,28 @@ mod tests {
         (3840, 2160, 2.),
         (3440, 1440, 1.),
     ];
+    #[test]
+    fn loading_seam_across_monitors() {
+        for (w, h, dpi) in MATRIX {
+            let v = Viewport {
+                x: -3840,
+                y: 230,
+                w,
+                h,
+            };
+            for scale in [0.85, 1., 1.15] {
+                let r = compute_loading_layout(v, dpi, scale);
+                assert!((2 * (r.x - v.x) + r.w as i32 - w as i32).abs() <= 1);
+                assert!((2 * (r.y - v.y) + r.h as i32 - h as i32).abs() <= 1);
+                assert!((0.094..=0.116).contains(&(r.h as f64 / h as f64)));
+                assert!(r.w as f64 <= w as f64 * 0.72 + 0.5);
+                assert_eq!(r.css_w, r.w as f64 / dpi);
+                assert!(
+                    112. * r.ui_scale <= r.css_h + 0.001 && 1180. * r.ui_scale <= r.css_w + 0.001
+                );
+            }
+        }
+    }
     #[test]
     fn minimap_and_shop_do_not_intersect() {
         for (w, h, dpi) in MATRIX {

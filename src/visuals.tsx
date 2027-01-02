@@ -32,6 +32,12 @@ import {
   type Card,
   type Route,
   type TeamPlan,
+  type Mode,
+  type Matchup,
+  type TeamComp,
+  type Endgame,
+  modeName,
+  queue,
   type BenchRanking,
   type Combo,
   comboMetric,
@@ -770,6 +776,102 @@ export function Cards({
     </div>
   );
 }
+function BootBadge({ reason }: { reason?: string }) {
+  return reason ? (
+    <span
+      className="boot-badge"
+      title={reason}
+      aria-label={translate(locale, "boots")}
+    >
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path
+          fill="currentColor"
+          d="M3 1h7l-1 7 5 2 1 3H8l-2-1v1H2l1-5zM2 14h13v1H2z"
+        />
+      </svg>
+    </span>
+  ) : null;
+}
+const delta = (n: number) => (n > 0 ? "+" : "") + n.toFixed(1);
+export function BuildPath({
+  steps,
+  db,
+  end,
+  live = false,
+}: {
+  steps: Step[];
+  db: DB;
+  end?: Endgame;
+  live?: boolean;
+}) {
+  const boot = end?.bootId ? db.item[end.bootId] : undefined;
+  const swap = end?.replacementId ? db.item[end.replacementId] : undefined;
+  return (
+    <>
+      <Path steps={steps} live={live} />
+      {end && (
+        <aside className="endgame-strip" data-action={end.action}>
+          <div className="endgame-title">
+            <strong>{translate(locale, "endTitle")}</strong>
+            {boot && swap && (
+              <b>
+                {translate(
+                  locale,
+                  end.action === "save" ? "saveCost" : "swapCost",
+                  [num(end.requiredGold)],
+                )}
+              </b>
+            )}
+          </div>
+          {boot && (
+            <div className="endgame-choice">
+              <Icon data={boot} square size={26} />
+              {swap ? (
+                <>
+                  <span>{boot.name}</span>
+                  <ArrowRight size={14} />
+                  <Icon data={swap} square size={26} />
+                  <strong>{swap.name}</strong>
+                </>
+              ) : (
+                <strong>{translate(locale, "keepBoot", [boot.name])}</strong>
+              )}
+            </div>
+          )}
+          <div className="endgame-reason">
+            {boot && (
+              <b>
+                {translate(locale, "msChange", [delta(end.passiveMsDelta)])}
+              </b>
+            )}
+            {end.combatMsDelta != null && (
+              <b>
+                {translate(locale, "combatSpeed", [delta(end.combatMsDelta)])}
+              </b>
+            )}
+            <span>{end.impactSummary}</span>
+          </div>
+          <div className="endgame-pills">
+            <span>
+              <Icon data={db.item[end.consumableId]} square size={18} />
+              {db.item[end.consumableId]?.name
+                ? translate(locale, "elixirPill", [
+                    db.item[end.consumableId].name,
+                  ])
+                : translate(locale, "genericElixir")}
+            </span>
+            {end.anvilId && (
+              <span>
+                <Icon data={db.item[end.anvilId]} square size={18} />
+                {translate(locale, "anvilPill")}
+              </span>
+            )}
+          </div>
+        </aside>
+      )}
+    </>
+  );
+}
 export function Path({
   steps,
   live = false,
@@ -781,7 +883,8 @@ export function Path({
 }) {
   if (!steps.length)
     return <p className="muted">{translate(locale, "noReliableBuildYet")}</p>;
-  const next = steps.find((x) => !x.owned);
+  const next =
+    steps.find((x) => !x.owned && !x.blocked) ?? steps.find((x) => !x.owned);
   return (
     <div className={"path " + (compact ? "compact" : "")}>
       {steps.map((x, i) => (
@@ -790,33 +893,38 @@ export function Path({
             "step " +
             (x.owned
               ? "owned"
-              : live && x.available
+              : live && x.available && next === x
                 ? "buy"
                 : next === x
                   ? "next"
                   : "")
           }
           key={x.id}
-          title={x.item.name}
+          title={[x.item.name, x.quest, x.bootReason]
+            .filter(Boolean)
+            .join(" · ")}
         >
           <small>
             {compact ? i + 1 : translate(locale, "slotLabel", [i + 1])}
           </small>
           <span className="relative">
             <Icon data={x.item} square size={compact ? 36 : 40} />
+            <BootBadge reason={x.bootReason} />
             {x.owned && <Check className="checked" size={17} />}
           </span>
           {!compact && <span className="item-name">{x.item.name}</span>}
           <b>
             {x.owned
               ? translate(locale, "owned")
-              : !x.item.price
-                ? "—"
-                : live && x.available
-                  ? translate(locale, "affordable")
-                  : live && next === x
-                    ? translate(locale, "need") + " " + num(x.left)
-                    : num(x.price) + "G"}
+              : x.blocked
+                ? translate(locale, "openSlot")
+                : !x.item.price
+                  ? "—"
+                  : live && x.available && next === x
+                    ? translate(locale, "affordable")
+                    : live && next === x
+                      ? translate(locale, "need") + " " + num(x.left)
+                      : num(x.price) + " G"}
           </b>
         </div>
       ))}
@@ -824,6 +932,7 @@ export function Path({
   );
 }
 export type ShopData = {
+  endgame?: { action: Endgame["action"]; replacement?: IconData; cost: number };
   locale?: Locale;
   decisionCallout?: { badge: string; text: string; urgent: boolean };
   updateVersion?: string;
@@ -864,7 +973,19 @@ export function shopData(
   decisionCallout?: ShopData["decisionCallout"],
 ): ShopData {
   const enemy = a.enemyAnalysis;
+  const end = a.build.endgame;
+  const complete = steps.length === 6 && steps.every((x) => x.owned);
   return {
+    endgame:
+      complete && end?.bootId
+        ? {
+            action: end.action,
+            replacement: end.replacementId
+              ? db.item[end.replacementId]
+              : undefined,
+            cost: end.requiredGold,
+          }
+        : undefined,
     locale: db.locale ?? locale,
     decisionCallout,
     name: db.champ[frame.id]?.name,
@@ -930,14 +1051,18 @@ export function Threat({ data: d }: { data: ShopData }) {
   );
 }
 export function ShopHUD({ data: d }: { data: ShopData }) {
-  const next = d.steps.slice(0, 6).find((s) => !s.owned);
+  const next =
+    d.steps.find((s) => !s.owned && !s.blocked) ??
+    d.steps.find((s) => !s.owned);
   const status = !next
     ? translate(locale, "done")
-    : !next.item.price
-      ? translate(locale, "noPrice")
-      : next.available
-        ? translate(locale, "buy")
-        : translate(locale, "need") + " " + num(next.left) + " G";
+    : next.blocked
+      ? translate(locale, "openSlot")
+      : !next.item.price
+        ? translate(locale, "noPrice")
+        : next.available
+          ? translate(locale, "buy")
+          : translate(locale, "need") + " " + num(next.left) + " G";
   const healing = d.healing >= 2 && (
     <span className="heal-alert">{translate(locale, "antiHeal")}</span>
   );
@@ -988,13 +1113,13 @@ export function ShopHUD({ data: d }: { data: ShopData }) {
       </div>
       <div className="shop-route">
         <div className="shop-items">
-          {d.steps.slice(0, 6).map((step) => (
+          {d.steps.map((step) => (
             <span
               key={step.id}
               className={
                 step.owned
                   ? "owned"
-                  : step.available
+                  : step.available && step === next
                     ? "ready"
                     : step === next
                       ? "next"
@@ -1002,20 +1127,43 @@ export function ShopHUD({ data: d }: { data: ShopData }) {
               }
             >
               <Icon data={step.item} square size={30} />
+              <BootBadge reason={step.bootReason} />
               {step.owned && <Check />}
             </span>
           ))}
         </div>
-        <div className="shop-callout">
-          <strong
-            className={
-              hudCells(next?.item.name ?? "") > 25 ? "long-name" : undefined
-            }
-          >
-            {next?.item.name ?? translate(locale, "buildPath")}
-          </strong>
-          <b className={next?.available ? "ok" : ""}>{status}</b>
-        </div>
+        {d.endgame && d.steps.length === 6 && d.steps.every((x) => x.owned) ? (
+          <div className="shop-endgame">
+            <strong>
+              {translate(
+                locale,
+                d.endgame.action === "keep"
+                  ? "bootKeep"
+                  : d.endgame.action === "save"
+                    ? "bootSave"
+                    : "bootSwap",
+              )}
+            </strong>
+            {d.endgame.replacement && (
+              <>
+                <ArrowRight size={12} />
+                <Icon data={d.endgame.replacement} square size={18} />
+                <b>{num(d.endgame.cost)} G</b>
+              </>
+            )}
+          </div>
+        ) : (
+          <div className="shop-callout">
+            <strong
+              className={
+                hudCells(next?.item.name ?? "") > 25 ? "long-name" : undefined
+              }
+            >
+              {next?.item.name ?? translate(locale, "buildPath")}
+            </strong>
+            <b className={next?.available ? "ok" : ""}>{status}</b>
+          </div>
+        )}
       </div>
       <div className="shop-context">
         <div className="adapt-reason" title={d.notes[0]}>
@@ -1141,7 +1289,97 @@ export function MinimapHUD({ data }: { data: MinimapData }) {
 }
 
 export type MinimapData = MapTimers & { locale?: Locale };
-type OverlayData = OfferData | ShopData | MinimapData | null;
+export type LoadingData = {
+  locale: Locale;
+  mode: Mode;
+  matchup: Matchup;
+  urgent?: string;
+  hudMeta?: HudMeta;
+};
+export function loadingData(
+  mode: Mode,
+  plan: TeamPlan,
+  lang: Locale,
+): LoadingData | null {
+  if (!plan.matchup) return null;
+  const decision = plan.decisions?.find(
+    (d) =>
+      d.urgent ||
+      d.kind === "kalista_oath" ||
+      d.kind === "sylas_spear" ||
+      d.kind === "yuumi_best_friend",
+  );
+  const best = decision?.options.find((o) => o.recommended && !o.avoid);
+  const urgent =
+    decision?.hudCallout ??
+    (decision && best
+      ? translate(lang, "openingTarget", [decision.title, best.label])
+      : undefined);
+  return { locale: lang, mode, matchup: plan.matchup, urgent };
+}
+export function LoadingHUD({ data }: { data: LoadingData }) {
+  const { matchup: m, mode, urgent, locale: lang } = data;
+  const comparison = (comp: TeamComp) => {
+    const ad = Math.round(comp.damageSplit.adPct);
+    return (
+      <span className="loading-comp">
+        AD {ad}% / AP {100 - ad}% ·{" "}
+        {translate(lang, "compShort", [
+          comp.capabilities.frontline,
+          comp.capabilities.hardEngage,
+        ])}
+      </span>
+    );
+  };
+  const factors = [...m.matchupFactors]
+    .sort((a, b) => Math.abs(b.deltaPp) - Math.abs(a.deltaPp))
+    .slice(0, 3);
+  return (
+    <div className="loading-hud">
+      <div className="loading-header">
+        <strong className="display">RZ</strong>
+        <b>
+          {modeName(mode)} {queue(mode)}
+        </b>
+        <span>{translate(lang, "loadingTitle")}</span>
+        {urgent && (
+          <strong className="loading-urgent">
+            <LockKeyhole />
+            {urgent}
+          </strong>
+        )}
+      </div>
+      <div className="loading-split">
+        <strong>
+          {translate(lang, "allyOdds", [m.allyWinPct.toFixed(1)])}{" "}
+          <b>{m.allyComp.grade}</b>
+        </strong>
+        <div>
+          <i style={{ width: m.allyWinPct + "%" }} />
+        </div>
+        <strong>
+          <b>{m.enemyComp.grade}</b>{" "}
+          {translate(lang, "enemyOdds", [m.enemyWinPct.toFixed(1)])}
+        </strong>
+      </div>
+      <div className="loading-line">
+        {comparison(m.allyComp)}
+        <strong>{m.gameplan}</strong>
+        {comparison(m.enemyComp)}
+      </div>
+      {factors.length > 0 && (
+        <div className="loading-factors">
+          {factors.map((factor, i) => (
+            <span key={i} data-kind={factor.kind}>
+              {factor.label} <b>{delta(factor.deltaPp)}%</b>
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+type OverlayData = OfferData | ShopData | MinimapData | LoadingData | null;
 export function Overlay() {
   const [data, setData] = useState<OverlayData>(null);
   function set(payload: OverlayData) {
@@ -1178,7 +1416,9 @@ export function Overlay() {
         } as CSSProperties
       }
     >
-      {"cards" in data ? (
+      {"matchup" in data ? (
+        <LoadingHUD data={data} />
+      ) : "cards" in data ? (
         <Cards
           data={data}
           hud

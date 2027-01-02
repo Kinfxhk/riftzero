@@ -319,7 +319,7 @@ pub fn item_set(champ: &V, mode: &str, patch: &str, b: &V, advice: &V) -> Result
     if starter.is_empty() && !skills.is_empty() {
         core_label.push_str(&format!(" · {skills}"));
     }
-    let blocks = vec![
+    let mut blocks = vec![
         block(
             crate::i18n::render(
                 "① 起手裝備 (1400G) · 技能主點 {0}",
@@ -335,6 +335,29 @@ pub fn item_set(champ: &V, mode: &str, patch: &str, b: &V, advice: &V) -> Result
         block(tr("④ 後期成型與延伸裝備").into(), late),
         block(tr("⑤ 局勢針對裝（重傷 / 穿透 / 保命）").into(), counter),
     ];
+    let end = &advice["build"]["endgame"];
+    if end.is_object() {
+        let mut options = Vec::new();
+        let id = n(&end["replacementId"]);
+        let kept = buy_ids(&advice["build"]["finalSlots"])
+            .into_iter()
+            .filter(|i| items::completed(*i))
+            .collect::<Vec<_>>();
+        if matches!(s(&end["action"]), "swap" | "save")
+            && items::boot_swap(&kept, id, &picks, mayhem)
+        {
+            options.push(id);
+        }
+        let elixir = n(&end["consumableId"]);
+        if matches!(elixir, 2138..=2140) && items::purchase(elixir, mayhem) {
+            options.push(elixir);
+        }
+        // Auto-consumed stat rolls are intentionally outside the gear catalogue.
+        if mayhem && end["anvilId"] == 6032 {
+            options.push(6032);
+        }
+        blocks.push(block(tr("⑥ 滿裝換鞋 / 藥劑").into(), options));
+    }
     Ok(
         json!({"uid":"riftzero-aram-current","title":format!("[RiftZero] {name} · {label} {patch}"),"associatedChampions":[cid],"associatedMaps":[12,11],"map":"any","mode":"any","sortrank":-1,"sortRank":-1,"startedFrom":"blank","type":"custom","preferredItemSlots":[],"blocks":blocks.into_iter().filter(|b|!list(&b["items"]).is_empty()).collect::<Vec<_>>() }),
     )
@@ -846,6 +869,33 @@ mod tests {
                     .map(|x| x.0.parse::<u64>().unwrap())
                     .collect::<Vec<_>>();
                 assert_eq!(actual, ids(&a["build"][*field]));
+            }
+        }
+    }
+    #[test]
+    fn endgame_block_validates_queue_and_replacement() {
+        let seed = crate::snapshot();
+        let d = &seed["details"]["222"];
+        for mode in ["aram", "mayhem"] {
+            let mut a = crate::advisor::analyze(&seed["db"], d, &json!({"mode":mode}));
+            let block = |a: &V| {
+                let set =
+                    item_set(&seed["db"]["champ"]["222"], mode, "16.24", &d[mode], a).unwrap();
+                let last = list(&set["blocks"]).last().unwrap();
+                assert_eq!(last["type"], "⑥ 滿裝換鞋 / 藥劑");
+                list(&last["items"])
+                    .iter()
+                    .map(|row| s(&row["id"]).parse::<u64>().unwrap())
+                    .collect::<Vec<_>>()
+            };
+            let end = &a["build"]["endgame"];
+            let ids = block(&a);
+            assert!(ids.contains(&2140));
+            assert_eq!(ids.contains(&6032), mode == "mayhem");
+            assert_eq!(ids[0], n(&end["replacementId"]));
+            for banned in [3026, n(&a["build"]["path"][0])] {
+                a["build"]["endgame"]["replacementId"] = json!(banned);
+                assert!(!block(&a).contains(&banned));
             }
         }
     }

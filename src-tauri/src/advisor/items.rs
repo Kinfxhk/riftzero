@@ -68,6 +68,9 @@ pub(crate) fn masterwork(id: u64) -> bool {
 pub(crate) fn boot(id: u64) -> bool {
     ITEMS.boots.contains(&id)
 }
+pub(crate) fn tier_two(id: u64) -> bool {
+    matches!(id, 3006 | 3008 | 3009 | 3020 | 3047 | 3111 | 3158) && boot(id)
+}
 pub(crate) fn completed(id: u64) -> bool {
     legendary(id) || ITEMS.quests.iter().any(|q| q.reward == id)
 }
@@ -113,6 +116,21 @@ pub(crate) fn opening(ids: Vec<u64>, owned: &[u64], picks: &[u64], mayhem: bool)
         })
         .collect()
 }
+/// A boot replacement must coexist with all five finished items. Quest
+/// assembly exceptions are only valid on the way to the final inventory.
+pub(crate) fn boot_swap(kept: &[u64], id: u64, picks: &[u64], mayhem: bool) -> bool {
+    let canonical = kept.iter().copied().map(buy_id).collect::<Vec<_>>();
+    canonical.len() == 5
+        && canonical.iter().all(|i| completed(*i))
+        && legendary(id)
+        && !ITEMS
+            .exclusive
+            .get(&id)
+            .is_some_and(|group| canonical.iter().any(|i| group.contains(i)))
+        && simulate(&canonical, id, picks, mayhem)
+            .is_some_and(|tx| tx.fits && tx.inventory.len() == 6 && tx.inventory.contains(&id))
+}
+
 /// Check the post-recipe inventory. Only distinct pieces of the same active
 /// quest may coexist, and its reward immediately closes that exception.
 pub(crate) fn simulate(stock: &[u64], id: u64, picks: &[u64], mayhem: bool) -> Option<Purchase> {

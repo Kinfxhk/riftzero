@@ -1,5 +1,5 @@
 import { t as translate, locale, type Locale, numberLabel } from "./i18n";
-import { special } from "../src-tauri/src/advisor/item-groups.json";
+import { special, quests } from "../src-tauri/src/advisor/item-groups.json";
 export type Mode = "aram" | "mayhem";
 export type Page = "work" | "lab" | "tiers" | "settings";
 export type IconData = {
@@ -200,6 +200,18 @@ export type Decision = {
   title: string;
   rule: string;
 };
+export type Endgame = {
+  action: "swap" | "keep" | "save";
+  bootId: number | null;
+  replacementId: number | null;
+  requiredGold: number;
+  passiveMsDelta: number;
+  combatMsDelta: number | null;
+  impactSummary: string;
+  reasons: string[];
+  consumableId: number;
+  anvilId: number | null;
+};
 export type Analysis = {
   pickedCount?: number;
   enemyAnalysis?: {
@@ -237,6 +249,14 @@ export type Analysis = {
   > & {
     decisions?: Decision[];
     path: number[];
+    purchaseSteps?: number[];
+    finalSlots?: number[];
+    bootTiming?: {
+      itemId: number;
+      afterLegendary: number;
+      reason: string;
+    } | null;
+    endgame?: Endgame;
     boots?: number[];
     counter?: number[];
     notes: string[];
@@ -286,6 +306,7 @@ export type Frame = {
   level?: number;
   time?: number;
   speed?: number;
+  haste?: number;
   crit?: number;
   ap?: number;
   dead?: boolean;
@@ -463,6 +484,7 @@ export type Config = {
   auto_accept: boolean;
   watch: boolean;
   shop_hud: boolean;
+  loading_hud: boolean;
   minimap_timers: boolean;
   minimap_flip: "auto" | "left" | "right";
   minimap_scale_override: number;
@@ -709,6 +731,9 @@ export function projectedBuild(base: Build, a: Analysis): Build {
 export type Step = {
   id: number;
   item: Item;
+  bootReason?: string;
+  quest?: string;
+  blocked?: boolean;
   owned: boolean;
   price: number;
   available: boolean;
@@ -740,6 +765,7 @@ export function plan(
   path: number[],
   owned: number[] = [],
   gold = 0,
+  projection?: Analysis["build"],
 ): Step[] {
   const inventory = owned.map(buyId);
   const targets = [...new Set(path.map(buyId))];
@@ -751,6 +777,12 @@ export function plan(
   }
   let slots = inventory.length;
   const steps: Step[] = [];
+  const merges = quests.filter(
+    (q) =>
+      projection?.finalSlots?.includes(q.reward) &&
+      !inventory.includes(q.reward),
+  );
+  const bought = new Set(inventory);
   for (const id of targets) {
     const before = stock.length;
     const item = db.item[id] ?? {
@@ -777,21 +809,67 @@ export function plan(
           0,
           item.price - item.from.reduce((sum, x) => sum + credit(x, 0), 0),
         );
+    let blocked = false;
     if (!have) {
       const after = slots + 1 - (before - stock.length);
-      if (after > 6) continue;
-      slots = after;
+      if (after > 6 && !projection) continue;
+      blocked = after > 6;
+      if (!blocked) {
+        slots = after;
+        bought.add(id);
+        const merge = merges.find(
+          (q) =>
+            q.parts.includes(id) && q.parts.every((part) => bought.has(part)),
+        );
+        if (merge) slots -= merge.parts.length - 1;
+      }
     }
     steps.push({
       id,
       item,
       owned: have,
       price,
-      available: !have && item.price > 0 && price <= gold,
+      ...(blocked && { blocked }),
+      ...(projection?.bootTiming?.itemId === id && {
+        bootReason: projection.bootTiming.reason,
+      }),
+      available: !blocked && !have && item.price > 0 && price <= gold,
       left: have ? 0 : price - gold,
     });
   }
-  return steps;
+  // A quest owns one slot. Show its next constituent at its chronological
+  // position, and keep the full exchange visible on hover.
+  for (const step of steps) {
+    const actual = projection?.finalSlots?.find((id) => buyId(id) === step.id);
+    if (step.owned && actual && db.item[actual]) step.item = db.item[actual];
+  }
+  return steps.filter((step) => {
+    const merge = merges.find((q) => q.parts.includes(step.id));
+    if (!merge) return true;
+    const parts = steps.filter((x) => merge.parts.includes(x.id));
+    if (step !== parts.find((x) => !x.owned)) return false;
+    step.quest = translate(locale, "questParts", [
+      parts.map((x) => x.item.name).join(" + ") +
+        " → " +
+        db.item[merge.reward].name,
+    ]);
+    return true;
+  });
+}
+export function buildSteps(
+  db: DB,
+  build: Build,
+  analysis: Analysis,
+  owned: number[] = [],
+  gold = 0,
+) {
+  const projection = analysis.build;
+  if (projection.purchaseSteps)
+    return plan(db, projection.purchaseSteps, owned, gold, projection);
+  const path = order(build.core, build.late, projection.path);
+  const boot = build.boots?.[0];
+  if (boot && !path.includes(boot)) path.splice(1, 0, boot);
+  return plan(db, path, owned, gold).slice(0, 6);
 }
 export const selectDemo: Frame = {
   phase: "select",
@@ -822,4 +900,15 @@ export const liveDemo: Frame = {
     { id: 5, owned: [6610, 6333] },
     { id: 14, owned: [3084, 3102] },
   ],
+};
+
+export const loadingDemo: Frame = {
+  ...selectDemo,
+  id: 429,
+  phase: "live",
+  loading: true,
+  generation: -3,
+  bench: [],
+  team: [54, 57, 61, 157],
+  enemies: [51, 22, 21, 236, 222].map((id) => ({ id, owned: [] })),
 };

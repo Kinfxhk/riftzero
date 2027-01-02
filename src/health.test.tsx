@@ -730,3 +730,53 @@ it("reloads the selected catalog and diagnostics from either language selector",
     setLocale();
   }
 });
+
+it("previews the loading HUD offline, respects the switch and hides it at spawn", async () => {
+  const data = state();
+  vi.mocked(invoke).mockImplementation(async (cmd) => {
+    if (cmd === "bootstrap")
+      return {
+        config: {
+          ...data.config,
+          loading_hud: true,
+          shop_hud: true,
+          minimap_timers: true,
+        },
+        frame: data.game,
+        offmetaIndex: [],
+      };
+    if (cmd === "catalog") return seed.db;
+    if (cmd === "detail") return seed.details[222];
+    if (cmd === "evaluate")
+      return { ...data.analysis, build: { path: [3032], notes: [], crit: 0 } };
+    if (cmd === "team_plan") return { matchup: { allyWinPct: 56.4 } };
+    return {};
+  });
+  let u!: Ready;
+  function View() {
+    u = useRift() as Ready;
+    return null;
+  }
+  await render(<View />);
+  const sent = (label: string) =>
+    vi
+      .mocked(invoke)
+      .mock.calls.filter(
+        ([cmd, args]) =>
+          cmd === "hud" && (args as { label: string }).label === label,
+      )
+      .at(-1)?.[1];
+  await act(async () => u.enter("loading"));
+  expect(u.preview).toBe(true);
+  expect(sent("overlay-loading")).toMatchObject({
+    interactive: false,
+    payload: { matchup: { allyWinPct: 56.4 } },
+  });
+  for (const label of ["overlay-shop", "overlay-augment", "overlay-minimap"])
+    expect(sent(label)).toMatchObject({ payload: null });
+  await act(async () => u.update({ loading_hud: false }));
+  expect(sent("overlay-loading")).toMatchObject({ payload: null });
+  await act(async () => u.update({ loading_hud: true }));
+  await act(async () => u.enter("live"));
+  expect(sent("overlay-loading")).toMatchObject({ payload: null });
+});

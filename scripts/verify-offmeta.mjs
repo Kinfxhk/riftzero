@@ -14,8 +14,7 @@ async function live(url) {
     try {
       const r = await fetch(url, {
         headers: {
-          "User-Agent":
-            "RiftZero-OffMetaCheck/2.5",
+          "User-Agent": "RiftZero-OffMetaCheck/2.5",
         },
         signal: AbortSignal.timeout(20000),
       });
@@ -36,6 +35,19 @@ const [items, trees, champions] = await Promise.all(
       await live(dd + "/cdn/" + version + "/data/en_US/" + k + ".json"),
     ),
   ),
+);
+assert.equal(Object.keys(champions.data).length, 173);
+assert.equal(Object.keys(db.champ).length, 173);
+for (const { key, partype, stats } of Object.values(champions.data)) {
+  const champ = db.champ[key];
+  assert.equal(champ.usesMana, partype === "Mana", key + " mana flag");
+  assert.equal(champ.mana === "魔力", partype === "Mana", key + " resource");
+  assert.equal(champ.baseMs, stats.movespeed, key + " base movement");
+  assert.equal(champ.baseMr, stats.spellblock, key + " base MR");
+  assert.equal(champ.mrGrowth, stats.spellblockperlevel, key + " MR growth");
+}
+console.log(
+  "DDragon " + version + " · 173/173 resources, movement and MR PASS",
 );
 const slot = (tree, id) =>
   trees
@@ -92,7 +104,8 @@ for (const b of catalog) {
     if (b.champId === 102) {
       assert.equal(r[1], 8224);
       const sorcery = trees.find((tree) => tree.id === 8200);
-      const runeName = (id) => sorcery.slots[1].runes.find((r) => r.id === id)?.name;
+      const runeName = (id) =>
+        sorcery.slots[1].runes.find((r) => r.id === id)?.name;
       assert.equal(runeName(8224), "Axiom Arcanist");
       assert.equal(runeName(8226), "Manaflow Band");
     }

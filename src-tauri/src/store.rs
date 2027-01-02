@@ -27,6 +27,8 @@ pub struct Config {
     pub auto_accept: bool,
     pub watch: bool,
     pub shop_hud: bool,
+    #[serde(default = "yes")]
+    pub loading_hud: bool,
     pub minimap_timers: bool,
     pub minimap_flip: String,
     pub minimap_scale_override: f64,
@@ -40,6 +42,9 @@ pub struct Config {
     pub hud_key: String,
     pub guide_key: String,
     pub interact_key: String,
+}
+fn yes() -> bool {
+    true
 }
 impl Default for Config {
     fn default() -> Self {
@@ -58,6 +63,7 @@ impl Default for Config {
             auto_accept: false,
             watch: true,
             shop_hud: true,
+            loading_hud: true,
             minimap_timers: true,
             minimap_flip: "auto".into(),
             minimap_scale_override: 0.,
@@ -245,6 +251,7 @@ mod tests {
         assert!(c.check_updates && c.dismissed_version.is_empty());
         assert!(c.custom_styles.is_empty());
         assert!(!c.shop_hud);
+        assert!(c.loading_hud);
         assert_eq!(c.hud_key, "Alt+M");
         assert_eq!(c.overlay_mode, "smart");
         assert_eq!(c.overlay_anchor, "top_left");

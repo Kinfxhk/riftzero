@@ -32,6 +32,21 @@ await page.setContent(
 );
 let count = 0;
 let errors = {};
+const dpiCases = [
+  [1280, 720, 1],
+  [1280, 720, 1.25],
+  [1920, 1080, 1],
+  [1920, 1080, 1.25],
+  [1920, 1080, 1.5],
+  [2560, 1440, 1],
+  [2560, 1440, 1.25],
+  [2560, 1440, 1.5],
+  [3840, 2160, 1],
+  [3840, 2160, 1.5],
+  [3840, 2160, 2],
+  [3440, 1440, 1],
+];
+const byView = {};
 for (const tag of ["zh-TW", "zh-CN", "en-US", "ko-KR", "ja-JP"]) {
   let views = JSON.parse(fs.readFileSync(dir + tag + ".json"));
   for (const [view, html] of Object.entries(views)) {
@@ -41,21 +56,26 @@ for (const tag of ["zh-TW", "zh-CN", "en-US", "ko-KR", "ja-JP"]) {
       "live",
       "lab",
       "tiers",
+      "detail",
+      "loadingDesktop",
       "settings",
     ].includes(view);
-    for (const [vw, vh] of desktop
-      ? [
-          [1024, 720],
-          [1280, 800],
-        ]
+    for (const [vw, vh, dpi = 1, factor = 1] of view === "loading"
+      ? dpiCases.flatMap((x) => [0.85, 1, 1.15].map((f) => [...x, f]))
       : [
+          ...(desktop
+            ? [
+                [1024, 720],
+                [1280, 800],
+              ]
+            : []),
           [1280, 720],
           [1920, 1080],
           [2560, 1440],
           [3840, 2160],
           [3440, 1440],
         ]) {
-      for (const anchor of ["pill", "drawer"].includes(view)
+      for (const anchor of ["pill", "drawer", "drawerFull"].includes(view)
         ? ["top_left", "bottom_hud"]
         : ["top_left"]) {
         let w = vw,
@@ -63,7 +83,16 @@ for (const tag of ["zh-TW", "zh-CN", "en-US", "ko-KR", "ja-JP"]) {
           scale = 1,
           bottom = anchor === "bottom_hud",
           pill = view === "pill";
-        if (view.startsWith("cards")) {
+        if (view === "loading") {
+          w = Math.round(
+            Math.round(Math.min((vh * 0.68 * 16) / 9, vw * 0.72)) / dpi,
+          );
+          h = Math.round(
+            Math.round(vh * Math.min(0.115, Math.max(0.095, 0.105 * factor))) /
+              dpi,
+          );
+          scale = Math.min(w / 1180, h / 112);
+        } else if (view.startsWith("cards")) {
           w = Math.round(1.16 * vh);
           h = Math.round(vh * (vh === 720 ? 0.16 : 0.154));
           scale = Math.min(2.05, Math.max(0.72, h / 166));
@@ -102,12 +131,29 @@ for (const tag of ["zh-TW", "zh-CN", "en-US", "ko-KR", "ja-JP"]) {
               "</div>";
         await page.setViewportSize({ width: w, height: h });
         let issues = await page.evaluate(
-          async ({ content, tag, desktop }) => {
+          async ({ content, tag, desktop, view }) => {
             document.documentElement.lang =
               document.documentElement.dataset.locale = tag;
             document.getElementById("root").innerHTML = content;
             await document.fonts.ready;
             let result = [];
+            if (["select", "lab", "live", "detail"].includes(view)) {
+              if (
+                document.querySelectorAll(".path .step").length !== 6 ||
+                !document.querySelector(".path .boot-badge") ||
+                !document.querySelector(".path + .endgame-strip")
+              )
+                result.push(["Build projection", 0, 0, view]);
+            }
+            if (
+              view.startsWith("drawer") &&
+              (document.querySelectorAll(".shop-items>span").length !== 6 ||
+                !!document.querySelector(".shop-endgame") !==
+                  (view === "drawerFull"))
+            )
+              result.push(["Shop projection", 0, 0, view]);
+            if (view === "loading" && !document.querySelector(".loading-split"))
+              result.push(["Loading split", 0, 0, view]);
             if (desktop) {
               const buttons = [
                 ...document.querySelectorAll("header nav button"),
@@ -121,7 +167,7 @@ for (const tag of ["zh-TW", "zh-CN", "en-US", "ko-KR", "ja-JP"]) {
             }
             for (const e of document.querySelectorAll(
               desktop
-                ? "header,header .content,nav,nav button,.desktop,main,.candidate,.table,.bench-row,.combo-strip,.decision-option,.playstyle-options,.settings,.idle,.setting,.policy-choices,.hud-settings"
+                ? "header,header .content,nav,nav button,.desktop,main,.demo,.path,.step,.endgame-strip,.endgame-strip *,.matchup,.match-teams,.candidate,.table,.bench-row,.combo-strip,.decision-option,.playstyle-options,.settings,.idle,.setting,.policy-choices,.hud-settings"
                 : ".overlay,.overlay *,#root,.minimap-hud",
             )) {
               if (
@@ -143,9 +189,10 @@ for (const tag of ["zh-TW", "zh-CN", "en-US", "ko-KR", "ja-JP"]) {
             }
             return result;
           },
-          { content, tag, desktop },
+          { content, tag, desktop, view },
         );
         count++;
+        byView[view] = (byView[view] ?? 0) + 1;
         for (let [el, x, y, txt] of issues) {
           let k = view + " " + anchor + " " + el;
           if (!errors[k]) errors[k] = [0, tag, w, h, x, y, txt];
@@ -155,6 +202,6 @@ for (const tag of ["zh-TW", "zh-CN", "en-US", "ko-KR", "ja-JP"]) {
     }
   }
 }
-console.log(count, JSON.stringify(errors, null, 1));
+console.log(count, byView, JSON.stringify(errors, null, 1));
 await browser.close();
 if (Object.keys(errors).length) process.exitCode = 1;

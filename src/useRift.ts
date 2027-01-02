@@ -24,10 +24,10 @@ import {
   selectDemo,
   liveDemo,
   choose,
-  order,
-  plan,
+  loadingDemo,
+  buildSteps,
 } from "./domain";
-import { offerData, shopData, shopDecision } from "./visuals";
+import { offerData, shopData, shopDecision, loadingData } from "./visuals";
 type Scan = {
   result: { offer?: number[]; error?: string; centers?: number[] } | null;
   auto: boolean;
@@ -489,6 +489,10 @@ export function useRift() {
     enemies: live ? game.enemies : undefined,
     enemyThreats: live && activeMode === "mayhem" ? enemyThreats : undefined,
     owned: live ? game.owned : [],
+    live: live && !demo && !lab && !game.loading,
+    gold: live && (game.owned?.length ?? 0) >= 6 ? game.gold : undefined,
+    level: live ? game.level : undefined,
+    haste: live ? game.haste : undefined,
     ap: live ? game.ap : 0,
     crit: live ? game.crit : 0,
     speed: live ? game.speed : 0,
@@ -498,7 +502,7 @@ export function useRift() {
     setDetail(undefined);
     setAnalysis(empty);
     setEvaluated("");
-    if (!current) return;
+    if (!current || (demo?.loading && !lab && !browsing)) return;
     let valid = true;
     void invoke<Detail>("detail", { id: current })
       .then((d) => {
@@ -508,7 +512,7 @@ export function useRift() {
     return () => {
       valid = false;
     };
-  }, [current, db, !!demo]);
+  }, [current, db, !!demo, demo?.loading && !lab && !browsing]);
   useEffect(() => {
     let valid = true;
     if (!current || detail?.id !== current) return;
@@ -526,8 +530,16 @@ export function useRift() {
   }, [signature, detail]);
   const base = detail?.id === current ? detail?.[activeMode] : undefined;
   const b = base ? projectedBuild(base, analysis) : undefined;
-  const path = b ? order(b.core, b.late, analysis.build.path) : [];
-  const steps = db ? plan(db, path, live ? game.owned : [], game.gold) : [];
+  const steps =
+    db && b
+      ? buildSteps(
+          db,
+          b,
+          analysis,
+          live ? game.owned : [],
+          live ? game.gold : 0,
+        )
+      : [];
   const data = useMemo(
     () =>
       db &&
@@ -546,6 +558,7 @@ export function useRift() {
   const decisionCallout = shopDecision(teamPlan);
   const shopPayload: ReturnType<typeof shopData> | null =
     live &&
+    !game.loading &&
     evaluated === signature &&
     db &&
     (steps.length || (game.owned?.length ?? 0) >= 6)
@@ -601,6 +614,15 @@ export function useRift() {
           keyHint: config?.hud_key,
         }
       : null;
+  const hudLoading =
+    game.phase === "live" &&
+    game.loading &&
+    config?.loading_hud &&
+    teamPlan?.matchup &&
+    (!demo || preview)
+      ? loadingData(game.mode, teamPlan, config.locale ?? locale)
+      : null;
+  useHud("overlay-loading", hudLoading, config, false, log);
   useHud("overlay-augment", hudCards, config, interactive, log);
   useHud("overlay-shop", hudShop, config, false, log);
   const timers = game.timers;
@@ -622,6 +644,8 @@ export function useRift() {
     db?.locale,
     activeMode === "mayhem" ? (detail?.patch ?? db?.patch) : db?.dd,
     shopFingerprint(b),
+    analysis.build.endgame?.replacementId,
+    analysis.build.endgame?.consumableId,
   ]);
   const inMatch =
     game.id === current &&
@@ -671,7 +695,7 @@ export function useRift() {
     return () => clearTimeout(t);
   }, [readyToSync, syncKey, retry]);
   async function enter(
-    type: "select" | "live" | "exit",
+    type: "select" | "live" | "loading" | "exit",
     count = 3,
     m: Mode = "mayhem",
   ) {
@@ -680,7 +704,7 @@ export function useRift() {
     setPage("work");
     setInspect(0);
     setToast("");
-    setPreview(false);
+    setPreview(type === "loading");
     setInteractive(false);
     setShop(true);
     setPinned(false);
@@ -692,7 +716,9 @@ export function useRift() {
         ? undefined
         : type === "select"
           ? { ...selectDemo, mode: m }
-          : liveDemo,
+          : type === "loading"
+            ? { ...loadingDemo, mode: m }
+            : liveDemo,
     );
     setPicked(type === "live" ? [1071] : []);
     setOffer(type === "live" ? [1047, 1081, 1225, 1002].slice(0, count) : []);

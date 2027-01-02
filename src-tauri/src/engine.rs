@@ -235,9 +235,38 @@ fn live(v: &V, db: &V) -> Option<V> {
         }
     }
     let stats = &me["championStats"];
+    let game_time = f(&v["gameData"]["gameTime"]);
+    let started = list(&v["events"]["Events"])
+        .iter()
+        .any(|e| s(&e["EventName"]) == "GameStart")
+        || game_time > 1.0;
+    let loading = !started;
     Some(
-        json!({"phase":"live","loading":false,"id":id,"team":team,"allies":allies,"enemies":enemies,"owned":inventory(p),"gold":f(&me["currentGold"]).floor(),"level":me["level"],"dead":p["isDead"],"time":v["gameData"]["gameTime"],"crit":stats["critChance"],"ap":stats["abilityPower"],"speed":stats["attackSpeed"]}),
+        json!({"phase":"live","loading":loading,"haste":stats["abilityHaste"],"id":id,"team":team,"allies":allies,"enemies":enemies,"owned":inventory(p),"gold":f(&me["currentGold"]).floor(),"level":me["level"],"dead":p["isDead"],"time":v["gameData"]["gameTime"],"crit":stats["critChance"],"ap":stats["abilityPower"],"speed":stats["attackSpeed"]}),
     )
+}
+// The first Live Client response can contain just the active player.
+// Preserve the validated LCU matchup until the roster or spawn arrives.
+fn with_loading_roster(mut frame: V, loading: Option<V>) -> V {
+    if frame["loading"] == true
+        && let Some(roster) = loading.filter(|r| r["id"] == frame["id"])
+        && (list(&frame["team"]).len() != 4
+            || list(&frame["enemies"]).len() != 5
+            || list(&frame["team"]).iter().any(|id| n(id) == 0)
+            || list(&frame["enemies"]).iter().any(|e| n(&e["id"]) == 0))
+    {
+        frame["team"] = roster["team"].clone();
+        frame["enemies"] = roster["enemies"].clone();
+        frame["allies"] = V::Null;
+    }
+    frame
+}
+fn timer_events(frame: &V, data: &mut V) -> Option<V> {
+    (frame["loading"] == false).then(|| {
+        data.pointer_mut("/events/Events")
+            .map(V::take)
+            .unwrap_or_default()
+    })
 }
 async fn live_data(state: &Shared) -> Option<V> {
     let response = state
@@ -398,14 +427,8 @@ pub async fn monitor(app: App) {
                 && let Some(data) = live(&v, &*state.db.read().await)
             {
                 queue = Some(m);
-                frame = data;
-                if frame["time"].is_number() {
-                    events = Some(
-                        v.pointer_mut("/events/Events")
-                            .map(V::take)
-                            .unwrap_or_default(),
-                    );
-                }
+                frame = with_loading_roster(data, loading);
+                events = timer_events(&frame, &mut v);
                 misses = 0;
             } else if let Some(data) = loading
                 .filter(|_| prev["phase"] != "live" || prev["loading"] == true || misses >= 2)
@@ -522,7 +545,9 @@ pub async fn monitor(app: App) {
             prev = frame;
         }
         next = (next
-            + Duration::from_millis(if prev["timers"].is_object() {
+            + Duration::from_millis(if prev["loading"] == true {
+                350
+            } else if prev["timers"].is_object() {
                 1000
             } else {
                 1500
@@ -639,7 +664,10 @@ pub async fn perform(st: &Shared, cmd: &str, p: V) -> Result<V> {
     if id == n(&frame["id"]) && matches!(s(&frame["phase"]), "select" | "live") {
         ensure!(frame["mode"] == mode, tr("對戰模式已更新"));
         if frame["phase"] == "live" {
-            for k in ["owned", "ap", "speed", "crit", "enemies"] {
+            inputs["live"] = json!(true);
+            for k in [
+                "owned", "ap", "speed", "crit", "enemies", "gold", "level", "haste",
+            ] {
                 inputs[k] = frame[k].clone()
             }
         }
@@ -782,6 +810,29 @@ mod tests {
         );
         assert_eq!(mode(&json!({"map":{"id":12}})), Some("aram"));
         assert_eq!(mode(&json!({"gameData":{"queue":{"id":420}}})), None)
+    }
+    #[test]
+    fn loading_waits_for_start_before_ticking() {
+        let mut timers = timers::Timers::default();
+        for (time, start, loading) in [
+            (0., false, true),
+            (1., false, true),
+            (0., true, false),
+            (1.01, false, false),
+        ] {
+            let mut v = json!({"gameData":{"gameTime":time},"events":{"Events":[{"EventName":if start {"GameStart"}else{"Other"}}]},
+                "activePlayer":{"riotId":"fixture"},"allPlayers":[{"team":"ORDER","riotId":"fixture","rawChampionName":"Character_Jinx_Name"}]});
+            let mut frame = live(&v, &crate::snapshot()["db"]).unwrap();
+            assert_eq!(frame["loading"], loading);
+            let roster = json!({"id":222,"team":[1,2,3,4],"enemies":[{"id":5},{"id":6},{"id":7},{"id":8},{"id":9}]});
+            frame = with_loading_roster(frame, Some(roster));
+            assert_eq!(list(&frame["team"]).len() == 4, loading);
+            assert_eq!(list(&frame["enemies"]).len() == 5, loading);
+            if let Some(events) = timer_events(&frame, &mut v) {
+                frame["timers"] = timers.tick(1, time, &events, None, (1., false));
+            }
+            assert_eq!(frame.get("timers").is_none(), loading);
+        }
     }
     #[test]
     fn live_ally_and_enemy_scores_and_inventory() {

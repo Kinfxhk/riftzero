@@ -102,10 +102,12 @@ export function DesktopView({ u }: { u: Ready }) {
                 {translate(locale, "demoNoChangesToYourGame")}
               </div>
               <div className="row">
-                {u.game.phase === "select" && (
+                {(u.game.phase === "select" || u.game.loading) && (
                   <ModeToggle
                     value={u.game.mode}
-                    change={(m) => void u.enter("select", 3, m)}
+                    change={(m) =>
+                      void u.enter(u.game.loading ? "loading" : "select", 3, m)
+                    }
                   />
                 )}
                 <button
@@ -115,7 +117,15 @@ export function DesktopView({ u }: { u: Ready }) {
                   {translate(locale, "draft")}
                 </button>
                 <button
-                  className={u.game.phase === "live" ? "selected" : ""}
+                  className={u.game.loading ? "selected" : ""}
+                  onClick={() => void u.enter("loading", 3, u.game.mode)}
+                >
+                  {translate(locale, "loadingDemo")}
+                </button>
+                <button
+                  className={
+                    u.game.phase === "live" && !u.game.loading ? "selected" : ""
+                  }
                   onClick={() => void u.enter("live")}
                 >
                   {translate(locale, "augmentsLabel")}

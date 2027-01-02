@@ -2,8 +2,25 @@ import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { dictionaries, LOCALES, setLocale, t, ocrCommand } from "./i18n";
 import { DesktopView } from "./main";
-import { ShopHUD, Cards, MinimapHUD, offerData, shopData } from "./visuals";
-import { type Analysis, type DB, plan, selectDemo, liveDemo } from "./domain";
+import {
+  ShopHUD,
+  Cards,
+  MinimapHUD,
+  offerData,
+  shopData,
+  LoadingHUD,
+  loadingData,
+} from "./visuals";
+import {
+  type Analysis,
+  type DB,
+  type TeamPlan,
+  type Build,
+  buildSteps,
+  selectDemo,
+  liveDemo,
+  loadingDemo,
+} from "./domain";
 import type { Ready } from "./useRift";
 import seed from "../src-tauri/snapshot.json";
 import messages from "../src-tauri/src/messages.json";
@@ -93,7 +110,26 @@ for (const { tag } of LOCALES) {
           notes: [note],
           crit: 0.75,
           capped: false,
-          path: [3031, 6676, 3085, 3036, 3006, 3153],
+          path: [3031, 6676, 3085, 3036, 3153],
+          bootTiming: {
+            itemId: 3006,
+            afterLegendary: 1,
+            reason: localMessage("首件核心裝後升級鞋子"),
+          },
+          purchaseSteps: [3031, 3006, 6676, 3085, 3036, 3153],
+          finalSlots: [3031, 3006, 6676, 3085, 3036, 3153],
+          endgame: {
+            action: "swap",
+            bootId: 3006,
+            replacementId: 3072,
+            requiredGold: 2630,
+            passiveMsDelta: -47.25,
+            combatMsDelta: null,
+            impactSummary: localMessage("提高團戰生存力"),
+            reasons: [],
+            consumableId: 2140,
+            anvilId: 6032,
+          },
         },
         activeStyle: {
           id: "crit",
@@ -102,7 +138,60 @@ for (const { tag } of LOCALES) {
           reason: t(tag, "meta"),
         },
       };
-      const steps = plan(db, analysis.build.path, [], 5000);
+      const base = seed.details[222].mayhem as unknown as Build;
+      const steps = buildSteps(db, base, analysis, [], 5000);
+      expect(steps.map((x) => x.id)).toEqual(analysis.build.finalSlots);
+      const comp = {
+        damageSplit: { adPct: 61, apPct: 39 },
+        capabilities: { frontline: 2, hardEngage: 2, tankShred: 1 },
+        grade: "A",
+        factors: [],
+      };
+      const teamPlan = {
+        matchup: {
+          allyWinPct: 57.4,
+          enemyWinPct: 42.6,
+          allyComp: comp,
+          enemyComp: { ...comp, grade: "B" },
+          gameplan: localMessage("先清兵搶草叢視野，等隊友到齊再交關鍵控制。"),
+          matchupFactors: [
+            {
+              label: localMessage("對手欠切坦火力 · 前排極難處理"),
+              deltaPp: 3.1,
+              kind: "bonus",
+            },
+            {
+              label: localMessage("強開／突進壓制無前排脆皮"),
+              deltaPp: -2.6,
+              kind: "penalty",
+            },
+            {
+              label: localMessage("硬開前排 6 等後克制純消耗陣"),
+              deltaPp: 1.8,
+              kind: "bonus",
+            },
+          ],
+        },
+        decisions: [
+          {
+            kind: "kalista_oath",
+            lockBadge: localMessage("漆黑長矛 · 誓約者綁定推薦"),
+            title: localMessage("漆黑長矛 · 誓約者綁定推薦"),
+            options: [
+              {
+                recommended: true,
+                label: longest,
+                grade: "S",
+                key: "54",
+                champId: 54,
+              },
+            ],
+          },
+        ],
+        activeCombos: [],
+        antiWarnings: [],
+        benchRanking: [],
+      } as unknown as TeamPlan;
       const shop = {
         ...shopData(db, liveDemo, steps, analysis),
         ap: 68,
@@ -121,7 +210,7 @@ for (const { tag } of LOCALES) {
         db,
         game: selectDemo,
         frame: selectDemo,
-        appVersion: "3.0.0",
+        appVersion: "3.2.0",
         current: 222,
         mode: "mayhem",
         activeMode: "mayhem",
@@ -160,12 +249,55 @@ for (const { tag } of LOCALES) {
           );
         }
       }
+      views.detail = renderToStaticMarkup(
+        <DesktopView u={{ ...state, page: "tiers", inspect: 222 }} />,
+      );
+      views.loadingDesktop = renderToStaticMarkup(
+        <DesktopView
+          u={{
+            ...state,
+            page: "work",
+            game: loadingDemo,
+            demo: loadingDemo,
+            teamPlan,
+          }}
+        />,
+      );
+      views.loading = renderToStaticMarkup(
+        <LoadingHUD data={loadingData("mayhem", teamPlan, tag)!} />,
+      );
+      expect(views.loading).toContain("57.4%");
+      expect(views.loading).toContain("42.6%");
+      expect(views.loading).toContain("+3.1%");
+      expect(views.loading).toContain("loading-urgent");
+      expect(views.loadingDesktop).toContain(t(tag, "loadingDemo"));
+      for (const view of ["select", "lab", "live", "detail"]) {
+        expect(views[view].match(/class="step /g), view).toHaveLength(6);
+        expect(views[view]).toContain(t(tag, "endTitle"));
+        expect(views[view]).toContain("boot-badge");
+      }
       expect(views.settings).toContain("Language.OCR~~~" + tag);
       expect(ocrCommand()).toContain(tag);
       for (const collapsed of [true, false])
         views[collapsed ? "pill" : "drawer"] = renderToStaticMarkup(
           <ShopHUD data={{ ...shop, collapsed }} />,
         );
+      const full = buildSteps(
+        db,
+        base,
+        analysis,
+        analysis.build.finalSlots,
+        5000,
+      );
+      const completed = shopData(db, liveDemo, full, analysis);
+      views.drawerFull = renderToStaticMarkup(<ShopHUD data={completed} />);
+      expect(views.drawerFull).toContain("shop-endgame");
+      expect(views.drawer).not.toContain("shop-endgame");
+      expect(
+        renderToStaticMarkup(
+          <ShopHUD data={{ ...completed, collapsed: true }} />,
+        ),
+      ).not.toContain("shop-endgame");
       for (const count of [3, 4])
         for (const compact of [true, false]) {
           const data = offerData(db, {

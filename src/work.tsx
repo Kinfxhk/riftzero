@@ -30,7 +30,7 @@ import {
   PermanentDecisions,
   Cards,
   Icon,
-  Path,
+  BuildPath,
   Radar,
   ShopHUD,
   Threat,
@@ -740,14 +740,6 @@ export function BuildPanel({ u, full = false }: { u: Ready; full?: boolean }) {
               </div>
             </div>
             <div>
-              <small>{translate(locale, "boots")}</small>
-              <div className="row">
-                {b.boots.slice(0, full ? 3 : 1).map((i) => (
-                  <Icon key={i} square size={30} data={db.item[i]} />
-                ))}
-              </div>
-            </div>
-            <div>
               <small>{translate(locale, "skillPriority")}</small>
               <div className="row">
                 {b.skills.map((key) => (
@@ -770,7 +762,7 @@ export function BuildPanel({ u, full = false }: { u: Ready; full?: boolean }) {
               </div>
             </div>
           </div>
-          <Path steps={u.steps.slice(0, full ? 6 : 4)} />
+          <BuildPath steps={u.steps} db={db} end={u.analysis.build.endgame} />
           <Decisions cards={u.analysis.build.decisions} />
           <div className="row runes">
             <small>
@@ -1136,6 +1128,31 @@ export function TimerStrip({
 }
 function Live({ u }: { u: Ready }) {
   const { db, game, shopPayload: d, analysis: a } = u;
+  if (game.loading)
+    return (
+      <div className="stack loading-match">
+        <section className="row spread">
+          <h2>
+            <Swords />
+            {modeName(game.mode)} {queue(game.mode)} ·{" "}
+            {translate(locale, "loadingMatch")}
+          </h2>
+          {u.demo && (
+            <button onClick={() => u.setPreview(!u.preview)}>
+              <MonitorPlay />
+              {translate(
+                locale,
+                u.preview ? "hideOverlays" : "previewOverlays",
+              )}
+            </button>
+          )}
+        </section>
+        <MatchupPanel u={u} />
+        <PermanentDecisions db={db} plan={u.teamPlan} />
+        <EnemyPanel u={u} />
+        <TeamCombos db={db} plan={u.teamPlan} />
+      </div>
+    );
   return (
     <div className="stack">
       <section className="row spread live-title">
@@ -1143,22 +1160,17 @@ function Live({ u }: { u: Ready }) {
           <Icon data={db.champ[game.id]} size={50} />
           <div>
             <small>
-              {modeName(game.mode)} ·{" "}
-              {game.loading
-                ? translate(locale, "loadingMatch")
-                : "LV " + game.level}
+              {modeName(game.mode)} · {"LV " + game.level}
             </small>
             <h2>{db.champ[game.id]?.name}</h2>
           </div>
         </div>
         {game.mode === "mayhem" && <Picks u={u} />}
         <div className="row wrap">
-          {!game.loading && (
-            <span className="row accent mono">
-              <Coins />
-              {num(game.gold)} G
-            </span>
-          )}
+          <span className="row accent mono">
+            <Coins />
+            {num(game.gold)} G
+          </span>
           <button onClick={() => u.setShop(!u.shop)}>
             {u.shop ? <Check /> : <ShoppingBag />}
             {translate(locale, "shopHudLabel")}
@@ -1180,9 +1192,7 @@ function Live({ u }: { u: Ready }) {
           )}
         </div>
       </section>
-      {!game.loading && game.timers && (
-        <TimerStrip timers={game.timers} log={u.log} />
-      )}
+      {game.timers && <TimerStrip timers={game.timers} log={u.log} />}
       <PermanentDecisions db={db} plan={u.teamPlan} />
       <MatchupPanel u={u} />
       <EnemyPanel u={u} />
@@ -1268,7 +1278,7 @@ function Live({ u }: { u: Ready }) {
               ? translate(locale, "logViaAltAfterPicking")
               : ""}
           </small>
-          <Path steps={u.steps.slice(0, 6)} live />
+          <BuildPath steps={u.steps} db={db} end={a.build.endgame} live />
           <Decisions cards={a.build.decisions} />
           <div className="pills">
             {a.build.notes.map((t) => (

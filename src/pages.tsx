@@ -23,7 +23,7 @@ import {
   Trophy,
   Wifi,
 } from "lucide-react";
-import { Balance, Cards, Icon, Path, Tier } from "./visuals";
+import { Balance, Cards, Icon, BuildPath, Tier } from "./visuals";
 import {
   choose,
   matchChampion,
@@ -264,7 +264,7 @@ export function Lab({ u }: { u: Ready }) {
               {translate(locale, "syncBuildToShop")}
             </button>
           </div>
-          <Path steps={u.steps.slice(0, 5)} />
+          <BuildPath steps={u.steps} db={u.db} end={u.analysis.build.endgame} />
           <div className="pills">
             {u.analysis.build.notes.map((t) => (
               <span className="accent" key={t}>
@@ -732,6 +732,7 @@ const switches = (): [keyof Config, string][] => [
   ["auto_accept", translate(locale, "autoAcceptAramMayhem")],
   ["watch", translate(locale, "detectAugments")],
   ["minimap_timers", translate(locale, "minimapTimersForInhibitorsAndRelics")],
+  ["loading_hud", translate(locale, "loadingHud")],
   ["shop_hud", translate(locale, "openShopHudOnMatchStart")],
   ["tray", translate(locale, "closeToSystemTray")],
   ["light", translate(locale, "lightTheme")],
